@@ -31,7 +31,6 @@ jobs:
         working-directory: mobile-expo
     env:
       ANDROID_PACKAGE: br.com.copiloto.financeiro
-      ANDROID_VERSION_CODE: ${{ 1000 + github.run_number }}
       EXPO_NO_TELEMETRY: "1"
     steps:
       - uses: actions/checkout@v4
@@ -46,6 +45,10 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+
+      - name: Version code
+        working-directory: .
+        run: echo "ANDROID_VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
 
       - name: Validate signing configuration
         env:
