@@ -1,6 +1,7 @@
 import { Copy, KeyRound } from 'lucide-react-native';
 import React, { useState } from 'react';
 import { Platform } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 
 import { Box } from '@/components/ui/box';
 import { Heading } from '@/components/ui/heading';
@@ -10,11 +11,21 @@ import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 
+/** Same drawing as the app icon (loja/gerar-artes.js). */
+export function Logo({ size }: { size: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 100 100">
+      <Path d="M69.8 69.8 A28 28 0 1 1 40.4 23.7" fill="none" stroke="#fff" strokeWidth={12} strokeLinecap="round" />
+      <Path d="M84 16 L72 51 L63.5 36.5 L49 28 Z" fill="#ffc83d" stroke="#ffc83d" strokeWidth={4} strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
 export function Brand({ title, subtitle }: { title: string; subtitle: string }) {
   return (
     <VStack className="gap-3">
-      <Box className="h-14 w-14 items-center justify-center rounded-2xl bg-primary">
-        <Text size="lg" bold className="text-primary-foreground">CF</Text>
+      <Box className="h-16 w-16 items-center justify-center rounded-2xl bg-primary">
+        <Logo size={56} />
       </Box>
       <Heading size="2xl" className="text-foreground">{title}</Heading>
       <Text className="text-muted-foreground">{subtitle}</Text>

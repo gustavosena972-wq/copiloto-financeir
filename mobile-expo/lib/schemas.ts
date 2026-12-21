@@ -54,6 +54,14 @@ export const accountSchema = z.object({
   diaVencimento: day,
 });
 
+export const transferSchema = z.object({
+  fromId: z.string('Escolha de qual conta o dinheiro sai.'),
+  toId: z.string('Escolha para qual conta o dinheiro vai.'),
+  amount: money('um valor'),
+  date,
+  note: z.string().trim().max(500, 'A observação pode ter até 500 caracteres.'),
+}).refine(v => v.fromId !== v.toId, { message: 'Escolha duas contas diferentes.', path: ['toId'] });
+
 export const goalSchema = z.object({ nome: name('o nome da meta'), alvo: money('o valor da meta'), prazo: optionalDate });
 export const depositSchema = z.object({ valor: money('o valor do aporte') });
 export const recurrenceSchema = z.object({
@@ -71,7 +79,7 @@ export const signupSchema = z.object({
   senha: z.string().min(8, 'A senha precisa ter pelo menos 8 caracteres.').max(128, 'A senha pode ter até 128 caracteres.'),
   confirmar: z.string(),
   termos: z.literal(true, 'Aceite os Termos e a Política de Privacidade.'),
-  maior: z.literal(true, 'O app é para pessoas com 18 anos ou mais.'),
+  idade: z.enum(['adulto', 'autorizado'], 'Marque sua idade. Menores de 18 anos precisam da autorização dos pais ou responsável.'),
 }).refine(v => v.senha === v.confirmar, { message: 'As senhas não são iguais.', path: ['confirmar'] });
 
 /** Runs a schema and returns either the parsed data or the first error message. */

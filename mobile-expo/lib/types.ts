@@ -15,6 +15,7 @@ export type Tx = {
   year: number;
   categoryId: string | null;
   accountId: string | null;
+  toAccountId?: string | null; // transfers only: where the money went
   tagIds: string[];
   installment: { n: number; total: number } | null;
   recurrent: boolean;
@@ -33,6 +34,8 @@ export type TxInput = {
   installments: number;
   note: string | null;
 };
+
+export type TransferInput = { fromId: string; toId: string; amount: number; date: string; title: string; note: string | null };
 
 export type Category = { id: string; nome: string; tipo: 'receita' | 'despesa'; cor: string | null };
 export type Tag = { id: string; nome: string };
@@ -102,6 +105,8 @@ export interface Repo {
   year(year: number): Promise<Tx[]>;
   createTx(input: TxInput): Promise<void>;
   updateTx(id: string, input: TxInput): Promise<void>;
+  /** Moves money between accounts. It is neither income nor expense. With `id`, edits that transfer. */
+  saveTransfer(input: TransferInput, id?: string): Promise<void>;
   deleteTx(id: string): Promise<void>;
   setPaid(ids: string[], paid: boolean): Promise<void>;
 

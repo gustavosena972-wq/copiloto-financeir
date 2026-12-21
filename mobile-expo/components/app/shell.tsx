@@ -45,7 +45,7 @@ export function BottomNav({ active }: { active: TabKey }) {
               <Box className={`h-8 w-14 items-center justify-center rounded-full ${on ? 'bg-secondary' : ''}`}>
                 <Icon as={t.icon} size="lg" className={on ? 'text-primary' : 'text-muted-foreground'} />
               </Box>
-              <Text size="2xs" className={on ? 'font-semibold text-primary' : 'text-muted-foreground'}>{t.label}</Text>
+              <Text size="2xs" numberOfLines={1} className={on ? 'font-semibold text-primary' : 'text-muted-foreground'}>{t.label}</Text>
             </Pressable>
           );
         })}

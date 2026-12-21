@@ -1,7 +1,7 @@
 // Sample data kept in memory, so the demo can be used end to end:
 // create, edit and delete work, and nothing leaves the device.
 import {
-  Access, Account, AccountInput, Budget, Category, Goal, GoalInput, ImportItem, Member, Profile, Recurrence, RecurrenceInput, Repo, Tag, Tx, TxInput,
+  Access, Account, AccountInput, Budget, Category, Goal, GoalInput, ImportItem, Member, Profile, Recurrence, RecurrenceInput, Repo, Tag, Tx, TransferInput, TxInput,
 } from './types';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -36,7 +36,7 @@ const tags: Tag[] = [{ id: 't1', nome: 'Família' }, { id: 't2', nome: 'Viagem' 
 const accounts: Account[] = [
   { id: 'a1', nome: 'Conta corrente', tipo: 'conta', saldoInicial: 2400, limite: null, diaFechamento: null, diaVencimento: null, ativa: true },
   { id: 'a2', nome: 'Poupança', tipo: 'investimento', saldoInicial: 8000, limite: null, diaFechamento: null, diaVencimento: null, ativa: true },
-  { id: 'a3', nome: 'Carteira', tipo: 'dinheiro', saldoInicial: 150, limite: null, diaFechamento: null, diaVencimento: null, ativa: true },
+  { id: 'a3', nome: 'Carteira', tipo: 'dinheiro', saldoInicial: 2100, limite: null, diaFechamento: null, diaVencimento: null, ativa: true },
   { id: 'k1', nome: 'Cartão Roxo', tipo: 'cartao', saldoInicial: 0, limite: 5000, diaFechamento: 3, diaVencimento: 10, ativa: true },
   { id: 'k2', nome: 'Cartão Azul', tipo: 'cartao', saldoInicial: 0, limite: 2500, diaFechamento: 20, diaVencimento: 27, ativa: true },
 ];
@@ -116,10 +116,12 @@ export const demoRepo: Repo = {
   year: y => wait(txs.filter(t => t.year === y)),
   async createTx(i: TxInput) {
     const total = i.kind === 'despesa' ? Math.max(1, i.installments) : 1;
+    const cents = Math.round(i.amount * 100);
+    const part = Math.floor(cents / total);
     for (let n = 1; n <= total; n++) {
       const at = addMonths(i.date, n - 1);
       txs.push({
-        id: id('x'), kind: i.kind, title: i.title, amount: i.amount, date: at.date, month: at.m, year: at.y,
+        id: id('x'), kind: i.kind, title: i.title, amount: (n === total ? cents - part * (total - 1) : part) / 100, date: at.date, month: at.m, year: at.y,
         status: n === 1 ? i.status : 'pendente', paidAt: n === 1 && i.status === 'pago' ? todayIso : null,
         categoryId: i.categoryId, accountId: i.accountId, tagIds: [...i.tagIds],
         installment: total > 1 ? { n, total } : null, recurrent: false, note: i.note,
@@ -135,6 +137,13 @@ export const demoRepo: Repo = {
       paidAt: i.status === 'pago' ? (t.paidAt ?? todayIso) : null, categoryId: i.categoryId, accountId: i.accountId,
       tagIds: [...i.tagIds], note: i.note,
     });
+  },
+  async saveTransfer(i: TransferInput, txId?: string) {
+    const [y, m] = i.date.split('-').map(Number);
+    const row = { title: i.title, amount: i.amount, date: i.date, paidAt: i.date, year: y, month: m, accountId: i.fromId, toAccountId: i.toId, note: i.note };
+    const cur = txs.find(t => t.id === txId);
+    if (cur) { Object.assign(cur, row); return; }
+    txs.push({ id: id('x'), kind: 'transferencia', status: 'pago', categoryId: null, tagIds: [], installment: null, recurrent: false, ...row });
   },
   async deleteTx(txId) { const k = txs.findIndex(x => x.id === txId); if (k >= 0) txs.splice(k, 1); },
   async setPaid(ids, paid) {
@@ -161,8 +170,9 @@ export const demoRepo: Repo = {
     const out: Record<string, number> = {};
     for (const a of accounts) out[a.id] = a.saldoInicial;
     for (const t of txs) {
-      if (!t.accountId || t.status !== 'pago' || !(t.accountId in out)) continue;
-      out[t.accountId] += t.kind === 'receita' ? t.amount : -t.amount;
+      if (t.status !== 'pago') continue;
+      if (t.accountId && t.accountId in out) out[t.accountId] += t.kind === 'receita' ? t.amount : -t.amount;
+      if (t.kind === 'transferencia' && t.toAccountId && t.toAccountId in out) out[t.toAccountId] += t.amount;
     }
     return wait(out);
   },

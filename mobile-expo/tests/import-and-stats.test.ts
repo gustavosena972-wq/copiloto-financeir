@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { parseAmount, parseAnyDate, parseCsv, parseOfx, parseStatement } from '../lib/import-parse.ts';
-import { budgetLines, byCategory, cardBill, effectiveStatus, filterTxs, totals } from '../lib/stats.ts';
+import { billCycle, budgetLines, byCategory, cardBill, effectiveStatus, filterTxs, totals } from '../lib/stats.ts';
 import type { Tx } from '../lib/types.ts';
 
 test('parseAmount reads Brazilian and international formats', () => {
@@ -68,6 +68,15 @@ test('totals, overdue status and filters', () => {
   const lines = budgetLines(items, cats, [{ categoryId: 'c1', planned: 150 }]);
   assert.equal(lines[0].category.id, 'c1');
   assert.equal(lines[0].left, -50);
-  const card = { id: 'k1', nome: 'Cartão', tipo: 'cartao' as const, saldoInicial: 0, limite: 1000, diaFechamento: 1, diaVencimento: 8, ativa: true };
-  assert.deepEqual({ ...cardBill(items, card), items: undefined }, { items: undefined, total: 50.25, open: 0, paid: true });
+  const card = { id: 'k1', nome: 'Cartão', tipo: 'cartao' as const, saldoInicial: 0, limite: 1000, diaFechamento: null, diaVencimento: 8, ativa: true };
+  assert.deepEqual({ ...cardBill(items, card, 2026, 12), items: undefined, cycle: undefined }, { items: undefined, cycle: undefined, total: 50.25, open: 0, paid: true });
+});
+
+test('card bill follows the closing day', () => {
+  const card = { id: 'k1', nome: 'Cartão', tipo: 'cartao' as const, saldoInicial: 0, limite: null, diaFechamento: 20, diaVencimento: 5, ativa: true };
+  assert.deepEqual(billCycle(card, 2026, 12), { from: '2026-11-20', closes: '2026-12-20', due: '2027-01-05' });
+  assert.deepEqual(billCycle({ diaFechamento: 31, diaVencimento: null }, 2026, 3), { from: '2026-02-28', closes: '2026-03-31', due: null });
+  const buy = (id: string, date: string, month: number) => tx({ id, accountId: 'k1', amount: 10, status: 'pendente', date, month });
+  const items = [buy('antes', '2026-11-19', 11), buy('a', '2026-11-20', 11), buy('b', '2026-12-19', 12), buy('proxima', '2026-12-20', 12)];
+  assert.deepEqual(cardBill(items, card, 2026, 12).items.map(t => t.id), ['a', 'b']);
 });

@@ -61,10 +61,10 @@ export default function GoalsTab() {
                   <Text bold className={done ? 'text-success' : 'text-primary'}>{Math.round(ratio * 100)}%</Text>
                 </HStack>
                 <Bar ratio={ratio} />
-                <HStack className="justify-between">
+                <HStack className="flex-wrap justify-between gap-x-3">
                   <Text size="sm" className="text-foreground">{brl(g.atual)} <Text size="sm" className="text-muted-foreground">de {brl(g.alvo)}</Text></Text>
                   {done ? <Text size="sm" bold className="text-success">Concluída</Text>
-                    : monthly ? <Text size="sm" className="text-muted-foreground">{brl(monthly)}/mês</Text> : null}
+                    : monthly ? <Text size="sm" className="text-muted-foreground">guarde {brl(monthly)}/mês</Text> : null}
                 </HStack>
               </VStack>
             </Pressable>

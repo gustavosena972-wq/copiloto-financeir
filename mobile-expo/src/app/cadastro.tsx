@@ -31,7 +31,7 @@ export default function SignUpScreen() {
   const [senha, setSenha] = useState('');
   const [confirmar, setConfirmar] = useState('');
   const [termos, setTermos] = useState(false);
-  const [maior, setMaior] = useState(false);
+  const [idade, setIdade] = useState<'adulto' | 'autorizado' | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [code, setCode] = useState<string | null>(null);
@@ -47,10 +47,10 @@ export default function SignUpScreen() {
 
   async function submit() {
     setError(null);
-    const v = check(signupSchema, { nome, usuario: normalizeUsername(usuario), senha, confirmar, termos, maior } as never);
+    const v = check(signupSchema, { nome, usuario: normalizeUsername(usuario), senha, confirmar, termos, idade } as never);
     if (!v.ok) { setError(v.error); return; }
     setBusy(true);
-    const r = await signUp({ nome, usuario: normalizeUsername(usuario), senha, convite });
+    const r = await signUp({ nome, usuario: normalizeUsername(usuario), senha, convite, adulto: idade === 'adulto' });
     setBusy(false);
     if (!r.ok) { setError(r.error); return; }
     setFamilyError(r.familyError);
@@ -98,7 +98,8 @@ export default function SignUpScreen() {
         </FormCard>
         <VStack className="gap-2 px-1">
           <Tick on={termos} onPress={() => setTermos(v => !v)}>Li e aceito os Termos de uso e a Política de Privacidade.</Tick>
-          <Tick on={maior} onPress={() => setMaior(v => !v)}>Tenho 18 anos ou mais.</Tick>
+          <Tick on={idade === 'adulto'} onPress={() => setIdade('adulto')}>Tenho 18 anos ou mais.</Tick>
+          <Tick on={idade === 'autorizado'} onPress={() => setIdade('autorizado')}>Tenho menos de 18 anos e meus pais ou responsável autorizaram.</Tick>
         </VStack>
         <ErrorBox message={error} />
         <HStack className="justify-center">

@@ -107,8 +107,9 @@ Deno.serve(async (req: Request) => {
       if (payload?.acceptedTerms !== true) {
         return json({ error: "É necessário aceitar os Termos e a Política de Privacidade." }, 400);
       }
-      if (payload?.acceptedAdult !== true) {
-        return json({ error: "O Copiloto Financeiro é destinado a pessoas com 18 anos ou mais." }, 400);
+      // acceptedAge: 18 or older, or authorized by a parent or guardian. acceptedAdult comes from older clients.
+      if (payload?.acceptedAge !== true && payload?.acceptedAdult !== true) {
+        return json({ error: "Menores de 18 anos precisam da autorização dos pais ou responsável." }, 400);
       }
     }
 

@@ -2,7 +2,7 @@
 // on every table keeps each family's data private; nothing here bypasses it.
 import { supabase } from './supabase';
 import {
-  Access, Account, AccountInput, Budget, Category, Goal, GoalInput, ImportItem, Kind, Member, PlanKey, Profile, Recurrence, RecurrenceInput, Repo, Status, Tag, Tx, TxInput,
+  Access, Account, AccountInput, Budget, Category, Goal, GoalInput, ImportItem, Kind, Member, PlanKey, Profile, Recurrence, RecurrenceInput, Repo, Status, Tag, TransferInput, Tx, TxInput,
 } from './types';
 
 type Fam = { familyId: string; userId: string; createdAt: string; accessUntil: string | null };
@@ -55,19 +55,29 @@ async function ensureMonth(familyId: string, year: number, month: number): Promi
   return r.data as string;
 }
 
-const TX_COLUMNS = 'id,tipo,descricao,valor,status,data_vencimento,data_pagamento,mes_id,categoria_id,conta_id,parcela_atual,parcelas_total,recorrente,observacao';
+const TX_COLUMNS = 'id,tipo,descricao,valor,status,data_vencimento,data_pagamento,mes_id,categoria_id,conta_id,conta_destino_id,parcela_atual,parcelas_total,recorrente,observacao';
 type TxRow = {
   id: string; tipo: string; descricao: string; valor: number | string; status: string; data_vencimento: string | null;
-  data_pagamento: string | null; mes_id: string; categoria_id: string | null; conta_id: string | null;
+  data_pagamento: string | null; mes_id: string; categoria_id: string | null; conta_id: string | null; conta_destino_id: string | null;
   parcela_atual: number | null; parcelas_total: number | null; recorrente: boolean; observacao: string | null;
 };
 
+/** The server returns at most 1000 rows per request, so long lists are read in pages. */
+async function allRows<T>(page: (from: number, to: number) => PromiseLike<{ data: unknown; error: { message?: string } | null }>): Promise<T[]> {
+  const out: T[] = [];
+  for (let from = 0; ; from += 1000) {
+    const rows = (check(await page(from, from + 999)) ?? []) as T[];
+    out.push(...rows);
+    if (rows.length < 1000) return out;
+  }
+}
+
 async function loadTxs(months: Map<string, number>, year: number): Promise<Tx[]> {
   if (months.size === 0) return [];
-  const rows = (check(await supabase.from('lancamentos').select(TX_COLUMNS).in('mes_id', [...months.keys()]).range(0, 4999)) ?? []) as TxRow[];
+  const rows = await allRows<TxRow>((a, b) => supabase.from('lancamentos').select(TX_COLUMNS).in('mes_id', [...months.keys()]).order('id').range(a, b));
   const tagMap = new Map<string, string[]>();
-  if (rows.length) {
-    const links = check(await supabase.from('lancamento_tags').select('lancamento_id,tag_id').in('lancamento_id', rows.map(r => r.id).slice(0, 900))) ?? [];
+  for (let k = 0; k < rows.length; k += 100) {
+    const links = check(await supabase.from('lancamento_tags').select('lancamento_id,tag_id').in('lancamento_id', rows.slice(k, k + 100).map(r => r.id))) ?? [];
     for (const l of links) tagMap.set(l.lancamento_id, [...(tagMap.get(l.lancamento_id) ?? []), l.tag_id]);
   }
   return rows.map(r => ({
@@ -82,6 +92,7 @@ async function loadTxs(months: Map<string, number>, year: number): Promise<Tx[]>
     year,
     categoryId: r.categoria_id,
     accountId: r.conta_id,
+    toAccountId: r.conta_destino_id,
     tagIds: tagMap.get(r.id) ?? [],
     installment: r.parcela_atual && r.parcelas_total ? { n: r.parcela_atual, total: r.parcelas_total } : null,
     recurrent: r.recorrente,
@@ -179,6 +190,9 @@ export const supabaseRepo: Repo = {
         p_categoria: i.categoryId, p_membro: null, p_natureza: 'compra', p_status: i.status,
       });
       if (r.error) throw friendly(r.error);
+      // The function does not take the account, note or tags: fill them in on every installment.
+      const parts = check(await supabase.from('lancamentos').update({ conta_id: i.accountId, observacao: i.note }).eq('grupo_parcelas', r.data as string).select('id')) ?? [];
+      if (i.tagIds.length) for (const p of parts) await setTags(f.familyId, p.id, i.tagIds);
       return;
     }
     const mesId = await ensureMonth(f.familyId, y, m);
@@ -200,6 +214,16 @@ export const supabaseRepo: Repo = {
       conta_id: i.accountId, observacao: i.note,
     }).eq('id', txId));
     await setTags(f.familyId, txId, i.tagIds);
+  },
+  async saveTransfer(i: TransferInput, txId?: string) {
+    const f = await fam();
+    const [y, m] = i.date.split('-').map(Number);
+    const row = {
+      mes_id: await ensureMonth(f.familyId, y, m), tipo: 'transferencia', descricao: i.title, valor: i.amount, status: 'pago',
+      data_vencimento: i.date, data_pagamento: i.date, categoria_id: null, conta_id: i.fromId, conta_destino_id: i.toId, observacao: i.note,
+    };
+    if (txId) check(await supabase.from('lancamentos').update(row).eq('id', txId));
+    else check(await supabase.from('lancamentos').insert({ ...row, familia_id: f.familyId, criado_por: f.userId }));
   },
   async deleteTx(txId) { check(await supabase.from('lancamentos').delete().eq('id', txId)); },
   async setPaid(ids, paid) {
@@ -233,13 +257,14 @@ export const supabaseRepo: Repo = {
     const f = await fam();
     const [accs, rows] = await Promise.all([
       supabase.from('contas_cartoes').select('id,saldo_inicial').eq('familia_id', f.familyId),
-      supabase.from('lancamentos').select('conta_id,tipo,valor').eq('familia_id', f.familyId).eq('status', 'pago').not('conta_id', 'is', null).range(0, 9999),
+      allRows<{ conta_id: string | null; conta_destino_id: string | null; tipo: string; valor: number | string }>((a, b) =>
+        supabase.from('lancamentos').select('id,conta_id,conta_destino_id,tipo,valor').eq('familia_id', f.familyId).eq('status', 'pago').order('id').range(a, b)),
     ]);
     const out: Record<string, number> = {};
     for (const a of check(accs) ?? []) out[a.id] = Number(a.saldo_inicial ?? 0);
-    for (const r of check(rows) ?? []) {
-      if (!r.conta_id || !(r.conta_id in out)) continue;
-      out[r.conta_id] += r.tipo === 'receita' ? Number(r.valor) : -Number(r.valor);
+    for (const r of rows) {
+      if (r.conta_id && r.conta_id in out) out[r.conta_id] += r.tipo === 'receita' ? Number(r.valor) : -Number(r.valor);
+      if (r.tipo === 'transferencia' && r.conta_destino_id && r.conta_destino_id in out) out[r.conta_destino_id] += Number(r.valor);
     }
     return out;
   },

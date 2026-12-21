@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { CreditCard, Landmark } from 'lucide-react-native';
+import { ArrowLeftRight, CreditCard, Landmark } from 'lucide-react-native';
 import React, { useState } from 'react';
 
 import { ACCOUNT_ICON, ACCOUNT_LABEL } from '@/components/app/account-icon';
@@ -8,12 +8,13 @@ import { EmptyState, IconTile, ListItem, MonthPill, SegmentedTabs } from '@/comp
 import { TabScreen } from '@/components/app/shell';
 import { Box } from '@/components/ui/box';
 import { HStack } from '@/components/ui/hstack';
+import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { usePeriod } from '@/lib/period';
-import { useAccounts, useBalances, useMonthTxs } from '@/lib/queries';
-import { brl, cardBill } from '@/lib/stats';
+import { useAccounts, useBalances, useMonthsTxs } from '@/lib/queries';
+import { brl, cardBill, lastMonths, shortDate } from '@/lib/stats';
 
 type View = 'contas' | 'cartoes';
 
@@ -22,7 +23,7 @@ export default function AccountsTab() {
   const p = usePeriod();
   const accounts = useAccounts();
   const balances = useBalances();
-  const month = useMonthTxs(p.year, p.month);
+  const month = useMonthsTxs(lastMonths(p.year, p.month, 2));
 
   const all = accounts.data ?? [];
   const banks = all.filter(a => a.tipo !== 'cartao');
@@ -52,6 +53,12 @@ export default function AccountsTab() {
             <Text className="text-3xl font-bold text-white">{brl(total)}</Text>
             <Text size="xs" className="text-white/70">Considera só o que já foi pago ou recebido.</Text>
           </VStack>
+          {banks.length > 1 ? (
+            <Pressable accessibilityRole="button" onPress={() => router.push('/transferencia')} className="flex-row items-center justify-center gap-2 rounded-2xl border border-border bg-card py-3">
+              <Icon as={ArrowLeftRight} size="md" className="text-primary" />
+              <Text bold className="text-primary">Transferir entre contas</Text>
+            </Pressable>
+          ) : null}
           {banks.length ? (
             <Box className="rounded-2xl border border-border bg-card px-4">
               {banks.map((a, k) => (
@@ -71,7 +78,7 @@ export default function AccountsTab() {
       ) : (
         <VStack className="gap-4">
           {cards.length ? cards.map(c => {
-            const bill = cardBill(month.data ?? [], c);
+            const bill = cardBill(month.data ?? [], c, p.year, p.month);
             const used = c.limite ? bill.open / c.limite : 0;
             return (
               <Pressable key={c.id} onPress={() => router.push({ pathname: '/conta', params: { id: c.id } } as never)}>
@@ -97,7 +104,7 @@ export default function AccountsTab() {
                     </VStack>
                   ) : null}
                   <Text size="xs" className="text-white/60">
-                    {[c.diaFechamento ? `Fecha dia ${c.diaFechamento}` : null, c.diaVencimento ? `vence dia ${c.diaVencimento}` : null].filter(Boolean).join(' · ') || 'Toque para ver as compras'}
+                    {[bill.cycle ? `Fecha em ${shortDate(bill.cycle.closes)}` : null, bill.cycle?.due ? `vence em ${shortDate(bill.cycle.due)}` : c.diaVencimento ? `Vence dia ${c.diaVencimento}` : null].filter(Boolean).join(' · ') || 'Toque para ver as compras'}
                   </Text>
                 </VStack>
               </Pressable>

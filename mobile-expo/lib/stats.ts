@@ -90,12 +90,32 @@ export function budgetLines(items: Tx[], cats: Category[], budgets: Budget[]): B
     .sort((a, b) => (b.planned > 0 ? 1 : 0) - (a.planned > 0 ? 1 : 0) || b.spent - a.spent);
 }
 
-/** Card bill for one month: the card's expenses in that budget month. */
-export function cardBill(items: Tx[], card: Account) {
-  const list = items.filter(t => t.accountId === card.id && t.kind === 'despesa');
+const clampDay = (y: number, m: number, d: number) => `${y}-${pad(m)}-${pad(Math.min(d, new Date(y, m, 0).getDate()))}`;
+
+/**
+ * The bill that closes in month `m`: purchases from last month's closing day up to the
+ * day before this month's. `due` is this month when the due day comes after closing, else next month.
+ * Null when the card has no closing day; the bill is then the calendar month.
+ */
+export function billCycle(card: Pick<Account, 'diaFechamento' | 'diaVencimento'>, y: number, m: number) {
+  if (!card.diaFechamento) return null;
+  const prev = shiftMonth(y, m, -1);
+  const dueAt = card.diaVencimento && card.diaVencimento <= card.diaFechamento ? shiftMonth(y, m, 1) : { year: y, month: m };
+  return {
+    from: clampDay(prev.year, prev.month, card.diaFechamento),
+    closes: clampDay(y, m, card.diaFechamento),
+    due: card.diaVencimento ? clampDay(dueAt.year, dueAt.month, card.diaVencimento) : null,
+  };
+}
+
+/** The card's purchases in one bill. `items` must cover the chosen month and the one before it. */
+export function cardBill(items: Tx[], card: Account, y: number, m: number) {
+  const c = billCycle(card, y, m);
+  const list = items.filter(t => t.accountId === card.id && t.kind === 'despesa'
+    && (c && t.date ? t.date >= c.from && t.date < c.closes : t.year === y && t.month === m));
   const total = list.reduce((a, t) => a + t.amount, 0);
   const open = list.filter(t => t.status !== 'pago').reduce((a, t) => a + t.amount, 0);
-  return { items: list, total: Math.round(total * 100) / 100, open: Math.round(open * 100) / 100, paid: list.length > 0 && open === 0 };
+  return { items: list, cycle: c, total: Math.round(total * 100) / 100, open: Math.round(open * 100) / 100, paid: list.length > 0 && open === 0 };
 }
 
 export type TxFilter = 'todos' | 'entradas' | 'saidas' | 'apagar';

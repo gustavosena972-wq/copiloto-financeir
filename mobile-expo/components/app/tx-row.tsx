@@ -13,16 +13,17 @@ import type { Tx } from '@/lib/types';
 
 const STATUS = { pago: 'Pago', pendente: 'Pendente', atrasado: 'Atrasado' } as const;
 
-export function TxRow({ tx, category, divider, showDate }: { tx: Tx; category?: string; divider?: boolean; showDate?: boolean }) {
+export function TxRow({ tx, category, divider, showDate, seenFrom }: { seenFrom?: string; tx: Tx; category?: string; divider?: boolean; showDate?: boolean }) {
   const status = effectiveStatus(tx);
   const income = tx.kind === 'receita';
   const transfer = tx.kind === 'transferencia';
-  const color = income ? 'text-success' : 'text-foreground';
-  const sign = income ? '+ ' : transfer ? '' : '− ';
-  const detail = [category ?? (income ? 'Receita' : 'Sem categoria'), tx.installment ? `${tx.installment.n}/${tx.installment.total}` : null, showDate && tx.date ? `${tx.date.slice(8, 10)}/${tx.date.slice(5, 7)}` : null]
+  const arrived = transfer && !!seenFrom && tx.toAccountId === seenFrom;
+  const color = income || arrived ? 'text-success' : 'text-foreground';
+  const sign = income || arrived ? '+ ' : transfer && !seenFrom ? '' : '− ';
+  const detail = [transfer ? 'Transferência' : category ?? (income ? 'Receita' : 'Sem categoria'), tx.installment ? `${tx.installment.n}/${tx.installment.total}` : null, showDate && tx.date ? `${tx.date.slice(8, 10)}/${tx.date.slice(5, 7)}` : null]
     .filter(Boolean).join(' · ');
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${tx.title}, ${brl(tx.amount)}`} onPress={() => router.push({ pathname: '/transacao', params: { id: tx.id, y: String(tx.year), m: String(tx.month) } } as never)}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${tx.title}, ${brl(tx.amount)}`} onPress={() => router.push({ pathname: transfer ? '/transferencia' : '/transacao', params: { id: tx.id, y: String(tx.year), m: String(tx.month) } } as never)}>
       <ListItem
         divider={divider}
         media={<IconTile icon={income ? ArrowUpRight : transfer ? ArrowLeftRight : ArrowDownRight} tone={income ? 'in' : transfer ? 'neutral' : 'out'} />}

@@ -3,7 +3,7 @@ import { Pencil, ReceiptText } from 'lucide-react-native';
 import React, { useState } from 'react';
 
 import { ACCOUNT_LABEL } from '@/components/app/account-icon';
-import { Bar, ErrorBox, Notice, PrimaryButton } from '@/components/app/form';
+import { Bar, ChipPick, ErrorBox, Notice, PrimaryButton } from '@/components/app/form';
 import { EmptyState, MonthPill } from '@/components/app/kit';
 import { InnerScreen } from '@/components/app/shell';
 import { TxRow } from '@/components/app/tx-row';
@@ -14,34 +14,43 @@ import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { usePeriod } from '@/lib/period';
-import { useAccounts, useBalances, useCategories, useMonthTxs, useWrite } from '@/lib/queries';
+import { useAccounts, useBalances, useCategories, useMonthsTxs, useWrite } from '@/lib/queries';
 import { repo } from '@/lib/repo';
-import { brl, cardBill, totals } from '@/lib/stats';
+import { brl, cardBill, isoToday, lastMonths, shortDate, totals } from '@/lib/stats';
 
 export default function AccountDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const p = usePeriod();
   const accounts = useAccounts();
   const balances = useBalances();
-  const month = useMonthTxs(p.year, p.month);
+  const month = useMonthsTxs(lastMonths(p.year, p.month, 2));
   const cats = useCategories();
   const pay = useWrite((ids: string[]) => repo().setPaid(ids, true));
+  const move = useWrite((from: string) => repo().saveTransfer({ fromId: from, toId: id, amount: bill!.open, date: isoToday(), title: `Fatura ${a!.nome}`, note: null }));
+  const [payFrom, setPayFrom] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const a = accounts.data?.find(x => x.id === id);
   const catName = new Map((cats.data ?? []).map(c => [c.id, c.nome]));
-  const items = (month.data ?? []).filter(t => t.accountId === id).sort((x, y) => String(y.date).localeCompare(String(x.date)));
   const card = a?.tipo === 'cartao';
-  const bill = a && card ? cardBill(month.data ?? [], a) : null;
+  const bill = a && card ? cardBill(month.data ?? [], a, p.year, p.month) : null;
+  const items = (bill ? bill.items : (month.data ?? []).filter(t => t.year === p.year && t.month === p.month && (t.accountId === id || t.toAccountId === id)))
+    .slice().sort((x, y) => String(y.date).localeCompare(String(x.date)));
+  const banks = (accounts.data ?? []).filter(x => x.tipo !== 'cartao' && x.ativa);
   const t = totals(items);
 
   async function payBill() {
-    setError(null);
+    setError(null); setMsg(null);
+    const ids = bill!.items.filter(x => x.status !== 'pago').map(x => x.id);
     try {
-      await pay.mutateAsync(bill!.items.filter(x => x.status !== 'pago').map(x => x.id));
+      // The purchases already count as expenses; the transfer only moves the money from the bank to the card.
+      if (payFrom) await move.mutateAsync(payFrom);
+    } catch (e) { setError((e as Error).message); return; }
+    try {
+      await pay.mutateAsync(ids);
       setMsg('Fatura marcada como paga.');
-    } catch (e) { setError((e as Error).message); }
+    } catch (e) { setError(`${payFrom ? 'O valor saiu da conta, mas as compras não foram marcadas como pagas. Marque cada compra como paga. ' : ''}${(e as Error).message}`); }
   }
 
   return (
@@ -55,12 +64,12 @@ export default function AccountDetail() {
           <Icon as={Pencil} size="md" className="text-foreground" />
         </Pressable>
       ) : undefined}
-      footer={bill && bill.open > 0 ? <PrimaryButton label={`Pagar fatura de ${brl(bill.open)}`} onPress={payBill} busy={pay.isPending} /> : undefined}
+      footer={bill && bill.open > 0 ? <PrimaryButton label={`Pagar fatura de ${brl(bill.open)}`} onPress={payBill} busy={pay.isPending || move.isPending} /> : undefined}
     >
       {a ? (
         <VStack className="gap-5">
           <VStack className={`gap-2 rounded-3xl p-5 ${card ? 'bg-zinc-900' : 'bg-primary'}`}>
-            <Text size="sm" className="text-white/80">{card ? 'Fatura do mês' : 'Saldo atual'} · {ACCOUNT_LABEL[a.tipo]}</Text>
+            <Text size="sm" className="text-white/80">{card ? `Fatura de ${p.label.toLowerCase()}` : 'Saldo atual'} · {ACCOUNT_LABEL[a.tipo]}</Text>
             <Text className="text-3xl font-bold text-white">{brl(card ? bill!.total : balances.data?.[a.id] ?? a.saldoInicial)}</Text>
             {card && a.limite ? (
               <VStack className="gap-1.5 pt-1">
@@ -88,6 +97,13 @@ export default function AccountDetail() {
             </VStack>
           ) : null}
 
+          {bill && bill.open > 0 && banks.length ? (
+            <VStack className="gap-2 rounded-2xl border border-border bg-card p-4">
+              <Text size="sm" bold className="text-foreground">Pagar com qual conta?</Text>
+              <ChipPick options={banks.map(b => ({ key: b.id, label: b.nome }))} value={payFrom} onChange={setPayFrom} />
+              <Text size="xs" className="text-muted-foreground">{payFrom ? 'O valor sai do saldo dessa conta.' : 'Sem escolher, a fatura só é marcada como paga e nenhum saldo muda.'}</Text>
+            </VStack>
+          ) : null}
           <Notice message={msg} />
           <ErrorBox message={error} />
 
@@ -95,11 +111,11 @@ export default function AccountDetail() {
             <Text size="xs" bold className="px-1 uppercase tracking-wider text-muted-foreground">{card ? 'Compras na fatura' : 'Movimentações'}</Text>
             {items.length ? (
               <Box className="rounded-2xl border border-border bg-card px-4">
-                {items.map((tx, k) => <TxRow key={tx.id} tx={tx} category={catName.get(tx.categoryId ?? '')} divider={k > 0} showDate />)}
+                {items.map((tx, k) => <TxRow key={tx.id} tx={tx} seenFrom={id} category={catName.get(tx.categoryId ?? '')} divider={k > 0} showDate />)}
               </Box>
             ) : <EmptyState icon={ReceiptText} title="Nada neste mês" help={card ? 'Ao lançar uma despesa, escolha este cartão em "Pago com".' : 'Ao lançar, escolha esta conta para ver aqui.'} />}
           </VStack>
-          {card ? <Text size="xs" className="px-1 text-muted-foreground">A fatura reúne as compras deste cartão lançadas no mês selecionado.</Text> : null}
+          {card ? <Text size="xs" className="px-1 text-muted-foreground">{bill?.cycle ? `Compras de ${shortDate(bill.cycle.from)} até o dia antes de ${shortDate(bill.cycle.closes)}, quando a fatura fecha.${bill.cycle.due ? ` Vence em ${shortDate(bill.cycle.due)}.` : ''}` : 'Informe o dia de fechamento do cartão para a fatura seguir a data certa.'}</Text> : null}
         </VStack>
       ) : null}
     </InnerScreen>

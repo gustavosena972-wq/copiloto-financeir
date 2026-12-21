@@ -76,6 +76,14 @@ export default function TransactionForm() {
   const tint = kind === 'despesa' ? 'text-destructive' : 'text-success';
   const changeKind = (k: 'despesa' | 'receita') => { setKind(k); setCategoryId(null); if (k === 'receita') setInstallments(1); };
 
+  // A card purchase is owed until the bill is paid.
+  const isCard = accounts.data?.find(a => a.id === accountId)?.tipo === 'cartao';
+  function pickAccount(v: string | null) {
+    setAccountId(v);
+    const next = accounts.data?.find(a => a.id === v)?.tipo === 'cartao';
+    if (!editing && next !== isCard) setStatus(next ? 'pendente' : 'pago');
+  }
+
   async function submit() {
     setError(null);
     const v = check(txSchema, { title, amount: amountText, date: dateText, installments, note });
@@ -141,9 +149,10 @@ export default function TransactionForm() {
           {(accounts.data ?? []).length ? (
             <>
               <Label icon={Landmark}>{kind === 'despesa' ? 'Pago com' : 'Recebido em'}</Label>
-              <ChipPick options={(accounts.data ?? []).filter(a => a.ativa && (kind === 'despesa' || a.tipo !== 'cartao')).map(a => ({ key: a.id, label: a.nome }))} value={accountId} onChange={setAccountId} />
+              <ChipPick options={(accounts.data ?? []).filter(a => a.ativa && (kind === 'despesa' || a.tipo !== 'cartao')).map(a => ({ key: a.id, label: a.nome }))} value={accountId} onChange={pickAccount} />
             </>
           ) : null}
+          {isCard ? <Text size="xs" className="text-muted-foreground">Compra no cartão fica “A pagar” e entra na fatura.</Text> : null}
           {(tags.data ?? []).length ? (
             <>
               <Label icon={Tags}>Tags</Label>
@@ -158,7 +167,7 @@ export default function TransactionForm() {
             <VStack className="flex-1">
               <Text size="sm" bold className="text-foreground">Parcelas</Text>
               <Text size="xs" className="text-muted-foreground">
-                {installments > 1 && Number.isFinite(amount) && amount > 0 ? `${installments}x de ${brl(amount)}` : 'À vista'}
+                {installments > 1 && Number.isFinite(amount) && amount > 0 ? `${installments}x de ${brl(amount / installments)}` : 'À vista'}
               </Text>
             </VStack>
             <HStack className="items-center gap-2 rounded-full bg-muted p-1">
