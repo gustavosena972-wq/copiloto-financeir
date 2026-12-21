@@ -5,7 +5,6 @@ import { getTamanduaMemory, setTamanduaMemory } from "./redis.ts";
 
 const ALLOWED_ORIGINS = new Set([
   "https://gustavosena972-wq.github.io",
-  "https://copiloto-financeir.gustavosena972.workers.dev",
   "https://appassets.androidplatform.net",
 ]);
 

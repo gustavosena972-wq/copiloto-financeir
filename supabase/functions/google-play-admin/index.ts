@@ -4,7 +4,6 @@ import { parseJsonObjectRequest } from "../_shared/security.ts";
 
 const ALLOWED_ORIGINS = new Set([
   "https://gustavosena972-wq.github.io",
-  "https://copiloto-financeir.gustavosena972.workers.dev",
   "https://appassets.androidplatform.net",
 ]);
 
