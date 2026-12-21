@@ -18,7 +18,7 @@ async function loadFam(): Promise<Fam> {
   const { data: member, error } = await supabase
     .from('membros').select('familia_id,familias(acesso_ate)').eq('usuario_id', user.id).maybeSingle();
   if (error) throw error;
-  if (!member) throw new Error('Sua conta ainda não tem uma família.');
+  if (!member) throw new Error('Sua conta ainda não está ligada a uma família. Abra Mais → Família para concluir.');
   const fam = member.familias as { acesso_ate?: string | null } | null;
   return { familyId: member.familia_id, userId: user.id, createdAt: user.created_at, accessUntil: fam?.acesso_ate ?? null };
 }
@@ -156,11 +156,6 @@ export const supabaseRepo: Repo = {
     const r = await supabase.rpc('criar_convite', { p_familia: f.familyId, p_papel: role });
     if (r.error) throw friendly(r.error);
     return String(r.data);
-  },
-  async acceptInvite(code) {
-    const r = await supabase.rpc('aceitar_convite', { p_codigo: code.trim() });
-    if (r.error) throw friendly(r.error);
-    resetFamilyCache();
   },
   async deleteMyAccount() {
     const r = await supabase.rpc('excluir_minha_conta');

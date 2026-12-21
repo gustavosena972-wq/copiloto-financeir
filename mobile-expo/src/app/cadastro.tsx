@@ -11,7 +11,7 @@ import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
-import { normalizeUsername, signUp } from '@/lib/auth';
+import { linkFamily, normalizeUsername, signUp } from '@/lib/auth';
 import { check, signupSchema } from '@/lib/schemas';
 
 function Tick({ on, onPress, children }: { on: boolean; onPress: () => void; children: React.ReactNode }) {
@@ -35,24 +35,42 @@ export default function SignUpScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [code, setCode] = useState<string | null>(null);
+  const [convite, setConvite] = useState('');
+  const [familyError, setFamilyError] = useState<string | null>(null);
+
+  async function link(invite: string) {
+    setBusy(true);
+    const problem = await linkFamily(nome, invite).catch(() => 'Sem conexão. Tente de novo.');
+    setBusy(false);
+    setFamilyError(problem);
+  }
 
   async function submit() {
     setError(null);
     const v = check(signupSchema, { nome, usuario: normalizeUsername(usuario), senha, confirmar, termos, maior } as never);
     if (!v.ok) { setError(v.error); return; }
     setBusy(true);
-    const r = await signUp({ nome, usuario: normalizeUsername(usuario), senha });
+    const r = await signUp({ nome, usuario: normalizeUsername(usuario), senha, convite });
     setBusy(false);
     if (!r.ok) { setError(r.error); return; }
+    setFamilyError(r.familyError);
     setCode(r.recoveryCode);
   }
 
   if (code !== null) {
     return (
-      <InnerScreen title="Conta criada" fallback="/" footer={<PrimaryButton label="Já guardei, começar" onPress={() => router.replace('/inicio')} />}>
+      <InnerScreen title="Conta criada" fallback="/" footer={familyError ? undefined : <PrimaryButton label="Já guardei, começar" onPress={() => router.replace('/inicio')} />}>
         <VStack className="gap-4 pt-2">
-          <Text className="text-muted-foreground">Bem-vindo! Seus 7 dias grátis começaram hoje.</Text>
+          <Text className="text-muted-foreground">{convite.trim() ? 'Bem-vindo! Sua conta foi criada.' : 'Bem-vindo! Seus 7 dias grátis começaram hoje.'}</Text>
           {code ? <RecoveryCode code={code} /> : null}
+          {familyError ? (
+            <FormCard title="Falta um passo">
+              <ErrorBox message={familyError} />
+              <Field label="Código do convite" value={convite} onChangeText={setConvite} autoCapitalize="characters" autoCorrect={false} />
+              {convite.trim() ? <PrimaryButton label="Entrar com o código" onPress={() => link(convite)} busy={busy} /> : null}
+              <PrimaryButton variant="outline" label="Criar meu próprio orçamento" onPress={() => { setConvite(''); link(''); }} busy={busy} />
+            </FormCard>
+          ) : null}
         </VStack>
       </InnerScreen>
     );
@@ -73,6 +91,10 @@ export default function SignUpScreen() {
           <Field label="Senha" value={senha} onChangeText={setSenha} placeholder="Pelo menos 8 caracteres" secureTextEntry textContentType="newPassword" />
           <Field label="Confirmar senha" value={confirmar} onChangeText={setConfirmar} placeholder="Repita a senha" secureTextEntry textContentType="newPassword" />
           <Text size="xs" className="text-muted-foreground">Senhas que já vazaram na internet são recusadas, para proteger sua conta.</Text>
+        </FormCard>
+        <FormCard>
+          <Field label="Código de convite (opcional)" value={convite} onChangeText={setConvite} autoCapitalize="characters" autoCorrect={false}
+            help="Só se alguém da família já usa o app e te enviou um código." />
         </FormCard>
         <VStack className="gap-2 px-1">
           <Tick on={termos} onPress={() => setTermos(v => !v)}>Li e aceito os Termos de uso e a Política de Privacidade.</Tick>

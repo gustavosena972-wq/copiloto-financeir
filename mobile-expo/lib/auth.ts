@@ -55,8 +55,22 @@ export async function signIn(name: string, password: string): Promise<Result<{ r
   }
 }
 
-/** Creates the account, signs in and creates the family that holds the data. Returns the one-time recovery code. */
-export async function signUp(input: { nome: string; usuario: string; senha: string }): Promise<Result<{ recoveryCode: string }>> {
+/** Gives a new account its family: joins the one that invited it, or creates its own. An account belongs to only one. */
+export async function linkFamily(nome: string, invite: string): Promise<string | null> {
+  const code = invite.trim().toUpperCase();
+  const { error } = code
+    ? await supabase.rpc('aceitar_convite', { p_codigo: code })
+    : await supabase.rpc('criar_familia', { p_nome: `Família de ${nome.trim().split(/\s+/)[0] || 'casa'}` });
+  resetFamilyCache();
+  if (!error) return null;
+  return error.message || (code ? 'O código não foi aceito.' : 'Não foi possível criar a família.');
+}
+
+/**
+ * Creates the account, signs in and links the family. The recovery code is shown only once,
+ * so it is returned even when the family step fails (`familyError`).
+ */
+export async function signUp(input: { nome: string; usuario: string; senha: string; convite: string }): Promise<Result<{ recoveryCode: string; familyError: string | null }>> {
   try {
     const { ok, data } = await callAuth({
       action: 'signup', username: input.usuario, password: input.senha, name: input.nome, acceptedTerms: true, acceptedAdult: true,
@@ -66,12 +80,8 @@ export async function signUp(input: { nome: string; usuario: string; senha: stri
     if (problem) return { ok: false, error: problem };
     setDemo(false);
     resetFamilyCache();
-    const first = input.nome.trim().split(/\s+/)[0];
-    const { error } = await supabase.rpc('criar_familia', { p_nome: `Família de ${first}` });
-    if (error && !/já|exist/i.test(error.message)) {
-      return { ok: false, error: 'A conta foi criada, mas a família não. Entre de novo para concluir.' };
-    }
-    return { ok: true, recoveryCode: String(data.recoveryCode ?? '') };
+    const familyError = await linkFamily(input.nome, input.convite).catch(() => 'Sem conexão para concluir esta etapa.');
+    return { ok: true, recoveryCode: String(data.recoveryCode ?? ''), familyError };
   } catch {
     return { ok: false, error: 'Sem conexão com o servidor. Confira a internet.' };
   }

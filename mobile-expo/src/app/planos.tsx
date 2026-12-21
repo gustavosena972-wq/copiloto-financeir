@@ -36,7 +36,7 @@ export default function PlansScreen() {
       await queryClient.invalidateQueries();
       setMsg(r.status === 'aprovado'
         ? `Plano ${plan.name} ativado${r.until ? ` até ${dateBr(r.until)}` : ''}. Obrigado!`
-        : 'Pagamento recebido. Estamos conferindo e o acesso é liberado em breve.');
+        : 'Pagamento em processamento. Quando o Google confirmar, volte aqui e toque em “Já paguei e não liberou”.');
     } catch (e) { setError((e as Error).message); }
     setBusy(null);
   }

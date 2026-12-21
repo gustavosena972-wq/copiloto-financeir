@@ -96,7 +96,6 @@ export interface Repo {
   access(): Promise<Access>;
   members(): Promise<Member[]>;
   createInvite(role: 'editor' | 'leitor'): Promise<string>;
-  acceptInvite(code: string): Promise<void>;
   deleteMyAccount(): Promise<void>;
 
   month(year: number, month: number): Promise<Tx[]>;

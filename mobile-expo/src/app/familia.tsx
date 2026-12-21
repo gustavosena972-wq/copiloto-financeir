@@ -1,4 +1,4 @@
-import { Copy, UserPlus, Users } from 'lucide-react-native';
+import { Users } from 'lucide-react-native';
 import React, { useState } from 'react';
 
 import { ChipPick, ErrorBox, Field, FormCard, Notice, PrimaryButton } from '@/components/app/form';
@@ -7,9 +7,10 @@ import { InnerScreen } from '@/components/app/shell';
 import { Box } from '@/components/ui/box';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import { linkFamily } from '@/lib/auth';
 import { copyText } from '@/lib/files';
 import { isDemo } from '@/lib/mode';
-import { queryClient, useAccess, useMembers, useWrite } from '@/lib/queries';
+import { queryClient, useAccess, useMembers } from '@/lib/queries';
 import { repo } from '@/lib/repo';
 import { router } from 'expo-router';
 
@@ -24,9 +25,10 @@ export default function FamilyScreen() {
   const [error, setError] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [inviting, setInviting] = useState(false);
-  const accept = useWrite((c: string) => repo().acceptInvite(c));
+  const [linking, setLinking] = useState(false);
 
   const a = access.data;
+  const noFamily = /ligada a uma família/.test((members.error as Error | null)?.message ?? '');
   const isOwner = a?.role === 'dono';
   const full = !!a && a.memberLimit !== null && a.memberCount >= a.memberLimit;
 
@@ -38,27 +40,29 @@ export default function FamilyScreen() {
     try { setCode(await repo().createInvite(role)); } catch (e) { setError((e as Error).message); }
     setInviting(false);
   }
-  async function enter() {
-    setError(null); setMsg(null);
-    if (!join.trim()) { setError('Digite o código do convite.'); return; }
-    try { await accept.mutateAsync(join.trim()); await queryClient.invalidateQueries(); setJoin(''); setMsg('Convite aceito. Você agora vê os dados dessa família.'); } catch (e) { setError((e as Error).message); }
+  async function link(invite: string) {
+    setError(null); setMsg(null); setLinking(true);
+    const problem = await linkFamily('', invite).catch(() => 'Sem conexão. Tente de novo.');
+    await queryClient.invalidateQueries();
+    setLinking(false);
+    if (problem) setError(problem); else setMsg('Tudo certo. Sua família está pronta.');
   }
 
   return (
-    <InnerScreen title="Família" fallback="/mais" loading={members.isLoading} error={members.error}>
+    <InnerScreen title="Família" fallback="/mais" loading={members.isLoading} error={noFamily ? null : members.error}>
       <VStack className="gap-4">
-        <FormCard title="Quem usa este orçamento">
+        {!noFamily ? <FormCard title="Quem usa este orçamento">
           <Box>
             {(members.data ?? []).map((m, k) => (
               <ListItem key={m.id} divider={k > 0} media={<IconTile icon={Users} tone="brand" />} title={m.nome} description={ROLE[m.papel] ?? m.papel} />
             ))}
           </Box>
           {a ? <Text size="xs" className="text-muted-foreground">{a.memberCount} de {a.memberLimit ?? 'quantas quiser'} pessoas no seu plano.</Text> : null}
-        </FormCard>
+        </FormCard> : null}
 
         {isOwner || isDemo() ? (
           <FormCard title="Convidar alguém">
-            <Text size="sm" className="text-muted-foreground">Gere um código e envie para a pessoa. Ela cria a conta dela e digita o código em “Entrar em uma família”.</Text>
+            <Text size="sm" className="text-muted-foreground">Gere um código e envie para a pessoa. Ela digita esse código ao criar a conta. Quem já tem conta própria no app precisa criar outra para entrar.</Text>
             <ChipPick options={[{ key: 'editor', label: 'Pode editar' }, { key: 'leitor', label: 'Só visualiza' }] as const} value={role} onChange={v => v && setRole(v)} allowNone={false} />
             <PrimaryButton label="Gerar convite" onPress={newInvite} busy={inviting} />
             {code ? (
@@ -72,11 +76,14 @@ export default function FamilyScreen() {
           </FormCard>
         ) : null}
 
-        <FormCard title="Entrar em uma família">
-          <Text size="sm" className="text-muted-foreground">Recebeu um código? Digite aqui. Seus dados atuais ficam salvos, mas você passa a ver os da família que te convidou.</Text>
-          <Field label="Código do convite" value={join} onChangeText={setJoin} autoCapitalize="characters" autoCorrect={false} />
-          <PrimaryButton variant="outline" label="Entrar com o código" onPress={enter} busy={accept.isPending} />
-        </FormCard>
+        {noFamily ? (
+          <FormCard title="Escolha sua família">
+            <Text size="sm" className="text-muted-foreground">Digite o código que você recebeu ou comece um orçamento só seu.</Text>
+            <Field label="Código do convite" value={join} onChangeText={setJoin} autoCapitalize="characters" autoCorrect={false} />
+            <PrimaryButton label="Entrar com o código" onPress={() => (join.trim() ? link(join) : setError('Digite o código do convite.'))} busy={linking} />
+            <PrimaryButton variant="outline" label="Criar meu próprio orçamento" onPress={() => link('')} busy={linking} />
+          </FormCard>
+        ) : null}
         <Notice message={msg} />
         <ErrorBox message={error} />
       </VStack>

@@ -24,7 +24,7 @@ export const PLANS: Plan[] = [
   },
   {
     key: 'max', product: 'copiloto_max_30d', name: 'Família', price: 35.9, people: 'Até 6 pessoas',
-    perks: ['Tudo do plano Pessoal', 'Relatórios completos e simulador', 'Cada pessoa com o próprio login'],
+    perks: ['Tudo do plano Pessoal', 'Convide a família por código', 'Cada pessoa com o próprio login'],
   },
 ];
 
@@ -75,6 +75,8 @@ export async function buy(plan: Plan, access: Pick<Access, 'userId' | 'familyId'
     const finish = (fn: () => void) => { if (done) return; done = true; ok.remove(); bad.remove(); fn(); };
     const ok = m.purchaseUpdatedListener(async purchase => {
       if (purchase.productId !== plan.product || !purchase.purchaseToken) return;
+      // Slow payment methods: Google confirms later, so there is nothing to grant yet.
+      if (purchase.purchaseState === 'pending') { finish(() => resolve({ status: 'pendente', until: null })); return; }
       try {
         const r = await confirmOnServer(purchase.productId, purchase.purchaseToken);
         finish(() => resolve(r));

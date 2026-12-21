@@ -110,7 +110,6 @@ export const demoRepo: Repo = {
   access: () => wait<Access>({ state: 'trial', plan: null, until: null, daysLeft: 5, role: 'dono', userId: 'demo', familyId: 'demo', memberCount: 1, memberLimit: 1 }),
   members: () => wait<Member[]>([{ id: 'm1', nome: profile.nome, papel: 'dono' }]),
   async createInvite() { return 'DEMO-4821'; },
-  async acceptInvite() { throw new Error('Entre com uma conta para aceitar um convite.'); },
   async deleteMyAccount() { /* nothing stored */ },
 
   month: (y, m) => wait(txs.filter(t => t.year === y && t.month === m)),
