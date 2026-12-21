@@ -52,19 +52,9 @@ class MainActivityTest {
     }
 
     @Test
-    fun landingPageKeepsTheDashboardPreviewInsideItsShowcase() {
-        val html = File("src/main/assets/mobile.html").readText()
-        assertTrue(html.contains("<div class=\"landing-showcase\">"))
-        assertTrue(html.contains("<section class=\"cf-preview\""))
-        assertTrue(html.contains("<div class=\"cf-preview-window\">"))
-        assertTrue(html.contains("Prévia ilustrativa da interface do Copiloto Financeiro"))
-
-    }
-
-    @Test
     fun financialViewsRemainAvailableInTheRestoredUi() {
         val html = File("src/main/assets/mobile.html").readText()
-        assertTrue(html.contains("const TL={planilha:'Lançamentos',ano:'Visão do ano',checape:'Checape',plan:'Planejamento',família:'Família e ajustes'}"))
+        assertTrue(html.contains("const TL={planilha:'Lançamentos',ano:'Visão do ano',checape:'Revisão do mês',plan:'Planejamento',família:'Família e ajustes'}"))
         assertTrue(html.contains("function viewPlanilha("))
         assertTrue(html.contains("function viewAno("))
         assertTrue(html.contains("function viewChecape("))
@@ -103,14 +93,6 @@ class MainActivityTest {
         assertTrue(terms.isFile && terms.readText().contains("Termos de Uso"))
         assertTrue(deletion.isFile && deletion.readText().contains("Exclusão de Conta"))
         assertTrue(deletion.readText().contains("mobile.html"))
-    }
-
-    @Test
-    fun landingNavigationUsesInternalRoutesForPrimaryActions() {
-        val html = File("src/main/assets/mobile.html").readText()
-        assertTrue(html.contains("data-public-route=\"recursos\""))
-        assertTrue(html.contains("data-public-route=\"planos\""))
-        assertTrue(html.contains("data-public-route=\"login\""))
     }
 
     @Test
@@ -655,5 +637,14 @@ class MainActivityTest {
         assertFalse(html.contains("mobileCompanionMarkup"))
         assertFalse(html.contains("CopilotoVoice"))
         assertFalse(File("src/main/assets/tamandua-enhancements.js").exists())
+    }
+
+    @Test
+    fun appOpensDirectlyOnTheLoginScreenWithoutAMarketingLandingPage() {
+        val html = File("src/main/assets/mobile.html").readText()
+        assertFalse(html.contains("<section class=\"landing-hero\""))
+        assertFalse(html.contains("<section class=\"landing-plans-section\""))
+        assertFalse(html.contains("data-public-route=\"recursos\""))
+        assertTrue(html.contains("landing-login-section"))
     }
 }

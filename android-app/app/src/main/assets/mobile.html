@@ -3397,157 +3397,14 @@ function renderAuth(){
   const rota=(location.hash||'').slice(1);
   const modoAcesso=rota==='cadastro'?'cadastro':'login';
   const telas=['inicio','recursos','planos','cadastro','login','acesso'];
-  const tela=['cadastro','login','acesso'].includes(rota)?'acesso':(['recursos','planos'].includes(rota)?rota:'inicio');
-  const precoPro=brl(PLANOS.pro.valor),precoMax=brl(PLANOS.max.valor),precoUltra=brl(PLANOS.ultra.valor);
-  const feature=(txt,planned=false)=>'<li><span class="landing-feature-check">'+(planned?'◇':'✓')+'</span><span>'+txt+'</span>'+(planned?'<small>Planejado</small>':'')+'</li>';
-  $('#app').innerHTML=`<div class="landing-page" data-screen="${tela}">
+  const tela='acesso';
+    $('#app').innerHTML=`<div class="landing-page" data-screen="${tela}">
     <header class="landing-header">
-      <a class="landing-brand" href="#inicio" aria-label="Copiloto Financeiro — início">
+      <a class="landing-brand" href="#login" aria-label="Copiloto Financeiro">
         ${LOGO}<span><strong>Copiloto Financeiro</strong><small>GESTÃO FINANCEIRA FAMILIAR</small></span>
       </a>
-      <nav class="landing-nav" aria-label="Navegação principal">
-        <a href="#inicio" data-public-route="inicio">Início</a>
-        <a href="#recursos" data-public-route="recursos">O aplicativo</a>
-        <a href="#planos" data-public-route="planos">Planos</a>
-        <a class="landing-nav-cta" href="#login" data-public-route="login"><span class="landing-cta-copy"><strong>Entrar</strong><small>ou criar sua conta</small></span><span aria-hidden="true">↗</span></a>
-      </nav>
     </header>
-    <section class="landing-hero">
-      <div class="landing-showcase">
-        <div class="landing-intro">
-          <span class="landing-kicker"><i></i> FINANÇAS DA FAMÍLIA, COM MAIS CLAREZA</span>
-          <h1>Seu dinheiro organizado. Sua família mais tranquila.</h1>
-          <p>Reúna receitas, despesas, contas e objetivos em um só lugar. Tenha uma visão clara do mês e acompanhe a evolução financeira da família.</p>
-          <div class="landing-hero-actions"><a class="landing-hero-primary" href="#recursos" data-public-route="recursos">Conheça o aplicativo <span>↗</span></a><a class="landing-hero-secondary" href="#planos" data-public-route="planos">Ver planos</a></div>
-          <div class="landing-highlights">
-            <div><span class="landing-highlight-icon">✓</span><b>Controle mensal</b><small>Receitas, despesas e contas organizadas.</small></div>
-            <div><span class="landing-highlight-icon">↗</span><b>Visão do ano</b><small>Acompanhe resultados e compare os meses.</small></div>
-            <div><span class="landing-highlight-icon">⇧</span><b>Importação simples</b><small>Use arquivos Excel e CSV.</small></div>
-          </div>
-        </div>
-        <section class="cf-preview" aria-label="Prévia ilustrativa da interface do Copiloto Financeiro">
-          <div class="cf-preview-window">
-            <aside class="cf-preview-sidebar">
-              <div class="cf-preview-brand"><span class="cf-preview-brand-mark">C</span><span><b>Copiloto</b><small>FINANCEIRO</small></span></div>
-              <div class="cf-preview-nav-label">MENU PRINCIPAL</div>
-              <div class="cf-preview-nav-item active"><i>▦</i> Planilha mensal</div>
-              <div class="cf-preview-nav-item"><i>▤</i> Visão do ano</div>
-              <div class="cf-preview-nav-item"><i>◈</i> Checape</div>
-              <div class="cf-preview-nav-item"><i>◎</i> Planejamento</div>
-              <div class="cf-preview-nav-label cf-preview-family-label">FAMÍLIA</div>
-              <div class="cf-preview-nav-item"><i>♧</i> Família e ajustes</div>
-              <div class="cf-preview-sidebar-footer"><span class="cf-preview-avatar">F</span><span><b>Espaço familiar</b><small>Organização compartilhada</small></span></div>
-            </aside>
-            <div class="cf-preview-content">
-              <header class="cf-preview-topbar">
-                <div><span>FINANCEIRO / VISÃO GERAL</span><b>Resumo do mês</b></div>
-                <span class="cf-preview-period">Mês atual <i>⌄</i></span>
-              </header>
-              <div class="cf-preview-stats">
-                <article class="cf-preview-stat"><span>Receitas</span><b class="income">R$ 8.450</b><small><i>↗</i> Entradas do período</small></article>
-                <article class="cf-preview-stat"><span>Despesas</span><b class="expense">R$ 5.120</b><small>Saídas do período</small></article>
-                <article class="cf-preview-stat"><span>Saldo</span><b>R$ 3.330</b><small>Resultado do mês</small></article>
-              </div>
-              <div class="cf-preview-panels">
-                <article class="cf-preview-panel cf-preview-chart-panel">
-                  <div class="cf-preview-panel-head"><span><b>Movimentação mensal</b><small>Entradas e saídas ao longo do mês</small></span><i>•••</i></div>
-                  <div class="cf-preview-chart">
-                    <div class="cf-preview-ylabels"><span>8 mil</span><span>6 mil</span><span>4 mil</span><span>2 mil</span></div>
-                    <div class="cf-preview-bars" aria-hidden="true">
-                      <div><i style="height:58%"></i><b style="height:34%"></b><small>Sem. 1</small></div>
-                      <div><i style="height:78%"></i><b style="height:48%"></b><small>Sem. 2</small></div>
-                      <div><i style="height:66%"></i><b style="height:42%"></b><small>Sem. 3</small></div>
-                      <div><i style="height:91%"></i><b style="height:56%"></b><small>Sem. 4</small></div>
-                    </div>
-                  </div>
-                  <div class="cf-preview-legend"><span><i></i> Receitas</span><span><i></i> Despesas</span></div>
-                </article>
-                <article class="cf-preview-panel cf-preview-category-panel">
-                  <div class="cf-preview-panel-head"><span><b>Despesas por categoria</b><small>Distribuição do mês</small></span><i>•••</i></div>
-                  <div class="cf-preview-category"><span>Moradia</span><b>38%</b><i><em style="width:38%"></em></i></div>
-                  <div class="cf-preview-category"><span>Alimentação</span><b>27%</b><i><em style="width:27%"></em></i></div>
-                  <div class="cf-preview-category"><span>Transporte</span><b>19%</b><i><em style="width:19%"></em></i></div>
-                  <div class="cf-preview-category"><span>Outros</span><b>16%</b><i><em style="width:16%"></em></i></div>
-                </article>
-              </div>
-              <article class="cf-preview-panel cf-preview-transactions">
-                <div class="cf-preview-panel-head"><span><b>Últimos lançamentos</b><small>Movimentações registradas</small></span><i>Ver todos ↗</i></div>
-                <div class="cf-preview-transaction"><span class="cf-preview-transaction-icon market">⌂</span><span><b>Compras do mês</b><small>Alimentação · Despesa</small></span><strong class="expense">− R$ 420,00</strong></div>
-                <div class="cf-preview-transaction"><span class="cf-preview-transaction-icon salary">＋</span><span><b>Receita mensal</b><small>Renda · Receita</small></span><strong class="income">+ R$ 4.200,00</strong></div>
-              </article>
-            </div>
-          </div>
-          <p class="cf-preview-caption"><span>✦</span> Prévia da interface do Copiloto Financeiro · Dados de exemplo, apenas para demonstração.</p>
-        </section>
-      </div>
-    </section>
-    <section class="landing-benefits" id="recursos" aria-label="Conheça o aplicativo">
-      <div class="app-page-section-heading"><span>O QUE VOCÊ ENCONTRA</span><h2>Tudo conectado à vida financeira da sua família.</h2><p>Recursos para sair das anotações espalhadas e ter uma visão mais completa das finanças.</p></div>
-      <div class="app-feature-cards">
-        <article><span>▦</span><div><small>01 · DIA A DIA</small><h3>Controle do mês</h3><p>Registre receitas, despesas, contas, vencimentos e pagamentos. Saiba o que entrou, o que saiu e o que ainda precisa ser pago.</p></div></article>
-        <article><span>▥</span><div><small>02 · VISÃO GERAL</small><h3>Evolução financeira</h3><p>Acompanhe os resultados mês a mês, compare períodos e entenda como a organização financeira da família está evoluindo.</p></div></article>
-        <article><span>◈</span><div><small>03 · ATENÇÃO</small><h3>Resumo e pontos de atenção</h3><p>Consulte resumos e sugestões com base nos lançamentos registrados para perceber despesas e compromissos que merecem atenção.</p></div></article>
-        <article><span>◎</span><div><small>04 · FUTURO</small><h3>Metas e planejamento</h3><p>Organize objetivos, acompanhe aportes, registre dívidas e bens e use simulações para visualizar possibilidades.</p></div></article>
-        <article><span>♧</span><div><small>05 · EM FAMÍLIA</small><h3>Um espaço compartilhado</h3><p>Convide as pessoas da família para participar da organização, cada uma com seu próprio acesso e permissões.</p></div></article>
-        <article><span>⇧</span><div><small>06 · PRATICIDADE</small><h3>Importação e exportação</h3><p>Use arquivos Excel e CSV para trazer informações e facilitar o trabalho com seus dados financeiros.</p></div></article>
-      </div>
-    </section>
-    <section class="landing-plans-section" id="landing-plans" aria-labelledby="landing-plans-title">
-      <div class="landing-section-heading"><div><span>PLANOS DO COPILOTO</span><h2 id="landing-plans-title">Um plano para cada etapa da organização financeira.</h2></div><p>Uma assinatura por família. Os membros convidados não precisam contratar outro plano.</p></div>
-      <div class="landing-plan-grid">
-        <article class="landing-plan-card">
-          <div class="landing-plan-top"><span class="landing-plan-label">CONTROLE FINANCEIRO</span><h3>Pro</h3><p>Para organizar as finanças do dia a dia.</p></div>
-          <div class="landing-price"><strong>${precoPro}</strong><span>/ 30 dias</span></div>
-          <div class="landing-limit">Até 2 pessoas na família</div>
-          <div class="landing-feature-heading">RECURSOS INCLUÍDOS</div>
-          <ul class="landing-feature-list">
-            ${feature('Planilha mensal de receitas e despesas')}
-            ${feature('Categorias, histórico e controle de contas')}
-            ${feature('Visão do ano e comparativo mensal')}
-            ${feature('Importação e exportação de Excel e CSV')}
-            ${feature('Revisão do mês e sugestões')}
-            ${feature('Indicadores de saúde financeira')}
-            ${feature('Metas, dívidas e cadastro de bens')}
-            ${feature('Acesso familiar e permissões por perfil')}
-          </ul>
-          <div class="landing-plan-status current">Disponível</div>
-          <button type="button" class="landing-plan-cta" data-act="escolherplano" data-plano="pro">Escolher Pro <span>↗</span></button>
-        </article>
-        <article class="landing-plan-card recommended">
-          <div class="landing-ribbon">FAMÍLIA AMPLIADA</div>
-          <div class="landing-plan-top"><span class="landing-plan-label">FAMÍLIA AMPLIADA</span><h3>Max</h3><p>Para famílias que precisam organizar as finanças com mais pessoas.</p></div>
-          <div class="landing-price"><strong>${precoMax}</strong><span>/ 30 dias</span></div>
-          <div class="landing-limit">Até 6 pessoas na família</div>
-          <div class="landing-feature-heading">TUDO DO PRO, COM MAIS ESPAÇO PARA A FAMÍLIA</div>
-          <ul class="landing-feature-list">
-            ${feature('Todos os recursos do plano Pro')}
-            ${feature('Até 6 pessoas no mesmo espaço familiar')}
-            ${feature('Um único pagamento mensal para a família inteira')}
-            ${feature('Cada membro acessa com seu próprio usuário e permissões')}
-          </ul>
-          <div class="landing-plan-status current">Disponível</div>
-          <button type="button" class="landing-plan-cta" data-act="escolherplano" data-plano="max">Escolher Max <span>↗</span></button>
-        </article>
-        <article class="landing-plan-card ultra">
-          <div class="landing-plan-top"><span class="landing-plan-label">GESTÃO AVANÇADA</span><h3>Ultra</h3><p>Para acompanhar relatórios, patrimônio e espaços familiares já vinculados à sua conta.</p></div>
-          <div class="landing-price"><strong>${precoUltra}</strong><span>/ 30 dias</span></div>
-          <div class="landing-limit">Ferramentas avançadas de gestão financeira</div>
-          <div class="landing-feature-heading">RECURSOS ULTRA DISPONÍVEIS</div>
-          <ul class="landing-feature-list">
-            ${feature('Acesso compartilhado com uma única família por conta')}
-            ${feature('Relatórios anuais e comparativos avançados')}
-            ${feature('Histórico da evolução patrimonial')}
-            ${feature('Simulador de objetivos de longo prazo')}
-            ${feature('Cadastro e acompanhamento de bens e obrigações')}
-          </ul>
-          <div class="landing-plan-status current">Disponível para contratação</div>
-          <button type="button" class="landing-plan-cta" data-act="escolherplano" data-plano="ultra">Escolher Ultra <span>↗</span></button>
-        </article>
-      </div>
-      <p class="landing-plans-footnote">Produtos de compra única: 30 dias de acesso após a aprovação. O preço final é exibido pela Google Play no momento da compra. Pro comporta até 2 pessoas, Max até 6 e Ultra libera as ferramentas avançadas. A compra é por família e não há renovação automática.</p>
-    </section>
-    <section class="landing-login-section" id="landing-auth" aria-labelledby="landing-login-title">
-      <div class="landing-login-intro"><span>ÁREA DO CLIENTE</span><h2 id="landing-login-title">Seu acesso, em uma área própria.</h2><p>Entre na sua conta ou crie um cadastro para começar a usar o Copiloto Financeiro.</p></div>
+    <section class="landing-login-section" id="landing-auth" aria-label="Acesso">
       <section class="landing-login login" id="landing-login" aria-label="Acesso à conta">
         <div class="landing-login-head">
           <span>ÁREA DO CLIENTE</span>
@@ -3565,7 +3422,7 @@ function renderAuth(){
         <div class="landing-signup-options" id="landing-signup-options" ${modoAcesso==='cadastro'?'':'hidden'}>
           <label class="landing-field" for="tipo-familia">Como você deseja começar?</label>
           <select id="tipo-familia">
-            <option value="criar">Criar uma nova família e contratar um plano</option>
+            <option value="criar">Criar uma nova família</option>
             <option value="entrar">Já tenho um código de convite da família</option>
           </select>
           <div id="landing-family-code" hidden>
@@ -3591,7 +3448,6 @@ function renderAuth(){
         <div class="landing-create-row" id="landing-create-row"><span>Primeira vez por aqui?</span><a class="landing-secondary" href="#cadastro">Criar minha conta</a></div>
         <div class="landing-create-row" id="landing-back-login"><span>Já tem uma conta?</span><a class="landing-secondary" href="#login">Fazer login</a></div>
         <button class="landing-link-button" data-act="reset">Esqueci minha senha</button>
-        <a class="demo-link" href="demo.html"><span aria-hidden="true">◉</span> Conhecer a demonstração do aplicativo</a>
       </section>
 
     </section>
@@ -3682,18 +3538,18 @@ function render(){
   const ed=canEdit()&&mesAberto();
   const ultra=planoTemRecurso('relatorios');
   if(S.view==='espacos')S.view='planilha';
-  const TL={planilha:'Lançamentos',ano:'Visão do ano',checape:'Checape',plan:'Planejamento',família:'Família e ajustes'};
+  const TL={planilha:'Lançamentos',ano:'Visão do ano',checape:'Revisão do mês',plan:'Planejamento',família:'Família e ajustes'};
   if(S.admin)TL.admin='Administração'+(S.admPend?' ('+S.admPend+')':'');
   const navItem=(t,label,icon)=>`<button type="button" class="nav-item ${S.view===t?'on':''}" data-act="view" data-v="${t}" ${S.view===t?'aria-current="page"':''}><span class="nav-icon">${icon}</span><span>${label}</span></button>`;
   const nav=`<section class="nav-section"><span class="nav-section-title">FINANCEIRO</span>${navItem('planilha','Planilha mensal','▦')}${navItem('ano','Visão do ano','▤')}</section>
-    <section class="nav-section"><span class="nav-section-title">ANÁLISE E PLANEJAMENTO</span>${navItem('checape','Checape','◈')}${navItem('plan','Planejamento','◎')}${ultra?navItem('relatorios','Relatórios','▥'):''}</section>
+    <section class="nav-section"><span class="nav-section-title">ANÁLISE E PLANEJAMENTO</span>${navItem('checape','Revisão do mês','◈')}${navItem('plan','Planejamento','◎')}${ultra?navItem('relatorios','Relatórios','▥'):''}</section>
     <section class="nav-section"><span class="nav-section-title">FAMÍLIA</span>${navItem('família','Família e ajustes','♧')}</section>
     ${S.admin?`<section class="nav-section"><span class="nav-section-title">ADMINISTRAÇÃO</span>${navItem('admin','Administração','⚙')}</section>`:''}`;
   const anos=S.anos.map(a=>`<option value="${a.id}" ${a.id===S.ano.id?'selected':''}>${a.ano}${a.status==='fechado'?' (fechado)':''}</option>`).join('');
   const info={
     planilha:['Lançamentos do mês','Veja o saldo, registre entradas e despesas e acompanhe cada pagamento.'],
     ano:['Visão do ano','Acompanhe os resultados financeiros e compare os meses do ano.'],
-    checape:['Checape financeiro','Revise as sugestões geradas a partir dos lançamentos do mês.'],
+    checape:['Revisão do mês','Revise as sugestões geradas a partir dos lançamentos do mês.'],
     plan:['Planejamento financeiro','Organize metas, dívidas e patrimônio em um só lugar.'],
     família:['Família e ajustes','Gerencie membros, convites, categorias e informações da conta.'],
     admin:['Administração','Acompanhe pagamentos informados e configurações do serviço.'],
@@ -3736,7 +3592,7 @@ function render(){
       </header>
       <div class="period-toolbar">${meses}</div>
       ${mobileGuide(S.view)}
-      <section class="v0-mobile-quick-nav" aria-label="Áreas do Copiloto"><button type="button" class="v0-mobile-quick-nav-primary" data-act="view" data-v="planilha"><strong>Planilha mensal</strong><small>Lançamentos, receitas, despesas e saldo</small></button><div class="v0-mobile-quick-nav-grid"><button type="button" class="v0-mobile-quick-nav-item ${S.view==='ano'?'is-current':''}" data-act="view" data-v="ano"><span class="nav-copy"><strong>Visão do ano</strong><small>Resultados dos meses</small></span><span class="nav-arrow">›</span></button><button type="button" class="v0-mobile-quick-nav-item ${S.view==='checape'?'is-current':''}" data-act="view" data-v="checape"><span class="nav-copy"><strong>Checape</strong><small>Análise financeira</small></span><span class="nav-arrow">›</span></button><button type="button" class="v0-mobile-quick-nav-item ${S.view==='plan'?'is-current':''}" data-act="view" data-v="plan"><span class="nav-copy"><strong>Planejamento</strong><small>Metas e patrimônio</small></span><span class="nav-arrow">›</span></button><button type="button" class="v0-mobile-quick-nav-item ${S.view==='família'?'is-current':''}" data-act="view" data-v="família"><span class="nav-copy"><strong>Família</strong><small>Membros e ajustes</small></span><span class="nav-arrow">›</span></button>${planoTemRecurso('relatorios')?`<button type="button" class="v0-mobile-quick-nav-item" data-act="view" data-v="relatorios"><span class="nav-copy"><strong>Relatórios</strong><small>Indicadores e tendências</small></span><span class="nav-arrow">›</span></button>`:''}${S.admin?`<button type="button" class="v0-mobile-quick-nav-item" data-act="view" data-v="admin"><span class="nav-copy"><strong>Administração</strong><small>Controle do serviço</small></span><span class="nav-arrow">›</span></button>`:''}</div></section>
+      <section class="v0-mobile-quick-nav" aria-label="Áreas do Copiloto"><button type="button" class="v0-mobile-quick-nav-primary" data-act="view" data-v="planilha"><strong>Planilha mensal</strong><small>Lançamentos, receitas, despesas e saldo</small></button><div class="v0-mobile-quick-nav-grid"><button type="button" class="v0-mobile-quick-nav-item ${S.view==='ano'?'is-current':''}" data-act="view" data-v="ano"><span class="nav-copy"><strong>Visão do ano</strong><small>Resultados dos meses</small></span><span class="nav-arrow">›</span></button><button type="button" class="v0-mobile-quick-nav-item ${S.view==='checape'?'is-current':''}" data-act="view" data-v="checape"><span class="nav-copy"><strong>Revisão do mês</strong><small>Análise financeira</small></span><span class="nav-arrow">›</span></button><button type="button" class="v0-mobile-quick-nav-item ${S.view==='plan'?'is-current':''}" data-act="view" data-v="plan"><span class="nav-copy"><strong>Planejamento</strong><small>Metas e patrimônio</small></span><span class="nav-arrow">›</span></button><button type="button" class="v0-mobile-quick-nav-item ${S.view==='família'?'is-current':''}" data-act="view" data-v="família"><span class="nav-copy"><strong>Família</strong><small>Membros e ajustes</small></span><span class="nav-arrow">›</span></button>${planoTemRecurso('relatorios')?`<button type="button" class="v0-mobile-quick-nav-item" data-act="view" data-v="relatorios"><span class="nav-copy"><strong>Relatórios</strong><small>Indicadores e tendências</small></span><span class="nav-arrow">›</span></button>`:''}${S.admin?`<button type="button" class="v0-mobile-quick-nav-item" data-act="view" data-v="admin"><span class="nav-copy"><strong>Administração</strong><small>Controle do serviço</small></span><span class="nav-arrow">›</span></button>`:''}</div></section>
       <section class="app-content"><div class="v0-mobile-dashboard">${body}${viewImport()}${viewModais()}</div></section>
     </main>
     ${mobileMoreMenu()}
@@ -3877,7 +3733,7 @@ function mobileSmartContext(){
     '</div>'+
     '<div class="cf-mobile-command" aria-label="Ações rápidas">'+
       '<button type="button" data-act="mobileadd" '+(canEdit()&&mesAberto()?'':'disabled')+'><span>＋</span><b>Adicionar</b><small>lançamento</small></button>'+
-      '<button type="button" data-act="view" data-v="checape"><span>✓</span><b>Checape</b><small>revisar mês</small></button>'+
+      '<button type="button" data-act="view" data-v="checape"><span>✓</span><b>Revisão do mês</b><small>revisar mês</small></button>'+
       '<button type="button" data-act="mobilemore"><span>⋯</span><b>Mais</b><small>ferramentas</small></button>'+
     '</div>'+
     '<div class="cf-mobile-insight">'+
@@ -3944,7 +3800,7 @@ function viewPlanilha(ed){
    <button class="sec" data-act="hist">↶ Desfazer</button>
    <button class="sec" data-act="pagarano" ${canEdit()&&S.ano.status==='aberto'?'':'disabled'}>Pagar tudo do ano</button>
    <button class="red" data-act="apagarmes" ${ed?'':'disabled'}>Apagar mês</button>
-   <button class="red" data-act="apagarano" ${S.me.papel==='dono'?'':'disabled'}>Apagar todos os meses</button>
+   
    <button class="sec" data-act="fecharano" ${S.me.papel==='dono'&&S.ano.status==='aberto'?'':'disabled'}>🔒 Fechar ano ${S.ano.ano}</button></div></details>
   ${mobileAddToggle}
   <div class="scroll desktop-transactions"><table><thead><tr><th>Vencimento</th><th>Descrição</th><th>Tipo</th><th>Categoria</th><th>Valor</th><th>Status</th><th>Quem</th><th></th></tr></thead>
@@ -4611,7 +4467,7 @@ function viewChecape(ed){
       <div class="mu">${esc(s.explicacao)}</div>${comparativo}</div>
       <div class="row" style="margin:0">${s.status==='nova'&&ed?`<button data-act="aceitar" data-id="${s.id}">Aceitar</button><button class="sec" data-act="ignorar" data-id="${s.id}">Ignorar</button>`:`<span class="mu">${s.status}</span>`}</div></div>`;
   }).join('');
-  return `<div class="bar"><button data-act="checape" ${ed?'':'disabled'}>Gerar checape de ${MN[S.mes.mes-1]}</button><span class="mu">A análise considera o mês atual e o histórico disponível.</span></div>
+  return `<div class="bar"><button data-act="checape" ${ed?'':'disabled'}>Gerar revisão de ${MN[S.mes.mes-1]}</button><span class="mu">A análise considera o mês atual e o histórico disponível.</span></div>
   ${cards||'<div class="mu">Lance as despesas e receitas do mês e gere o checape para receber uma análise. Quanto mais meses registrados, melhores serão as comparações.</div>'}`;
 }
 function familyAreaHeader(key,title,desc,label){
