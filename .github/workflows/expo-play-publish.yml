@@ -56,9 +56,8 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          PLAY_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
-          for v in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD PLAY_JSON; do
+          for v in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
             if [ -z "${!v}" ]; then echo "::error::Segredo ausente: $v (ambiente google-play)"; exit 1; fi
           done
 
@@ -98,7 +97,24 @@ jobs:
           jarsigner -verify "$BUNDLE"
           keytool -printcert -jarfile "$BUNDLE" | grep -E "SHA256|Owner"
 
+      - name: Keep the signed bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: copiloto-financeiro-aab-assinado
+          path: mobile-expo/android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 14
+
+      - name: Check Google Play credentials
+        id: play
+        env:
+          PLAY_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -n "$PLAY_JSON" ]; then echo "ready=true" >> "$GITHUB_OUTPUT"; else
+            echo "::warning::GOOGLE_PLAY_SERVICE_ACCOUNT_JSON não está no ambiente google-play. O pacote assinado foi guardado como artefato; envie-o em Play Console > Teste interno."
+          fi
+
       - name: Publish to Google Play
+        if: steps.play.outputs.ready == 'true'
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
