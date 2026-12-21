@@ -1,3 +1,5 @@
+-- Exported from production supabase_migrations (version 20261107224316). Do not edit by hand.
+
 alter table public.internal_testers enable row level security;
 
 drop policy if exists internal_testers_self_read on public.internal_testers;

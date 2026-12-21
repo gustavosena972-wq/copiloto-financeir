@@ -1,3 +1,6 @@
+-- Exported from production supabase_migrations (version 20261104153039). Do not edit by hand.
+
+
 CREATE OR REPLACE FUNCTION private.validar_familia_unica_por_usuario()
 RETURNS trigger
 LANGUAGE plpgsql

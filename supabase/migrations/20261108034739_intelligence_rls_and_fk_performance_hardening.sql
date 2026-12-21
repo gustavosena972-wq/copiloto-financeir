@@ -1,6 +1,7 @@
--- Copiloto Financeiro — hardening de RLS e índices da camada de inteligência
--- Melhora o plano de execução das políticas RLS e acelera relações por família/conversa/mensagem.
+-- Exported from production supabase_migrations (version 20261108034739). Do not edit by hand.
 
+
+-- Intelligence layer: RLS execution-plan and FK index hardening.
 create index if not exists ia_eventos_familia_idx
   on public.ia_eventos(familia_id, criado_em desc);
 

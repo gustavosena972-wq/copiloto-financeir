@@ -1,6 +1,6 @@
--- Otimiza a política RLS de internal_testers para avaliar o JWT uma vez por consulta.
-drop policy if exists internal_testers_self_read on public.internal_testers;
+-- Exported from production supabase_migrations (version 20261108034854). Do not edit by hand.
 
+drop policy if exists internal_testers_self_read on public.internal_testers;
 create policy internal_testers_self_read
   on public.internal_testers
   for select

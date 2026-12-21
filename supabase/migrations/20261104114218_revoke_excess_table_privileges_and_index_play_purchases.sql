@@ -1,3 +1,6 @@
+-- Exported from production supabase_migrations (version 20261104114218). Do not edit by hand.
+
+
 -- Remove table-level privileges that application clients do not need.
 -- RLS does not protect TRUNCATE; keep privileged maintenance to trusted roles.
 REVOKE TRUNCATE, REFERENCES, TRIGGER

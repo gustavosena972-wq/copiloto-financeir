@@ -1,3 +1,6 @@
+-- Exported from production supabase_migrations (version 20261104152943). Do not edit by hand.
+
+
 CREATE OR REPLACE FUNCTION public.limitar_membros_por_plano()
 RETURNS trigger
 LANGUAGE plpgsql
