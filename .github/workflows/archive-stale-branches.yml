@@ -48,8 +48,14 @@ jobs:
       - name: Create archive tags
         run: |
           set -euo pipefail
+          ref_sha() {
+            local out
+            if out="$(gh api "repos/$REPO/git/ref/$1" 2>/dev/null)"; then
+              printf '%s' "$out" | jq -r '.object.sha // empty'
+            fi
+          }
           while IFS=$'\t' read -r name sha; do
-            existing="$(gh api "repos/$REPO/git/ref/tags/archive/$name" --jq .object.sha 2>/dev/null || true)"
+            existing="$(ref_sha "tags/archive/$name")"
             if [ -z "$existing" ]; then
               gh api -X POST "repos/$REPO/git/refs" -f ref="refs/tags/archive/$name" -f sha="$sha" --silent
               echo "tagged archive/$name"
@@ -62,9 +68,15 @@ jobs:
       - name: Verify every tag before deleting anything
         run: |
           set -euo pipefail
+          ref_sha() {
+            local out
+            if out="$(gh api "repos/$REPO/git/ref/$1" 2>/dev/null)"; then
+              printf '%s' "$out" | jq -r '.object.sha // empty'
+            fi
+          }
           bad=0
           while IFS=$'\t' read -r name sha; do
-            got="$(gh api "repos/$REPO/git/ref/tags/archive/$name" --jq .object.sha 2>/dev/null || true)"
+            got="$(ref_sha "tags/archive/$name")"
             if [ "$got" != "$sha" ]; then echo "Missing or wrong tag: archive/$name"; bad=1; fi
           done < archive.tsv
           if [ "$bad" -ne 0 ]; then echo "Verification failed. No branch was deleted."; exit 1; fi
@@ -73,8 +85,14 @@ jobs:
       - name: Delete archived branches
         run: |
           set -euo pipefail
+          ref_sha() {
+            local out
+            if out="$(gh api "repos/$REPO/git/ref/$1" 2>/dev/null)"; then
+              printf '%s' "$out" | jq -r '.object.sha // empty'
+            fi
+          }
           while IFS=$'\t' read -r name sha; do
-            current="$(gh api "repos/$REPO/git/ref/heads/$name" --jq .object.sha 2>/dev/null || true)"
+            current="$(ref_sha "heads/$name")"
             if [ "$current" != "$sha" ]; then echo "Skipping $name: it moved or is gone"; continue; fi
             gh api -X DELETE "repos/$REPO/git/refs/heads/$name" --silent
             echo "deleted $name"
