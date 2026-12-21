@@ -1,11 +1,10 @@
-import { ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, Home, List, MoreHorizontal, Target } from 'lucide-react-native';
 import { router } from 'expo-router';
+import { ArrowDownRight, ArrowUpRight, CalendarClock, Home, List, MoreHorizontal, Sparkles, Target } from 'lucide-react-native';
 import React from 'react';
 
+import { EmptyState, IconTile, ListItem, Section } from '@/components/app/kit';
 import { Box } from '@/components/ui/box';
 import { Button, ButtonText } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { Heading } from '@/components/ui/heading';
 import { HStack } from '@/components/ui/hstack';
 import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
@@ -14,42 +13,27 @@ import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { Bill, brl, CategoryShare } from '@/lib/finance';
 
-export function MonthSwitcher({ label, onPrev, onNext }: { label: string; onPrev?: () => void; onNext?: () => void }) {
-  return (
-    <HStack className="items-center justify-between px-2 py-1">
-      <Pressable accessibilityLabel="Mês anterior" onPress={onPrev} className="h-12 w-12 items-center justify-center rounded-full">
-        <Icon as={ChevronLeft} className="text-muted-foreground" size="xl" />
-      </Pressable>
-      <Heading size="md" className="text-foreground">{label}</Heading>
-      <Pressable accessibilityLabel="Próximo mês" onPress={onNext} className="h-12 w-12 items-center justify-center rounded-full">
-        <Icon as={ChevronRight} className="text-muted-foreground" size="xl" />
-      </Pressable>
-    </HStack>
-  );
-}
-
-function Stat({ label, value, kind }: { label: string; value: number; kind: 'in' | 'out' }) {
-  return (
-    <HStack className="flex-1 items-center gap-2 rounded-2xl bg-card px-3 py-2.5">
-      <Box className={`h-8 w-8 items-center justify-center rounded-full ${kind === 'in' ? 'bg-success/10' : 'bg-destructive/10'}`}>
-        <Icon as={kind === 'in' ? ArrowUpRight : ArrowDownRight} size="md" className={kind === 'in' ? 'text-success' : 'text-destructive'} />
-      </Box>
-      <VStack>
-        <Text size="xs" className="text-muted-foreground">{label}</Text>
-        <Text size="sm" bold className="text-foreground">{brl(value)}</Text>
-      </VStack>
-    </HStack>
-  );
-}
-
+/** Hero card: the one number people open the app for, with income and expenses below. */
 export function BalanceCard({ month, balance, income, expenses }: { month: string; balance: number; income: number; expenses: number }) {
+  const monthName = month.split(' ')[0].toLowerCase();
   return (
-    <Box className="rounded-3xl bg-secondary p-5">
-      <Text size="sm" className="font-medium text-secondary-foreground">Saldo de {month.split(' ')[0].toLowerCase()}</Text>
-      <Heading size="3xl" className="mt-1 text-secondary-foreground">{brl(balance)}</Heading>
-      <HStack className="mt-4 gap-3">
-        <Stat label="Entradas" value={income} kind="in" />
-        <Stat label="Saídas" value={expenses} kind="out" />
+    <Box className="overflow-hidden rounded-3xl bg-primary p-5">
+      <Box className="absolute -right-10 -top-12 h-40 w-40 rounded-full bg-white/10" />
+      <Box className="absolute -bottom-16 right-16 h-32 w-32 rounded-full bg-white/5" />
+      <Text size="sm" className="text-primary-foreground/80">Saldo de {monthName}</Text>
+      <Text className="mt-1 text-4xl font-bold tracking-tight text-primary-foreground">{brl(balance)}</Text>
+      <HStack className="mt-5 gap-3">
+        {([['Entradas', income, ArrowUpRight], ['Saídas', expenses, ArrowDownRight]] as const).map(([label, value, icon]) => (
+          <HStack key={label} className="flex-1 items-center gap-2 rounded-2xl bg-white/10 px-3 py-2.5">
+            <Box className="h-8 w-8 items-center justify-center rounded-full bg-white/15">
+              <Icon as={icon} size="md" className="text-primary-foreground" />
+            </Box>
+            <VStack>
+              <Text size="xs" className="text-primary-foreground/75">{label}</Text>
+              <Text size="sm" bold className="text-primary-foreground">{brl(value)}</Text>
+            </VStack>
+          </HStack>
+        ))}
       </HStack>
     </Box>
   );
@@ -58,65 +42,62 @@ export function BalanceCard({ month, balance, income, expenses }: { month: strin
 export function TrialNotice({ daysLeft, onPlans }: { daysLeft: number; onPlans?: () => void }) {
   const ended = daysLeft <= 0;
   return (
-    <HStack className="items-center gap-3 rounded-2xl border border-border bg-muted py-2 pl-4 pr-2">
+    <HStack className="items-center gap-3 rounded-2xl border border-border bg-card p-3">
+      <IconTile icon={Sparkles} tone="brand" />
       <VStack className="flex-1">
-        <Text size="sm" bold className="text-foreground">{ended ? 'Seu teste grátis terminou' : 'Teste grátis'}</Text>
-        <Text size="xs" className="text-muted-foreground">
-          {ended ? 'Seus dados estão salvos. Assine para voltar a editar.' : `${daysLeft} ${daysLeft === 1 ? 'dia restante' : 'dias restantes'}`}
-        </Text>
+        <Text size="sm" bold className="text-foreground">{ended ? 'Seu teste grátis terminou' : `Teste grátis: ${daysLeft} ${daysLeft === 1 ? 'dia' : 'dias'}`}</Text>
+        <Text size="xs" className="text-muted-foreground">{ended ? 'Seus dados estão salvos.' : 'Aproveite todos os recursos.'}</Text>
       </VStack>
-      <Button size="sm" className="rounded-full" onPress={onPlans}>
-        <ButtonText>{ended ? 'Assinar' : 'Ver planos'}</ButtonText>
+      <Button size="sm" variant="outline" className="rounded-full" onPress={onPlans}>
+        <ButtonText className="text-primary">{ended ? 'Assinar' : 'Planos'}</ButtonText>
       </Button>
     </HStack>
   );
 }
 
-export function UpcomingBills({ bills }: { bills: Bill[] }) {
+export function UpcomingBills({ bills, onSeeAll }: { bills: Bill[]; onSeeAll?: () => void }) {
   return (
-    <VStack className="gap-2">
-      <Heading size="sm" className="text-foreground">Vence nos próximos 7 dias</Heading>
+    <Section title="Próximas contas" action={bills.length ? 'Ver tudo' : undefined} onAction={onSeeAll}>
       {bills.length === 0 ? (
-        <Card size="sm" className="bg-muted border-0">
-          <Text size="sm" className="text-muted-foreground">Nenhuma conta para os próximos dias.</Text>
-        </Card>
+        <EmptyState icon={CalendarClock} title="Nada vencendo" help="Nenhuma conta para os próximos 7 dias." />
       ) : (
-        <Card size="sm" className="gap-0 overflow-hidden border-0 bg-muted p-0">
-          {bills.map((b, i) => (
-            <HStack key={b.id} className={`items-center gap-3 px-4 py-3 ${i > 0 ? 'border-t border-border' : ''}`}>
-              <Box className="h-10 w-10 items-center justify-center rounded-full bg-card">
-                <Icon as={ArrowDownRight} size="md" className="text-destructive" />
-              </Box>
-              <VStack className="flex-1">
-                <Text bold className="text-foreground">{b.title}</Text>
-                <Text size="xs" className="text-muted-foreground">{b.detail}</Text>
-              </VStack>
-              <Text bold className="text-destructive">− {brl(b.amount)}</Text>
-            </HStack>
+        <VStack>
+          {bills.slice(0, 3).map((b, i) => (
+            <ListItem
+              key={b.id}
+              divider={i > 0}
+              media={<IconTile icon={CalendarClock} tone="out" />}
+              title={b.title}
+              description={b.detail}
+              trailing={<Text bold className="text-foreground">{brl(b.amount)}</Text>}
+            />
           ))}
-        </Card>
+        </VStack>
       )}
-    </VStack>
+    </Section>
   );
 }
 
 export function CategoryBreakdown({ items }: { items: CategoryShare[] }) {
   if (!items.length) return null;
   return (
-    <VStack className="gap-3">
-      <Heading size="sm" className="text-foreground">Para onde foi o dinheiro</Heading>
-      {items.map(c => (
-        <VStack key={c.name} className="gap-1.5">
-          <HStack className="justify-between">
-            <Text size="sm" className="text-foreground">{c.name}</Text>
-            <Text size="sm" className="text-muted-foreground">{brl(c.amount)} · {Math.round(c.share * 100)}%</Text>
-          </HStack>
-          <Progress value={Math.round(c.share * 100)} className="h-2 bg-accent">
-            <ProgressFilledTrack className="bg-primary" />
-          </Progress>
-        </VStack>
-      ))}
-    </VStack>
+    <Section title="Para onde foi o dinheiro">
+      <VStack className="gap-4">
+        {items.map(c => (
+          <VStack key={c.name} className="gap-2">
+            <HStack className="items-baseline justify-between">
+              <Text size="sm" className="font-medium text-foreground">{c.name}</Text>
+              <Text size="sm" className="text-muted-foreground">
+                <Text size="sm" bold className="text-foreground">{brl(c.amount)}</Text>  ·  {Math.round(c.share * 100)}%
+              </Text>
+            </HStack>
+            <Progress value={Math.round(c.share * 100)} className="h-2 bg-muted">
+              <ProgressFilledTrack className="bg-primary" />
+            </Progress>
+          </VStack>
+        ))}
+      </VStack>
+    </Section>
   );
 }
 
@@ -137,15 +118,15 @@ export function BottomNav({ active, demo = false, onSelect }: { active: string; 
     router.replace((demo ? `${route}?demo=1` : route) as never);
   };
   return (
-    <HStack className="border-t border-border bg-muted px-2 pb-4 pt-2">
+    <HStack className="border-t border-border bg-card px-2 pb-3 pt-2">
       {TABS.map(t => {
         const on = t.key === active;
         return (
-          <Pressable key={t.key} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => go(t.key)} className="flex-1 items-center gap-1">
-            <Box className={`h-8 w-14 items-center justify-center rounded-full ${on ? 'bg-secondary' : ''}`}>
-              <Icon as={t.icon} size="xl" className={on ? 'text-secondary-foreground' : 'text-muted-foreground'} />
+          <Pressable key={t.key} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => go(t.key)} className="flex-1 items-center gap-1 py-1">
+            <Box className={`h-8 w-12 items-center justify-center rounded-full ${on ? 'bg-secondary' : ''}`}>
+              <Icon as={t.icon} size="lg" className={on ? 'text-primary' : 'text-muted-foreground'} />
             </Box>
-            <Text size="xs" className={on ? 'font-semibold text-foreground' : 'text-muted-foreground'}>{t.label}</Text>
+            <Text size="2xs" className={on ? 'font-semibold text-primary' : 'text-muted-foreground'}>{t.label}</Text>
           </Pressable>
         );
       })}
