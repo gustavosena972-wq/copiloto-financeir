@@ -1,0 +1,188 @@
+import { useLocalSearchParams } from 'expo-router';
+import { CalendarDays, Landmark, Minus, Plus, Tag as TagIcon, Tags } from 'lucide-react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+
+import { ChipMulti, ChipPick, DeleteButton, ErrorBox, Field, FormCard, PrimaryButton } from '@/components/app/form';
+import { IconTile, SegmentedTabs } from '@/components/app/kit';
+import { goBack, InnerScreen } from '@/components/app/shell';
+import { HStack } from '@/components/ui/hstack';
+import { Icon } from '@/components/ui/icon';
+import { Input, InputField } from '@/components/ui/input';
+import { Pressable } from '@/components/ui/pressable';
+import { Text } from '@/components/ui/text';
+import { VStack } from '@/components/ui/vstack';
+import { formatDate, parseMoney } from '@/lib/create-rules';
+import { useAccounts, useCategories, useMonthTxs, useTags, useWrite } from '@/lib/queries';
+import { repo } from '@/lib/repo';
+import { check, txSchema } from '@/lib/schemas';
+import { brl } from '@/lib/stats';
+import type { TxInput } from '@/lib/types';
+
+const isoToBr = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+const moneyText = (v: number) => v.toFixed(2).replace('.', ',');
+
+function Label({ icon, children }: { icon: typeof CalendarDays; children: string }) {
+  return (
+    <HStack className="items-center gap-2">
+      <Icon as={icon} size="sm" className="text-muted-foreground" />
+      <Text size="sm" className="font-medium text-foreground">{children}</Text>
+    </HStack>
+  );
+}
+
+export default function TransactionForm() {
+  const params = useLocalSearchParams<{ id?: string; y?: string; m?: string }>();
+  const editing = !!params.id;
+  const now = new Date();
+  const monthQ = useMonthTxs(Number(params.y) || now.getFullYear(), Number(params.m) || now.getMonth() + 1);
+  const existing = editing ? monthQ.data?.find(t => t.id === params.id) : undefined;
+  const cats = useCategories();
+  const tags = useTags();
+  const accounts = useAccounts();
+
+  const [kind, setKind] = useState<'despesa' | 'receita'>('despesa');
+  const [amountText, setAmountText] = useState('');
+  const [title, setTitle] = useState('');
+  const [dateText, setDateText] = useState(formatDate(now));
+  const [categoryId, setCategoryId] = useState<string | null>(null);
+  const [accountId, setAccountId] = useState<string | null>(null);
+  const [tagIds, setTagIds] = useState<string[]>([]);
+  const [status, setStatus] = useState<'pago' | 'pendente'>('pago');
+  const [installments, setInstallments] = useState(1);
+  const [note, setNote] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(!editing);
+
+  useEffect(() => {
+    if (!existing || loaded) return;
+    setKind(existing.kind === 'receita' ? 'receita' : 'despesa');
+    setAmountText(moneyText(existing.amount));
+    setTitle(existing.title);
+    if (existing.date) setDateText(isoToBr(existing.date));
+    setCategoryId(existing.categoryId);
+    setAccountId(existing.accountId);
+    setTagIds(existing.tagIds);
+    setStatus(existing.status === 'pago' ? 'pago' : 'pendente');
+    setNote(existing.note ?? '');
+    setLoaded(true);
+  }, [existing, loaded]);
+
+  const save = useWrite(async (input: TxInput) => (editing ? repo().updateTx(params.id!, input) : repo().createTx(input)));
+  const remove = useWrite(async () => repo().deleteTx(params.id!));
+
+  const visibleCats = useMemo(() => (cats.data ?? []).filter(c => (kind === 'receita' ? c.tipo === 'receita' : c.tipo === 'despesa')), [cats.data, kind]);
+  const amount = parseMoney(amountText);
+  const yesterday = formatDate(new Date(now.getTime() - 864e5));
+  const tint = kind === 'despesa' ? 'text-destructive' : 'text-success';
+  const changeKind = (k: 'despesa' | 'receita') => { setKind(k); setCategoryId(null); if (k === 'receita') setInstallments(1); };
+
+  async function submit() {
+    setError(null);
+    const v = check(txSchema, { title, amount: amountText, date: dateText, installments, note });
+    if (!v.ok) { setError(v.error); return; }
+    try {
+      await save.mutateAsync({
+        kind, title: v.data.title, amount: v.data.amount, date: v.data.date, status, categoryId, accountId, tagIds,
+        installments: editing ? 1 : installments, note: v.data.note || null,
+      });
+      goBack('/lancamentos');
+    } catch (e) { setError((e as Error).message); }
+  }
+  async function del() {
+    try { await remove.mutateAsync(undefined); goBack('/lancamentos'); } catch (e) { setError((e as Error).message); }
+  }
+
+  const statusTabs = [{ key: 'pago', label: kind === 'receita' ? 'Recebido' : 'Pago' }, { key: 'pendente', label: kind === 'receita' ? 'A receber' : 'A pagar' }] as const;
+
+  return (
+    <InnerScreen
+      title={editing ? 'Editar transação' : 'Nova transação'}
+      fallback="/lancamentos"
+      loading={editing && !loaded && monthQ.isLoading}
+      error={editing && !monthQ.isLoading && !existing ? new Error('Transação não encontrada.') : undefined}
+      footer={<PrimaryButton label={editing ? 'Salvar alterações' : 'Salvar transação'} onPress={submit} busy={save.isPending} />}
+    >
+      <VStack className="gap-4">
+        <SegmentedTabs options={[{ key: 'despesa', label: 'Despesa' }, { key: 'receita', label: 'Receita' }] as const} value={kind} onChange={changeKind}
+          tone={k => (k === 'despesa' ? 'text-destructive' : 'text-success')} />
+
+        <VStack className={`items-center gap-1 rounded-3xl px-4 py-6 ${kind === 'despesa' ? 'bg-destructive/5' : 'bg-success/10'}`}>
+          <Text size="sm" className="text-muted-foreground">{kind === 'despesa' ? 'Quanto você gastou?' : 'Quanto você recebeu?'}</Text>
+          <HStack className="w-full items-center justify-center gap-2">
+            <Text size="2xl" bold className={tint}>R$</Text>
+            <Input className="h-16 max-w-64 flex-1 border-0 bg-transparent shadow-none">
+              <InputField value={amountText} onChangeText={setAmountText} placeholder="0,00" keyboardType="decimal-pad" aria-label="Valor" className={`text-4xl font-bold ${tint}`} />
+            </Input>
+          </HStack>
+        </VStack>
+
+        <FormCard>
+          <Field label="Descrição" value={title} onChangeText={setTitle} placeholder={kind === 'despesa' ? 'Ex.: Supermercado' : 'Ex.: Salário'} maxLength={160} />
+          <VStack className="gap-2">
+            <Label icon={CalendarDays}>{status === 'pago' ? 'Data' : 'Vencimento'}</Label>
+            <HStack className="flex-wrap items-center gap-2">
+              <ChipPick options={[{ key: formatDate(now), label: 'Hoje' }, { key: yesterday, label: 'Ontem' }]} value={dateText} onChange={v => v && setDateText(v)} allowNone={false} />
+              <Input className="h-10 w-36 rounded-full">
+                <InputField value={dateText} onChangeText={setDateText} placeholder="dd/mm/aaaa" keyboardType="numbers-and-punctuation" aria-label="Data" />
+              </Input>
+            </HStack>
+          </VStack>
+          <VStack className="gap-2">
+            <Text size="sm" className="font-medium text-foreground">Situação</Text>
+            <SegmentedTabs options={statusTabs} value={status} onChange={setStatus} />
+          </VStack>
+        </FormCard>
+
+        <FormCard>
+          <Label icon={TagIcon}>Categoria</Label>
+          {visibleCats.length
+            ? <ChipPick options={visibleCats.map(c => ({ key: c.id, label: c.nome }))} value={categoryId} onChange={setCategoryId} />
+            : <Text size="sm" className="text-muted-foreground">Nenhuma categoria. Crie em Mais › Categorias e tags.</Text>}
+          {(accounts.data ?? []).length ? (
+            <>
+              <Label icon={Landmark}>{kind === 'despesa' ? 'Pago com' : 'Recebido em'}</Label>
+              <ChipPick options={(accounts.data ?? []).filter(a => a.ativa && (kind === 'despesa' || a.tipo !== 'cartao')).map(a => ({ key: a.id, label: a.nome }))} value={accountId} onChange={setAccountId} />
+            </>
+          ) : null}
+          {(tags.data ?? []).length ? (
+            <>
+              <Label icon={Tags}>Tags</Label>
+              <ChipMulti options={(tags.data ?? []).map(t => ({ key: t.id, label: `#${t.nome}` }))} value={tagIds} onChange={setTagIds} />
+            </>
+          ) : null}
+        </FormCard>
+
+        {kind === 'despesa' && !editing ? (
+          <HStack className="items-center gap-3 rounded-2xl border border-border bg-card p-4">
+            <IconTile icon={CalendarDays} tone="brand" />
+            <VStack className="flex-1">
+              <Text size="sm" bold className="text-foreground">Parcelas</Text>
+              <Text size="xs" className="text-muted-foreground">
+                {installments > 1 && Number.isFinite(amount) && amount > 0 ? `${installments}x de ${brl(amount)}` : 'À vista'}
+              </Text>
+            </VStack>
+            <HStack className="items-center gap-2 rounded-full bg-muted p-1">
+              <Pressable accessibilityLabel="Menos parcelas" onPress={() => setInstallments(n => Math.max(1, n - 1))} className="h-9 w-9 items-center justify-center rounded-full bg-card">
+                <Icon as={Minus} size="sm" className="text-foreground" />
+              </Pressable>
+              <Text bold className="w-6 text-center text-foreground">{installments}</Text>
+              <Pressable accessibilityLabel="Mais parcelas" onPress={() => setInstallments(n => Math.min(30, n + 1))} className="h-9 w-9 items-center justify-center rounded-full bg-card">
+                <Icon as={Plus} size="sm" className="text-foreground" />
+              </Pressable>
+            </HStack>
+          </HStack>
+        ) : null}
+        {existing?.installment ? (
+          <Text size="sm" className="px-1 text-muted-foreground">Parcela {existing.installment.n} de {existing.installment.total}. A alteração vale só para esta parcela.</Text>
+        ) : null}
+
+        <FormCard>
+          <Field label="Observação (opcional)" value={note} onChangeText={setNote} placeholder="Algo para lembrar depois" maxLength={500} />
+        </FormCard>
+
+        <ErrorBox message={error} />
+        {editing ? <DeleteButton label="Excluir transação" onConfirm={del} busy={remove.isPending} /> : null}
+      </VStack>
+    </InnerScreen>
+  );
+}

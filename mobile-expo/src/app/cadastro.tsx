@@ -1,0 +1,90 @@
+import { router } from 'expo-router';
+import { Check } from 'lucide-react-native';
+import React, { useState } from 'react';
+
+import { RecoveryCode } from '@/components/app/auth-parts';
+import { ErrorBox, Field, FormCard, PrimaryButton } from '@/components/app/form';
+import { InnerScreen } from '@/components/app/shell';
+import { Box } from '@/components/ui/box';
+import { HStack } from '@/components/ui/hstack';
+import { Icon } from '@/components/ui/icon';
+import { Pressable } from '@/components/ui/pressable';
+import { Text } from '@/components/ui/text';
+import { VStack } from '@/components/ui/vstack';
+import { normalizeUsername, signUp } from '@/lib/auth';
+import { check, signupSchema } from '@/lib/schemas';
+
+function Tick({ on, onPress, children }: { on: boolean; onPress: () => void; children: React.ReactNode }) {
+  return (
+    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={onPress} className="flex-row items-start gap-3 py-1">
+      <Box className={`mt-0.5 h-5 w-5 items-center justify-center rounded-md border ${on ? 'border-primary bg-primary' : 'border-border bg-card'}`}>
+        {on ? <Icon as={Check} size="2xs" className="text-primary-foreground" /> : null}
+      </Box>
+      <Text size="sm" className="flex-1 text-foreground">{children}</Text>
+    </Pressable>
+  );
+}
+
+export default function SignUpScreen() {
+  const [nome, setNome] = useState('');
+  const [usuario, setUsuario] = useState('');
+  const [senha, setSenha] = useState('');
+  const [confirmar, setConfirmar] = useState('');
+  const [termos, setTermos] = useState(false);
+  const [maior, setMaior] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [code, setCode] = useState<string | null>(null);
+
+  async function submit() {
+    setError(null);
+    const v = check(signupSchema, { nome, usuario: normalizeUsername(usuario), senha, confirmar, termos, maior } as never);
+    if (!v.ok) { setError(v.error); return; }
+    setBusy(true);
+    const r = await signUp({ nome, usuario: normalizeUsername(usuario), senha });
+    setBusy(false);
+    if (!r.ok) { setError(r.error); return; }
+    setCode(r.recoveryCode);
+  }
+
+  if (code !== null) {
+    return (
+      <InnerScreen title="Conta criada" fallback="/" footer={<PrimaryButton label="Já guardei, começar" onPress={() => router.replace('/inicio')} />}>
+        <VStack className="gap-4 pt-2">
+          <Text className="text-muted-foreground">Bem-vindo! Seus 7 dias grátis começaram hoje.</Text>
+          {code ? <RecoveryCode code={code} /> : null}
+        </VStack>
+      </InnerScreen>
+    );
+  }
+
+  return (
+    <InnerScreen title="Criar conta" fallback="/" footer={<PrimaryButton label="Criar conta" onPress={submit} busy={busy} />}>
+      <VStack className="gap-4 pt-2">
+        <Text className="text-muted-foreground">Leva menos de um minuto. Você não precisa de e-mail nem de cartão.</Text>
+        <FormCard>
+          <Field label="Seu nome" value={nome} onChangeText={setNome} placeholder="Como quer ser chamado" maxLength={80} />
+          <Field
+            label="Usuário" value={usuario} onChangeText={setUsuario} placeholder="ex.: maria.silva" autoCapitalize="none" autoCorrect={false}
+            help={usuario ? `Você vai entrar como: ${normalizeUsername(usuario) || '—'}` : 'Letras, números, ponto, hífen ou underline.'}
+          />
+        </FormCard>
+        <FormCard>
+          <Field label="Senha" value={senha} onChangeText={setSenha} placeholder="Pelo menos 8 caracteres" secureTextEntry textContentType="newPassword" />
+          <Field label="Confirmar senha" value={confirmar} onChangeText={setConfirmar} placeholder="Repita a senha" secureTextEntry textContentType="newPassword" />
+          <Text size="xs" className="text-muted-foreground">Senhas que já vazaram na internet são recusadas, para proteger sua conta.</Text>
+        </FormCard>
+        <VStack className="gap-2 px-1">
+          <Tick on={termos} onPress={() => setTermos(v => !v)}>Li e aceito os Termos de uso e a Política de Privacidade.</Tick>
+          <Tick on={maior} onPress={() => setMaior(v => !v)}>Tenho 18 anos ou mais.</Tick>
+        </VStack>
+        <ErrorBox message={error} />
+        <HStack className="justify-center">
+          <Pressable onPress={() => router.replace('/')} className="py-2">
+            <Text size="sm" className="text-muted-foreground">Já tenho conta. <Text size="sm" bold className="text-primary">Entrar</Text></Text>
+          </Pressable>
+        </HStack>
+      </VStack>
+    </InnerScreen>
+  );
+}

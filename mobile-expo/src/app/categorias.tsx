@@ -1,0 +1,86 @@
+import { Hash, Plus, Tag as TagIcon, X } from 'lucide-react-native';
+import React, { useState } from 'react';
+
+import { ErrorBox } from '@/components/app/form';
+import { EmptyState, SegmentedTabs } from '@/components/app/kit';
+import { InnerScreen } from '@/components/app/shell';
+import { Box } from '@/components/ui/box';
+import { HStack } from '@/components/ui/hstack';
+import { Icon } from '@/components/ui/icon';
+import { Input, InputField } from '@/components/ui/input';
+import { Pressable } from '@/components/ui/pressable';
+import { Text } from '@/components/ui/text';
+import { VStack } from '@/components/ui/vstack';
+import { useCategories, useTags, useWrite } from '@/lib/queries';
+import { repo } from '@/lib/repo';
+
+type View = 'despesa' | 'receita' | 'tags';
+
+function Row({ label, color, onDelete, divider }: { label: string; color?: string | null; onDelete: () => void; divider: boolean }) {
+  const [armed, setArmed] = useState(false);
+  return (
+    <HStack className={`items-center gap-3 py-3 ${divider ? 'border-t border-border' : ''}`}>
+      <Box className="h-3 w-3 rounded-full" style={{ backgroundColor: color || '#a1a1aa' }} />
+      <Text className="flex-1 text-foreground">{label}</Text>
+      <Pressable accessibilityLabel={armed ? `Confirmar exclusão de ${label}` : `Excluir ${label}`} onPress={() => (armed ? onDelete() : setArmed(true))}
+        className={`h-9 flex-row items-center gap-1 rounded-full px-3 ${armed ? 'bg-destructive' : ''}`}>
+        {armed ? <Text size="xs" bold className="text-primary-foreground">Excluir?</Text> : <Icon as={X} size="sm" className="text-muted-foreground" />}
+      </Pressable>
+    </HStack>
+  );
+}
+
+export default function CategoriesAndTags() {
+  const [view, setView] = useState<View>('despesa');
+  const [name, setName] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const cats = useCategories();
+  const tags = useTags();
+  const add = useWrite(async (n: string) => (view === 'tags' ? repo().createTag(n) : repo().createCategory(n, view)));
+  const delCat = useWrite((id: string) => repo().deleteCategory(id));
+  const delTag = useWrite((id: string) => repo().deleteTag(id));
+
+  async function submit() {
+    const n = name.trim();
+    if (!n) return;
+    if (n.length > 40) { setError('Use até 40 caracteres.'); return; }
+    setError(null);
+    try { await add.mutateAsync(n); setName(''); } catch (e) { setError((e as Error).message); }
+  }
+  const run = (p: Promise<unknown>) => p.catch(e => setError((e as Error).message));
+
+  const listCats = (cats.data ?? []).filter(c => c.tipo === view);
+  return (
+    <InnerScreen title="Categorias e tags" fallback="/mais" loading={cats.isLoading}>
+      <VStack className="gap-5">
+        <SegmentedTabs options={[{ key: 'despesa', label: 'Despesas' }, { key: 'receita', label: 'Receitas' }, { key: 'tags', label: 'Tags' }] as const} value={view} onChange={setView} />
+        <Text size="sm" className="text-muted-foreground">
+          {view === 'tags'
+            ? 'Tags marcam transações de qualquer categoria, como #viagem ou #reforma, para você filtrar depois.'
+            : 'Categorias agrupam as transações nos gráficos, relatórios e no orçamento.'}
+        </Text>
+        <HStack className="items-center gap-2">
+          <Input className="h-12 flex-1 rounded-xl bg-card">
+            <InputField value={name} onChangeText={setName} onSubmitEditing={submit} placeholder={view === 'tags' ? 'Nova tag' : 'Nova categoria'} aria-label="Nome" maxLength={40} />
+          </Input>
+          <Pressable accessibilityLabel="Adicionar" onPress={submit} className="h-12 w-12 items-center justify-center rounded-xl bg-primary">
+            <Icon as={Plus} size="lg" className="text-primary-foreground" />
+          </Pressable>
+        </HStack>
+        <ErrorBox message={error} />
+        {view === 'tags' ? (
+          (tags.data ?? []).length ? (
+            <Box className="rounded-2xl border border-border bg-card px-4">
+              {(tags.data ?? []).map((t, k) => <Row key={t.id} label={`#${t.nome}`} divider={k > 0} onDelete={() => run(delTag.mutateAsync(t.id))} />)}
+            </Box>
+          ) : <EmptyState icon={Hash} title="Nenhuma tag" help="Crie tags para marcar transações." />
+        ) : listCats.length ? (
+          <Box className="rounded-2xl border border-border bg-card px-4">
+            {listCats.map((c, k) => <Row key={c.id} label={c.nome} color={c.cor} divider={k > 0} onDelete={() => run(delCat.mutateAsync(c.id))} />)}
+          </Box>
+        ) : <EmptyState icon={TagIcon} title="Nenhuma categoria" help="Crie a primeira acima." />}
+        {view !== 'tags' ? <Text size="xs" className="text-muted-foreground">Ao excluir uma categoria, as transações dela ficam “Sem categoria”.</Text> : null}
+      </VStack>
+    </InnerScreen>
+  );
+}

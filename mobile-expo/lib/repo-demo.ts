@@ -1,0 +1,223 @@
+// Sample data kept in memory, so the demo can be used end to end:
+// create, edit and delete work, and nothing leaves the device.
+import {
+  Account, AccountInput, Budget, Category, Goal, GoalInput, ImportItem, Profile, Recurrence, RecurrenceInput, Repo, Tag, Tx, TxInput,
+} from './types';
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const iso = (y: number, m: number, d: number) => {
+  const last = new Date(y, m, 0).getDate();
+  return `${y}-${pad(m)}-${pad(Math.min(d, last))}`;
+};
+const shift = (y: number, m: number, delta: number) => {
+  const d = new Date(y, m - 1 + delta, 1);
+  return { y: d.getFullYear(), m: d.getMonth() + 1 };
+};
+let seq = 1000;
+const id = (p: string) => `${p}${++seq}`;
+
+const today = new Date();
+const TY = today.getFullYear();
+const TM = today.getMonth() + 1;
+const TD = today.getDate();
+const todayIso = iso(TY, TM, TD);
+
+const categories: Category[] = [
+  { id: 'c1', nome: 'Moradia', tipo: 'despesa', cor: '#2563eb' },
+  { id: 'c2', nome: 'Alimentação', tipo: 'despesa', cor: '#ea580c' },
+  { id: 'c3', nome: 'Transporte', tipo: 'despesa', cor: '#7c3aed' },
+  { id: 'c4', nome: 'Saúde', tipo: 'despesa', cor: '#db2777' },
+  { id: 'c5', nome: 'Lazer', tipo: 'despesa', cor: '#0891b2' },
+  { id: 'c6', nome: 'Assinaturas', tipo: 'despesa', cor: '#65a30d' },
+  { id: 'c7', nome: 'Salário', tipo: 'receita', cor: '#16a34a' },
+  { id: 'c8', nome: 'Trabalho extra', tipo: 'receita', cor: '#0d9488' },
+];
+const tags: Tag[] = [{ id: 't1', nome: 'Família' }, { id: 't2', nome: 'Viagem' }, { id: 't3', nome: 'Trabalho' }];
+const accounts: Account[] = [
+  { id: 'a1', nome: 'Conta corrente', tipo: 'conta', saldoInicial: 2400, limite: null, diaFechamento: null, diaVencimento: null, ativa: true },
+  { id: 'a2', nome: 'Poupança', tipo: 'investimento', saldoInicial: 8000, limite: null, diaFechamento: null, diaVencimento: null, ativa: true },
+  { id: 'a3', nome: 'Carteira', tipo: 'dinheiro', saldoInicial: 150, limite: null, diaFechamento: null, diaVencimento: null, ativa: true },
+  { id: 'k1', nome: 'Cartão Roxo', tipo: 'cartao', saldoInicial: 0, limite: 5000, diaFechamento: 3, diaVencimento: 10, ativa: true },
+  { id: 'k2', nome: 'Cartão Azul', tipo: 'cartao', saldoInicial: 0, limite: 2500, diaFechamento: 20, diaVencimento: 27, ativa: true },
+];
+const goals: Goal[] = [
+  { id: 'g1', nome: 'Reserva de emergência', tipo: 'reserva_emergencia', alvo: 15000, atual: 9200, prazo: iso(TY + 1, 6, 30) },
+  { id: 'g2', nome: 'Viagem de férias', tipo: 'sonho', alvo: 6000, atual: 1850, prazo: iso(TY + 1, 1, 15) },
+  { id: 'g3', nome: 'Trocar o notebook', tipo: 'economia', alvo: 4500, atual: 4100, prazo: null },
+];
+const recurrences: Recurrence[] = [
+  { id: 'r1', descricao: 'Aluguel', tipo: 'despesa', valor: 1800, categoryId: 'c1', accountId: 'a1', frequencia: 'mensal', diaMes: 5, dataInicio: iso(TY - 1, 1, 5), ativa: true },
+  { id: 'r2', descricao: 'Internet', tipo: 'despesa', valor: 119.9, categoryId: 'c1', accountId: 'a1', frequencia: 'mensal', diaMes: 15, dataInicio: iso(TY - 1, 1, 15), ativa: true },
+  { id: 'r3', descricao: 'Streaming de filmes', tipo: 'despesa', valor: 44.9, categoryId: 'c6', accountId: 'k1', frequencia: 'mensal', diaMes: 8, dataInicio: iso(TY - 1, 1, 8), ativa: true },
+  { id: 'r4', descricao: 'Salário', tipo: 'receita', valor: 6500, categoryId: 'c7', accountId: 'a1', frequencia: 'mensal', diaMes: 5, dataInicio: iso(TY - 1, 1, 5), ativa: true },
+  { id: 'r5', descricao: 'Seguro do carro', tipo: 'despesa', valor: 1320, categoryId: 'c3', accountId: 'a1', frequencia: 'anual', diaMes: 12, dataInicio: iso(TY - 1, 3, 12), ativa: false },
+];
+const budgets = new Map<string, number>(); // key `${y}-${m}-${categoryId}`
+const profile: Profile = { nome: 'Visitante', username: 'demonstracao', moeda: 'BRL', trialDaysLeft: 5 };
+
+const txs: Tx[] = [];
+function add(y: number, m: number, d: number, kind: 'receita' | 'despesa', title: string, amount: number, categoryId: string | null, accountId: string | null, extra: Partial<Tx> = {}) {
+  const date = iso(y, m, d);
+  const past = date <= todayIso;
+  txs.push({
+    id: id('x'), kind, title, amount, date, month: m, year: y, categoryId, accountId, tagIds: [], installment: null,
+    recurrent: false, note: null, status: past ? 'pago' : 'pendente', paidAt: past ? date : null, ...extra,
+  });
+}
+
+// Six months of history plus the current month, with a little variation.
+for (let back = 5; back >= 0; back--) {
+  const { y, m } = shift(TY, TM, -back);
+  const v = 1 + ((back * 7) % 5) / 20;
+  add(y, m, 5, 'receita', 'Salário', 6500, 'c7', 'a1', { recurrent: true });
+  if (back % 2 === 0) add(y, m, 18, 'receita', 'Trabalho extra', Math.round(1200 * v), 'c8', 'a1');
+  add(y, m, 5, 'despesa', 'Aluguel', 1800, 'c1', 'a1', { recurrent: true });
+  add(y, m, 15, 'despesa', 'Internet', 119.9, 'c1', 'a1', { recurrent: true });
+  add(y, m, 8, 'despesa', 'Streaming de filmes', 44.9, 'c6', 'k1', { recurrent: true });
+  add(y, m, 9, 'despesa', 'Supermercado', Math.round(820 * v * 100) / 100, 'c2', 'k1', { tagIds: ['t1'] });
+  add(y, m, 22, 'despesa', 'Feira e padaria', Math.round(310 * v * 100) / 100, 'c2', 'a3');
+  add(y, m, 12, 'despesa', 'Combustível', Math.round(380 * v * 100) / 100, 'c3', 'k2');
+  add(y, m, 19, 'despesa', 'Transporte por app', Math.round(96 * v * 100) / 100, 'c3', 'k1');
+  add(y, m, 24, 'despesa', 'Farmácia', Math.round(140 * v * 100) / 100, 'c4', 'k2');
+  if (back % 3 !== 1) add(y, m, 26, 'despesa', 'Cinema e jantar', Math.round(230 * v * 100) / 100, 'c5', 'k1', { tagIds: ['t1'] });
+}
+{
+  // A purchase in installments and one overdue bill in the current month.
+  for (let n = 1; n <= 6; n++) {
+    const { y, m } = shift(TY, TM, n - 3);
+    add(y, m, 14, 'despesa', 'Geladeira nova', 549.83, 'c1', 'k1', { installment: { n, total: 6 }, tagIds: ['t1'] });
+  }
+  const overdue = Math.max(1, TD - 3);
+  add(TY, TM, overdue, 'despesa', 'Conta de luz', 212.4, 'c1', 'a1', { status: 'pendente', paidAt: null });
+}
+for (const c of ['c1', 'c2', 'c3', 'c4', 'c5', 'c6']) {
+  const plan: Record<string, number> = { c1: 2600, c2: 1300, c3: 600, c4: 250, c5: 300, c6: 80 };
+  budgets.set(`${TY}-${TM}-${c}`, plan[c]);
+}
+
+const wait = <T>(value: T) => new Promise<T>(r => setTimeout(() => r(structuredCloneSafe(value)), 120));
+function structuredCloneSafe<T>(v: T): T { return v === undefined ? v : JSON.parse(JSON.stringify(v)); }
+
+function addMonths(isoDate: string, n: number) {
+  const [y, m, d] = isoDate.split('-').map(Number);
+  const s = shift(y, m, n);
+  return { date: iso(s.y, s.m, d), y: s.y, m: s.m };
+}
+
+export const demoRepo: Repo = {
+  profile: () => wait(profile),
+  async updateProfile(p) { profile.nome = p.nome; },
+
+  month: (y, m) => wait(txs.filter(t => t.year === y && t.month === m)),
+  year: y => wait(txs.filter(t => t.year === y)),
+  async createTx(i: TxInput) {
+    const total = i.kind === 'despesa' ? Math.max(1, i.installments) : 1;
+    for (let n = 1; n <= total; n++) {
+      const at = addMonths(i.date, n - 1);
+      txs.push({
+        id: id('x'), kind: i.kind, title: i.title, amount: i.amount, date: at.date, month: at.m, year: at.y,
+        status: n === 1 ? i.status : 'pendente', paidAt: n === 1 && i.status === 'pago' ? todayIso : null,
+        categoryId: i.categoryId, accountId: i.accountId, tagIds: [...i.tagIds],
+        installment: total > 1 ? { n, total } : null, recurrent: false, note: i.note,
+      });
+    }
+  },
+  async updateTx(txId, i) {
+    const t = txs.find(x => x.id === txId);
+    if (!t) throw new Error('Lançamento não encontrado.');
+    const [y, m] = i.date.split('-').map(Number);
+    Object.assign(t, {
+      kind: i.kind, title: i.title, amount: i.amount, date: i.date, year: y, month: m, status: i.status,
+      paidAt: i.status === 'pago' ? (t.paidAt ?? todayIso) : null, categoryId: i.categoryId, accountId: i.accountId,
+      tagIds: [...i.tagIds], note: i.note,
+    });
+  },
+  async deleteTx(txId) { const k = txs.findIndex(x => x.id === txId); if (k >= 0) txs.splice(k, 1); },
+  async setPaid(ids, paid) {
+    for (const t of txs) if (ids.includes(t.id)) { t.status = paid ? 'pago' : 'pendente'; t.paidAt = paid ? todayIso : null; }
+  },
+
+  categories: () => wait([...categories].sort((a, b) => a.nome.localeCompare(b.nome))),
+  async createCategory(nome, tipo) { categories.push({ id: id('c'), nome, tipo, cor: null }); },
+  async deleteCategory(cid) {
+    const k = categories.findIndex(c => c.id === cid); if (k >= 0) categories.splice(k, 1);
+    for (const t of txs) if (t.categoryId === cid) t.categoryId = null;
+  },
+  tags: () => wait([...tags].sort((a, b) => a.nome.localeCompare(b.nome))),
+  async createTag(nome) { tags.push({ id: id('t'), nome }); },
+  async deleteTag(tid) {
+    const k = tags.findIndex(t => t.id === tid); if (k >= 0) tags.splice(k, 1);
+    for (const t of txs) t.tagIds = t.tagIds.filter(x => x !== tid);
+  },
+
+  accounts: () => wait(accounts),
+  async balances() {
+    const out: Record<string, number> = {};
+    for (const a of accounts) out[a.id] = a.saldoInicial;
+    for (const t of txs) {
+      if (!t.accountId || t.status !== 'pago' || !(t.accountId in out)) continue;
+      out[t.accountId] += t.kind === 'receita' ? t.amount : -t.amount;
+    }
+    return wait(out);
+  },
+  async saveAccount(a: AccountInput) {
+    if (a.id) { const cur = accounts.find(x => x.id === a.id); if (cur) Object.assign(cur, a); return; }
+    accounts.push({ ...a, id: id('a') });
+  },
+  async deleteAccount(aid) {
+    const k = accounts.findIndex(a => a.id === aid); if (k >= 0) accounts.splice(k, 1);
+    for (const t of txs) if (t.accountId === aid) t.accountId = null;
+  },
+
+  goals: () => wait(goals),
+  async saveGoal(g: GoalInput) {
+    if (g.id) { const cur = goals.find(x => x.id === g.id); if (cur) Object.assign(cur, g); return; }
+    goals.push({ ...g, id: id('g'), atual: 0 });
+  },
+  async deposit(goalId, valor) { const g = goals.find(x => x.id === goalId); if (g) g.atual = Math.round((g.atual + valor) * 100) / 100; },
+  async deleteGoal(gid) { const k = goals.findIndex(g => g.id === gid); if (k >= 0) goals.splice(k, 1); },
+
+  async budgets(y, m) {
+    const out: Budget[] = [];
+    for (const [key, planned] of budgets) {
+      const [ky, km, cid] = key.split('-');
+      if (Number(ky) === y && Number(km) === m) out.push({ categoryId: cid, planned });
+    }
+    return wait(out);
+  },
+  async setBudget(y, m, cid, planned) {
+    const key = `${y}-${m}-${cid}`;
+    if (planned > 0) budgets.set(key, planned); else budgets.delete(key);
+  },
+
+  recurrences: () => wait(recurrences),
+  async saveRecurrence(r: RecurrenceInput) {
+    if (r.id) { const cur = recurrences.find(x => x.id === r.id); if (cur) Object.assign(cur, r); return; }
+    recurrences.push({ ...r, id: id('r') });
+  },
+  async toggleRecurrence(rid, ativa) { const r = recurrences.find(x => x.id === rid); if (r) r.ativa = ativa; },
+  async deleteRecurrence(rid) { const k = recurrences.findIndex(r => r.id === rid); if (k >= 0) recurrences.splice(k, 1); },
+  async generateRecurrences(y, m) {
+    let n = 0;
+    const step: Record<string, number> = { mensal: 1, bimestral: 2, trimestral: 3, semestral: 6, anual: 12 };
+    for (const r of recurrences) {
+      if (!r.ativa) continue;
+      const [sy, sm] = r.dataInicio.split('-').map(Number);
+      const diff = y * 12 + m - (sy * 12 + sm);
+      if (diff < 0 || diff % step[r.frequencia] !== 0) continue;
+      if (txs.some(t => t.year === y && t.month === m && t.title === r.descricao && t.recurrent)) continue;
+      add(y, m, r.diaMes, r.tipo, r.descricao, r.valor, r.categoryId, r.accountId, { recurrent: true, status: 'pendente', paidAt: null });
+      n++;
+    }
+    return n;
+  },
+
+  async importItems(items: ImportItem[]) {
+    for (const it of items) {
+      const [y, m, d] = it.data.split('-').map(Number);
+      add(y, m, d, it.tipo, it.descricao, it.valor, null, null, { status: 'pago', paidAt: it.data });
+    }
+    return items.length;
+  },
+  exportAll: () => wait({ exportado_em: new Date().toISOString(), demonstracao: true, categorias: categories, contas: accounts, metas: goals, lancamentos: txs }),
+};

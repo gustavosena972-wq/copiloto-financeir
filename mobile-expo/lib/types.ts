@@ -1,0 +1,117 @@
+// Domain types shared by the screens, the demo store and the Supabase store.
+
+export type Kind = 'receita' | 'despesa' | 'transferencia';
+export type Status = 'pendente' | 'pago' | 'atrasado';
+
+export type Tx = {
+  id: string;
+  kind: Kind;
+  title: string;
+  amount: number;
+  status: Status;
+  date: string | null; // due date, yyyy-mm-dd
+  paidAt: string | null;
+  month: number; // 1-12, the budget month the entry belongs to
+  year: number;
+  categoryId: string | null;
+  accountId: string | null;
+  tagIds: string[];
+  installment: { n: number; total: number } | null;
+  recurrent: boolean;
+  note: string | null;
+};
+
+export type TxInput = {
+  kind: 'receita' | 'despesa';
+  title: string;
+  amount: number;
+  date: string; // yyyy-mm-dd
+  status: 'pendente' | 'pago';
+  categoryId: string | null;
+  accountId: string | null;
+  tagIds: string[];
+  installments: number;
+  note: string | null;
+};
+
+export type Category = { id: string; nome: string; tipo: 'receita' | 'despesa'; cor: string | null };
+export type Tag = { id: string; nome: string };
+
+export type AccountType = 'conta' | 'cartao' | 'dinheiro' | 'investimento';
+export type Account = {
+  id: string;
+  nome: string;
+  tipo: AccountType;
+  saldoInicial: number;
+  limite: number | null;
+  diaFechamento: number | null;
+  diaVencimento: number | null;
+  ativa: boolean;
+};
+export type AccountInput = Omit<Account, 'id'> & { id?: string };
+
+export type GoalType = 'economia' | 'reserva_emergencia' | 'sonho';
+export type Goal = { id: string; nome: string; tipo: GoalType; alvo: number; atual: number; prazo: string | null };
+export type GoalInput = Omit<Goal, 'id' | 'atual'> & { id?: string };
+
+export type Budget = { categoryId: string; planned: number };
+
+export type Frequency = 'mensal' | 'bimestral' | 'trimestral' | 'semestral' | 'anual';
+export type Recurrence = {
+  id: string;
+  descricao: string;
+  tipo: 'receita' | 'despesa';
+  valor: number;
+  categoryId: string | null;
+  accountId: string | null;
+  frequencia: Frequency;
+  diaMes: number;
+  dataInicio: string;
+  ativa: boolean;
+};
+export type RecurrenceInput = Omit<Recurrence, 'id'> & { id?: string };
+
+export type Profile = { nome: string; username: string | null; moeda: string; trialDaysLeft: number | null };
+
+export type ImportItem = { tipo: 'receita' | 'despesa'; descricao: string; valor: number; data: string };
+
+export interface Repo {
+  profile(): Promise<Profile>;
+  updateProfile(p: { nome: string }): Promise<void>;
+
+  month(year: number, month: number): Promise<Tx[]>;
+  year(year: number): Promise<Tx[]>;
+  createTx(input: TxInput): Promise<void>;
+  updateTx(id: string, input: TxInput): Promise<void>;
+  deleteTx(id: string): Promise<void>;
+  setPaid(ids: string[], paid: boolean): Promise<void>;
+
+  categories(): Promise<Category[]>;
+  createCategory(nome: string, tipo: 'receita' | 'despesa'): Promise<void>;
+  deleteCategory(id: string): Promise<void>;
+  tags(): Promise<Tag[]>;
+  createTag(nome: string): Promise<void>;
+  deleteTag(id: string): Promise<void>;
+
+  accounts(): Promise<Account[]>;
+  balances(): Promise<Record<string, number>>;
+  saveAccount(a: AccountInput): Promise<void>;
+  deleteAccount(id: string): Promise<void>;
+
+  goals(): Promise<Goal[]>;
+  saveGoal(g: GoalInput): Promise<void>;
+  deposit(goalId: string, valor: number): Promise<void>;
+  deleteGoal(id: string): Promise<void>;
+
+  budgets(year: number, month: number): Promise<Budget[]>;
+  setBudget(year: number, month: number, categoryId: string, planned: number): Promise<void>;
+
+  recurrences(): Promise<Recurrence[]>;
+  saveRecurrence(r: RecurrenceInput): Promise<void>;
+  toggleRecurrence(id: string, ativa: boolean): Promise<void>;
+  deleteRecurrence(id: string): Promise<void>;
+  generateRecurrences(year: number, month: number): Promise<number>;
+
+  importItems(items: ImportItem[]): Promise<number>;
+  exportAll(): Promise<unknown>;
+}

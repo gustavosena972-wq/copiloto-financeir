@@ -1,0 +1,43 @@
+// TanStack Query hooks: cached reads, and writes that refresh every screen.
+import { QueryClient, useMutation, useQuery } from '@tanstack/react-query';
+
+import { isDemo } from './mode';
+import { repo } from './repo';
+
+export const queryClient = new QueryClient({
+  defaultOptions: { queries: { staleTime: 30_000, retry: 1 }, mutations: { retry: 0 } },
+});
+
+// The mode is part of every key, so demo data and real data never mix in the cache.
+const k = (...parts: unknown[]) => [isDemo() ? 'demo' : 'live', ...parts];
+
+export const useProfile = () => useQuery({ queryKey: k('profile'), queryFn: () => repo().profile() });
+export const useMonthTxs = (y: number, m: number) => useQuery({ queryKey: k('month', y, m), queryFn: () => repo().month(y, m) });
+export const useYearTxs = (y: number) => useQuery({ queryKey: k('year', y), queryFn: () => repo().year(y) });
+export const useCategories = () => useQuery({ queryKey: k('categories'), queryFn: () => repo().categories() });
+export const useTags = () => useQuery({ queryKey: k('tags'), queryFn: () => repo().tags() });
+export const useAccounts = () => useQuery({ queryKey: k('accounts'), queryFn: () => repo().accounts() });
+export const useBalances = () => useQuery({ queryKey: k('balances'), queryFn: () => repo().balances() });
+export const useGoals = () => useQuery({ queryKey: k('goals'), queryFn: () => repo().goals() });
+export const useBudgets = (y: number, m: number) => useQuery({ queryKey: k('budgets', y, m), queryFn: () => repo().budgets(y, m) });
+export const useRecurrences = () => useQuery({ queryKey: k('recurrences'), queryFn: () => repo().recurrences() });
+
+/** Several months at once (dashboard chart, reports across a year boundary). */
+export const useMonthsTxs = (months: { year: number; month: number }[]) =>
+  useQuery({
+    queryKey: k('months', months.map(x => `${x.year}-${x.month}`).join(',')),
+    queryFn: async () => {
+      const years = [...new Set(months.map(x => x.year))];
+      const all = (await Promise.all(years.map(y => repo().year(y)))).flat();
+      const wanted = new Set(months.map(x => `${x.year}-${x.month}`));
+      return all.filter(t => wanted.has(`${t.year}-${t.month}`));
+    },
+  });
+
+/** Wraps a write so that, once it succeeds, every cached read is refreshed. */
+export function useWrite<A>(fn: (args: A) => Promise<unknown>) {
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () => queryClient.invalidateQueries(),
+  });
+}

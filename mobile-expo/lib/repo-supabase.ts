@@ -1,0 +1,306 @@
+// Reads and writes the signed-in family's data in Supabase. Row Level Security
+// on every table keeps each family's data private; nothing here bypasses it.
+import { supabase } from './supabase';
+import {
+  Account, AccountInput, Budget, Category, Goal, GoalInput, ImportItem, Kind, Profile, Recurrence, RecurrenceInput, Repo, Status, Tag, Tx, TxInput,
+} from './types';
+
+type Fam = { familyId: string; userId: string; createdAt: string; accessUntil: string | null };
+let famCache: Promise<Fam> | null = null;
+
+/** Forget the cached family, e.g. after logout or when another account signs in. */
+export function resetFamilyCache() { famCache = null; }
+
+async function loadFam(): Promise<Fam> {
+  const { data: u } = await supabase.auth.getUser();
+  const user = u.user;
+  if (!user) throw new Error('Sessão expirada. Entre novamente.');
+  const { data: member, error } = await supabase
+    .from('membros').select('familia_id,familias(acesso_ate)').eq('usuario_id', user.id).maybeSingle();
+  if (error) throw error;
+  if (!member) throw new Error('Sua conta ainda não tem uma família.');
+  const fam = member.familias as { acesso_ate?: string | null } | null;
+  return { familyId: member.familia_id, userId: user.id, createdAt: user.created_at, accessUntil: fam?.acesso_ate ?? null };
+}
+function fam(): Promise<Fam> {
+  if (!famCache) famCache = loadFam().catch(e => { famCache = null; throw e; });
+  return famCache;
+}
+
+/** Turns server errors into messages a person can act on. */
+function friendly(e: { message?: string } | null | undefined): Error {
+  const msg = e?.message ?? '';
+  if (/row-level security|permission|42501|policy|sem permiss/i.test(msg)) {
+    return new Error('Sua conta não pode alterar dados agora. Se o teste grátis terminou, assine para voltar a editar.');
+  }
+  if (/mês fechado/i.test(msg)) return new Error('Este mês está fechado. Reabra o mês para alterar.');
+  return new Error(msg || 'Não foi possível concluir. Tente novamente.');
+}
+function check<T>(r: { data: T; error: { message?: string } | null }): T {
+  if (r.error) throw friendly(r.error);
+  return r.data;
+}
+
+async function monthIds(familyId: string, year: number, month?: number): Promise<Map<string, number>> {
+  const yearRow = check(await supabase.from('anos').select('id').eq('familia_id', familyId).eq('ano', year).maybeSingle());
+  if (!yearRow) return new Map();
+  let q = supabase.from('meses').select('id,mes').eq('ano_id', yearRow.id);
+  if (month) q = q.eq('mes', month);
+  const rows = check(await q) ?? [];
+  return new Map(rows.map(r => [r.id as string, r.mes as number]));
+}
+async function ensureMonth(familyId: string, year: number, month: number): Promise<string> {
+  const r = await supabase.rpc('garantir_mes', { p_fam: familyId, p_ano: year, p_mes: month });
+  if (r.error || !r.data) throw friendly(r.error);
+  return r.data as string;
+}
+
+const TX_COLUMNS = 'id,tipo,descricao,valor,status,data_vencimento,data_pagamento,mes_id,categoria_id,conta_id,parcela_atual,parcelas_total,recorrente,observacao';
+type TxRow = {
+  id: string; tipo: string; descricao: string; valor: number | string; status: string; data_vencimento: string | null;
+  data_pagamento: string | null; mes_id: string; categoria_id: string | null; conta_id: string | null;
+  parcela_atual: number | null; parcelas_total: number | null; recorrente: boolean; observacao: string | null;
+};
+
+async function loadTxs(months: Map<string, number>, year: number): Promise<Tx[]> {
+  if (months.size === 0) return [];
+  const rows = (check(await supabase.from('lancamentos').select(TX_COLUMNS).in('mes_id', [...months.keys()]).range(0, 4999)) ?? []) as TxRow[];
+  const tagMap = new Map<string, string[]>();
+  if (rows.length) {
+    const links = check(await supabase.from('lancamento_tags').select('lancamento_id,tag_id').in('lancamento_id', rows.map(r => r.id).slice(0, 900))) ?? [];
+    for (const l of links) tagMap.set(l.lancamento_id, [...(tagMap.get(l.lancamento_id) ?? []), l.tag_id]);
+  }
+  return rows.map(r => ({
+    id: r.id,
+    kind: (['receita', 'despesa', 'transferencia'].includes(r.tipo) ? r.tipo : 'despesa') as Kind,
+    title: r.descricao,
+    amount: Number(r.valor),
+    status: (['pendente', 'pago', 'atrasado'].includes(r.status) ? r.status : 'pendente') as Status,
+    date: r.data_vencimento ?? r.data_pagamento,
+    paidAt: r.data_pagamento,
+    month: months.get(r.mes_id) ?? 1,
+    year,
+    categoryId: r.categoria_id,
+    accountId: r.conta_id,
+    tagIds: tagMap.get(r.id) ?? [],
+    installment: r.parcela_atual && r.parcelas_total ? { n: r.parcela_atual, total: r.parcelas_total } : null,
+    recurrent: r.recorrente,
+    note: r.observacao,
+  }));
+}
+
+async function setTags(familyId: string, txId: string, tagIds: string[]) {
+  check(await supabase.from('lancamento_tags').delete().eq('lancamento_id', txId));
+  if (tagIds.length) {
+    check(await supabase.from('lancamento_tags').insert(tagIds.map(tag_id => ({ lancamento_id: txId, tag_id, familia_id: familyId }))));
+  }
+}
+
+const todayIso = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+const toAccount = (r: Record<string, unknown>): Account => ({
+  id: r.id as string, nome: r.nome as string, tipo: r.tipo as Account['tipo'], saldoInicial: Number(r.saldo_inicial ?? 0),
+  limite: r.limite == null ? null : Number(r.limite), diaFechamento: (r.dia_fechamento as number | null) ?? null,
+  diaVencimento: (r.dia_vencimento as number | null) ?? null, ativa: r.ativa !== false,
+});
+
+export const supabaseRepo: Repo = {
+  async profile(): Promise<Profile> {
+    const f = await fam();
+    const [{ data: p }, { data: login }] = await Promise.all([
+      supabase.from('perfis').select('nome,moeda').eq('id', f.userId).maybeSingle(),
+      supabase.from('login_usuarios').select('username').eq('user_id', f.userId).maybeSingle(),
+    ]);
+    let trialDaysLeft: number | null = null;
+    if (!(f.accessUntil && new Date(f.accessUntil) > new Date())) {
+      const left = Math.ceil((new Date(f.createdAt).getTime() + 7 * 864e5 - Date.now()) / 864e5);
+      trialDaysLeft = left > 0 ? left : 0;
+    }
+    return { nome: p?.nome ?? '', moeda: p?.moeda ?? 'BRL', username: login?.username ?? null, trialDaysLeft };
+  },
+  async updateProfile({ nome }) {
+    const f = await fam();
+    check(await supabase.from('perfis').update({ nome }).eq('id', f.userId));
+  },
+
+  async month(y, m) { const f = await fam(); return loadTxs(await monthIds(f.familyId, y, m), y); },
+  async year(y) { const f = await fam(); return loadTxs(await monthIds(f.familyId, y), y); },
+
+  async createTx(i) {
+    const f = await fam();
+    const [y, m] = i.date.split('-').map(Number);
+    if (i.kind === 'despesa' && i.installments > 1) {
+      const r = await supabase.rpc('criar_compromisso_v3', {
+        p_familia: f.familyId, p_data_inicio: i.date, p_descricao: i.title, p_valor_base: i.amount, p_total: i.installments,
+        p_categoria: i.categoryId, p_membro: null, p_natureza: 'compra', p_status: i.status,
+      });
+      if (r.error) throw friendly(r.error);
+      return;
+    }
+    const mesId = await ensureMonth(f.familyId, y, m);
+    const row = check(await supabase.from('lancamentos').insert({
+      familia_id: f.familyId, mes_id: mesId, descricao: i.title, valor: i.amount, tipo: i.kind, status: i.status,
+      data_vencimento: i.date, data_pagamento: i.status === 'pago' ? todayIso() : null, categoria_id: i.categoryId,
+      conta_id: i.accountId, observacao: i.note, criado_por: f.userId,
+    }).select('id').single());
+    if (i.tagIds.length && row) await setTags(f.familyId, row.id, i.tagIds);
+  },
+  async updateTx(txId, i) {
+    const f = await fam();
+    const [y, m] = i.date.split('-').map(Number);
+    const mesId = await ensureMonth(f.familyId, y, m);
+    const current = check(await supabase.from('lancamentos').select('data_pagamento').eq('id', txId).single());
+    check(await supabase.from('lancamentos').update({
+      mes_id: mesId, descricao: i.title, valor: i.amount, tipo: i.kind, status: i.status, data_vencimento: i.date,
+      data_pagamento: i.status === 'pago' ? (current?.data_pagamento ?? todayIso()) : null, categoria_id: i.categoryId,
+      conta_id: i.accountId, observacao: i.note,
+    }).eq('id', txId));
+    await setTags(f.familyId, txId, i.tagIds);
+  },
+  async deleteTx(txId) { check(await supabase.from('lancamentos').delete().eq('id', txId)); },
+  async setPaid(ids, paid) {
+    if (!ids.length) return;
+    check(await supabase.from('lancamentos').update({ status: paid ? 'pago' : 'pendente', data_pagamento: paid ? todayIso() : null }).in('id', ids));
+  },
+
+  async categories(): Promise<Category[]> {
+    const f = await fam();
+    return (check(await supabase.from('categorias').select('id,nome,tipo,cor').eq('familia_id', f.familyId).order('nome')) ?? []) as Category[];
+  },
+  async createCategory(nome, tipo) {
+    const f = await fam();
+    check(await supabase.from('categorias').insert({ familia_id: f.familyId, nome, tipo, grupo: tipo === 'receita' ? 'receita' : 'variaveis' }));
+  },
+  async deleteCategory(cid) { check(await supabase.from('categorias').delete().eq('id', cid)); },
+  async tags(): Promise<Tag[]> {
+    const f = await fam();
+    return (check(await supabase.from('tags').select('id,nome').eq('familia_id', f.familyId).order('nome')) ?? []) as Tag[];
+  },
+  async createTag(nome) { const f = await fam(); check(await supabase.from('tags').insert({ familia_id: f.familyId, nome })); },
+  async deleteTag(tid) { check(await supabase.from('tags').delete().eq('id', tid)); },
+
+  async accounts() {
+    const f = await fam();
+    return (check(await supabase.from('contas_cartoes').select('*').eq('familia_id', f.familyId).order('nome')) ?? []).map(toAccount);
+  },
+  async balances() {
+    const f = await fam();
+    const [accs, rows] = await Promise.all([
+      supabase.from('contas_cartoes').select('id,saldo_inicial').eq('familia_id', f.familyId),
+      supabase.from('lancamentos').select('conta_id,tipo,valor').eq('familia_id', f.familyId).eq('status', 'pago').not('conta_id', 'is', null).range(0, 9999),
+    ]);
+    const out: Record<string, number> = {};
+    for (const a of check(accs) ?? []) out[a.id] = Number(a.saldo_inicial ?? 0);
+    for (const r of check(rows) ?? []) {
+      if (!r.conta_id || !(r.conta_id in out)) continue;
+      out[r.conta_id] += r.tipo === 'receita' ? Number(r.valor) : -Number(r.valor);
+    }
+    return out;
+  },
+  async saveAccount(a: AccountInput) {
+    const f = await fam();
+    const row = {
+      familia_id: f.familyId, nome: a.nome, tipo: a.tipo, saldo_inicial: a.saldoInicial, limite: a.limite,
+      dia_fechamento: a.diaFechamento, dia_vencimento: a.diaVencimento, ativa: a.ativa,
+    };
+    if (a.id) check(await supabase.from('contas_cartoes').update(row).eq('id', a.id));
+    else check(await supabase.from('contas_cartoes').insert(row));
+  },
+  async deleteAccount(aid) { check(await supabase.from('contas_cartoes').delete().eq('id', aid)); },
+
+  async goals(): Promise<Goal[]> {
+    const f = await fam();
+    const rows = check(await supabase.from('metas').select('id,nome,tipo,valor_alvo,valor_atual,prazo').eq('familia_id', f.familyId).order('nome')) ?? [];
+    return rows.map(r => ({ id: r.id, nome: r.nome, tipo: r.tipo, alvo: Number(r.valor_alvo), atual: Number(r.valor_atual), prazo: r.prazo }));
+  },
+  async saveGoal(g: GoalInput) {
+    const f = await fam();
+    const row = { familia_id: f.familyId, nome: g.nome, tipo: g.tipo, valor_alvo: g.alvo, prazo: g.prazo };
+    if (g.id) check(await supabase.from('metas').update(row).eq('id', g.id));
+    else check(await supabase.from('metas').insert(row));
+  },
+  async deposit(goalId, valor) {
+    const f = await fam();
+    // The aporte_meta_atualiza trigger adds the amount to metas.valor_atual.
+    check(await supabase.from('aportes_meta').insert({ familia_id: f.familyId, meta_id: goalId, valor, data: todayIso() }));
+  },
+  async deleteGoal(gid) { check(await supabase.from('metas').delete().eq('id', gid)); },
+
+  async budgets(y, m): Promise<Budget[]> {
+    const f = await fam();
+    const ids = [...(await monthIds(f.familyId, y, m)).keys()];
+    if (!ids.length) return [];
+    const rows = check(await supabase.from('orcamentos').select('categoria_id,valor_planejado').eq('mes_id', ids[0])) ?? [];
+    return rows.map(r => ({ categoryId: r.categoria_id, planned: Number(r.valor_planejado) }));
+  },
+  async setBudget(y, m, categoryId, planned) {
+    const f = await fam();
+    const mesId = await ensureMonth(f.familyId, y, m);
+    const existing = check(await supabase.from('orcamentos').select('id').eq('mes_id', mesId).eq('categoria_id', categoryId).maybeSingle());
+    if (planned <= 0) {
+      if (existing) check(await supabase.from('orcamentos').delete().eq('id', existing.id));
+      return;
+    }
+    if (existing) check(await supabase.from('orcamentos').update({ valor_planejado: planned }).eq('id', existing.id));
+    else check(await supabase.from('orcamentos').insert({ familia_id: f.familyId, mes_id: mesId, categoria_id: categoryId, valor_planejado: planned }));
+  },
+
+  async recurrences(): Promise<Recurrence[]> {
+    const f = await fam();
+    const rows = check(await supabase.from('recorrencias').select('*').eq('familia_id', f.familyId).order('descricao')) ?? [];
+    return rows.map(r => ({
+      id: r.id, descricao: r.descricao, tipo: r.tipo, valor: Number(r.valor), categoryId: r.categoria_id, accountId: r.conta_id,
+      frequencia: r.frequencia, diaMes: r.dia_mes, dataInicio: r.data_inicio, ativa: r.ativa,
+    }));
+  },
+  async saveRecurrence(r: RecurrenceInput) {
+    const f = await fam();
+    const row = {
+      familia_id: f.familyId, descricao: r.descricao, tipo: r.tipo, valor: r.valor, categoria_id: r.categoryId, conta_id: r.accountId,
+      frequencia: r.frequencia, dia_mes: r.diaMes, data_inicio: r.dataInicio, ativa: r.ativa,
+    };
+    if (r.id) check(await supabase.from('recorrencias').update(row).eq('id', r.id));
+    else check(await supabase.from('recorrencias').insert(row));
+  },
+  async toggleRecurrence(rid, ativa) { check(await supabase.from('recorrencias').update({ ativa }).eq('id', rid)); },
+  async deleteRecurrence(rid) { check(await supabase.from('recorrencias').delete().eq('id', rid)); },
+  async generateRecurrences(y, m) {
+    const f = await fam();
+    const mesId = await ensureMonth(f.familyId, y, m);
+    const r = await supabase.rpc('gerar_recorrencias', { p_mes: mesId });
+    if (r.error) throw friendly(r.error);
+    return Number(r.data ?? 0);
+  },
+
+  async importItems(items: ImportItem[]) {
+    const f = await fam();
+    const byMonth = new Map<string, ImportItem[]>();
+    for (const it of items) {
+      const key = it.data.slice(0, 7);
+      byMonth.set(key, [...(byMonth.get(key) ?? []), it]);
+    }
+    let total = 0;
+    for (const [key, list] of byMonth) {
+      const [y, m] = key.split('-').map(Number);
+      const mesId = await ensureMonth(f.familyId, y, m);
+      for (let k = 0; k < list.length; k += 1000) {
+        const chunk = list.slice(k, k + 1000).map(it => ({
+          tipo: it.tipo, descricao: it.descricao.slice(0, 160), valor: it.valor.toFixed(2), status: 'pago', data_vencimento: it.data,
+        }));
+        const r = await supabase.rpc('importar_itens', { p_mes: mesId, p_itens: chunk, p_modo: 'mesclar' });
+        if (r.error) throw friendly(r.error);
+        total += chunk.length;
+      }
+    }
+    return total;
+  },
+  async exportAll() {
+    const f = await fam();
+    const r = await supabase.rpc('exportar_tudo', { p_familia: f.familyId });
+    if (r.error) throw friendly(r.error);
+    return r.data;
+  },
+};
