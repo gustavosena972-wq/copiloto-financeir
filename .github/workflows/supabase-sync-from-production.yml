@@ -1,0 +1,127 @@
+name: Sync Supabase schema from production
+
+# Read-only export of the production database structure into the repository.
+# It never changes the database: it only reads supabase_migrations and pg_dump --schema-only.
+# The repository is public, so sensitive values are redacted and the job fails if any remain.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - claude/stoic-clarke-xj0dfg
+    paths:
+      - ".github/workflows/supabase-sync-from-production.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: supabase-sync-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Validate required secret
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: test -n "$SUPABASE_DB_URL" || { echo "Missing SUPABASE_DB_URL repository secret"; exit 1; }
+
+      - name: Export migrations and schema (read-only)
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/export"
+          docker run --rm \
+            -e DATABASE_URL="$SUPABASE_DB_URL" \
+            -v "$RUNNER_TEMP/export:/out" \
+            postgres:17-alpine \
+            sh -lc '
+              set -e
+              psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -At -o /out/migrations.json -c "
+                select coalesce(json_agg(json_build_object(
+                  ''version'', version, ''name'', name, ''statements'', statements
+                ) order by version), ''[]''::json)
+                from supabase_migrations.schema_migrations"
+              pg_dump "$DATABASE_URL" --schema-only --no-owner \
+                --schema=public --schema=private --file=/out/producao.sql
+            '
+          test -s "$RUNNER_TEMP/export/migrations.json"
+          test -s "$RUNNER_TEMP/export/producao.sql"
+
+      - name: Write files with redaction
+        run: |
+          set -euo pipefail
+          python3 - "$RUNNER_TEMP/export" <<'PY'
+          import json, pathlib, re, sys
+
+          src = pathlib.Path(sys.argv[1])
+          mig_dir = pathlib.Path("supabase/migrations")
+          schema_dir = pathlib.Path("supabase/schema")
+          mig_dir.mkdir(parents=True, exist_ok=True)
+          schema_dir.mkdir(parents=True, exist_ok=True)
+
+          def redact(text: str) -> str:
+              # Pix key and other operator contact values must not be published.
+              text = re.sub(r"(\('(?:pix_chave|operador_cnpj|contato_email)'\s*,\s*')[^']*(')", r"\1<redacted>\2", text)
+              # Brazilian phone numbers in quoted literals.
+              text = re.sub(r"'\+?55\d{10,11}'", "'<redacted>'", text)
+              return text
+
+          rows = json.loads((src / "migrations.json").read_text(encoding="utf-8"))
+          written = set()
+          for row in rows:
+              version = str(row["version"])
+              slug = re.sub(r"[^a-z0-9_]+", "_", str(row.get("name") or "migration").lower()).strip("_") or "migration"
+              name = f"{version}_{slug}.sql"
+              parts = []
+              for stmt in row.get("statements") or []:
+                  stmt = stmt.rstrip()
+                  parts.append(stmt if stmt.endswith(";") else stmt + ";")
+              body = "\n\n".join(parts) + "\n"
+              header = f"-- Exported from production supabase_migrations (version {version}). Do not edit by hand.\n\n"
+              (mig_dir / name).write_text(header + redact(body), encoding="utf-8")
+              written.add(name)
+
+          # Remove repository migrations that production does not have, so the folder mirrors production.
+          for path in mig_dir.glob("*.sql"):
+              if path.name not in written:
+                  print(f"Removing migration not present in production: {path.name}")
+                  path.unlink()
+
+          schema = (src / "producao.sql").read_text(encoding="utf-8")
+          (schema_dir / "producao.sql").write_text(redact(schema), encoding="utf-8")
+          print(f"Wrote {len(written)} migrations and supabase/schema/producao.sql")
+          PY
+
+      - name: Block publication of sensitive values
+        run: |
+          set -euo pipefail
+          if grep -RInE "\+?55[0-9]{10,11}|eyJ[A-Za-z0-9_-]{20,}|sk_live|sk-[A-Za-z0-9]{20,}|service_role_key|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}" supabase/migrations supabase/schema; then
+            echo "Sensitive-looking value found above. Nothing was committed."
+            exit 1
+          fi
+
+      - name: Commit to this branch (never to main)
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_REF_NAME" = "main" ]; then
+            echo "Refusing to push to main. Run this from a working branch."
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add supabase/migrations supabase/schema
+          if git diff --cached --quiet; then
+            echo "Repository already matches production."
+            exit 0
+          fi
+          git commit -m "Sync Supabase migrations and schema from production (redacted)"
+          git push origin "HEAD:$GITHUB_REF_NAME"
