@@ -54,7 +54,7 @@ export default function AccountsTab() {
             <Text size="xs" className="text-white/70">Considera só o que já foi pago ou recebido.</Text>
           </VStack>
           {banks.length > 1 ? (
-            <Pressable accessibilityRole="button" onPress={() => router.push('/transferencia')} className="flex-row items-center justify-center gap-2 rounded-2xl border border-border bg-card py-3">
+            <Pressable accessibilityRole="button" onPress={() => router.push('/transferencia')} className="flex-row items-center justify-center gap-2 rounded-2xl border border-border bg-card hover:bg-secondary active:bg-secondary py-3">
               <Icon as={ArrowLeftRight} size="md" className="text-primary" />
               <Text bold className="text-primary">Transferir entre contas</Text>
             </Pressable>

@@ -74,7 +74,7 @@ export default function MoreTab() {
             </Box>
           </VStack>
         ))}
-        <Pressable accessibilityRole="button" onPress={logout} className="flex-row items-center justify-center gap-2 rounded-2xl border border-border bg-card py-4">
+        <Pressable accessibilityRole="button" onPress={logout} className="flex-row items-center justify-center gap-2 rounded-2xl border border-border bg-card hover:bg-secondary active:bg-secondary py-4">
           <Icon as={LogOut} size="md" className="text-destructive" />
           <Text bold className="text-destructive">{isDemo() ? 'Sair da demonstração' : 'Sair da conta'}</Text>
         </Pressable>

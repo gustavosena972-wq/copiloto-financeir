@@ -50,9 +50,9 @@ export default function Reports() {
         <HStack>
           {view === 'anual' ? (
             <HStack className="items-center rounded-full border border-border bg-card">
-              <Pressable accessibilityLabel="Ano anterior" onPress={() => setYear(y => y - 1)} className="h-9 w-9 items-center justify-center"><Icon as={ChevronLeft} size="md" className="text-muted-foreground" /></Pressable>
+              <Pressable accessibilityLabel="Ano anterior" onPress={() => setYear(y => y - 1)} className="h-9 w-9 items-center justify-center rounded-full hover:bg-secondary active:bg-secondary"><Icon as={ChevronLeft} size="md" className="text-muted-foreground" /></Pressable>
               <Text size="sm" bold className="min-w-[80px] text-center text-foreground">{year}</Text>
-              <Pressable accessibilityLabel="Próximo ano" onPress={() => setYear(y => y + 1)} className="h-9 w-9 items-center justify-center"><Icon as={ChevronRight} size="md" className="text-muted-foreground" /></Pressable>
+              <Pressable accessibilityLabel="Próximo ano" onPress={() => setYear(y => y + 1)} className="h-9 w-9 items-center justify-center rounded-full hover:bg-secondary active:bg-secondary"><Icon as={ChevronRight} size="md" className="text-muted-foreground" /></Pressable>
             </HStack>
           ) : <MonthPill label={p.label} onPrev={p.prev} onNext={p.next} />}
         </HStack>

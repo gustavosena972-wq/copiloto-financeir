@@ -3,6 +3,7 @@ import { Check, Trash2 } from 'lucide-react-native';
 import React, { useState } from 'react';
 
 import { Box } from '@/components/ui/box';
+import { useTouch } from '@/components/app/touch';
 import { Button, ButtonText } from '@/components/ui/button';
 import { HStack } from '@/components/ui/hstack';
 import { Icon } from '@/components/ui/icon';
@@ -96,10 +97,13 @@ export function Notice({ message, tone = 'success' }: { message: string | null |
 export function PrimaryButton({ label, onPress, busy, variant = 'default' }: {
   label: string; onPress: () => void; busy?: boolean; variant?: 'default' | 'outline' | 'destructive';
 }) {
+  const { lit, handlers } = useTouch();
+  const glow = lit && !busy && variant !== 'destructive';
   return (
-    <Button size="lg" variant={variant} className="h-12 rounded-full" onPress={onPress} isDisabled={busy}>
+    <Button size="lg" variant={variant} onPress={onPress} isDisabled={busy} {...handlers}
+      className={`h-12 rounded-full active:scale-[0.97] web:transition-all web:duration-150 ${glow ? 'border-highlight bg-highlight data-[hover=true]:bg-highlight data-[active=true]:bg-highlight' : ''}`}>
       {busy ? <Spinner className={variant === 'outline' ? 'text-primary' : 'text-primary-foreground'} /> : (
-        <ButtonText className={variant === 'outline' ? 'text-primary' : undefined}>{label}</ButtonText>
+        <ButtonText className={`font-semibold ${glow ? 'text-highlight-foreground data-[hover=true]:text-highlight-foreground data-[active=true]:text-highlight-foreground' : variant === 'outline' ? 'text-primary' : ''}`}>{label}</ButtonText>
       )}
     </Button>
   );

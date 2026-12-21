@@ -46,11 +46,11 @@ export function SegmentedTabs<T extends string>({
 export function MonthPill({ label, onPrev, onNext }: { label: string; onPrev?: () => void; onNext?: () => void }) {
   return (
     <HStack className="items-center rounded-full border border-border bg-card">
-      <Pressable accessibilityLabel="Mês anterior" onPress={onPrev} className="h-9 w-9 items-center justify-center rounded-full">
+      <Pressable accessibilityLabel="Mês anterior" onPress={onPrev} className="h-9 w-9 items-center justify-center rounded-full hover:bg-secondary active:bg-secondary">
         <Icon as={ChevronLeft} size="md" className="text-muted-foreground" />
       </Pressable>
       <Text size="sm" bold className="min-w-[124px] text-center text-foreground">{label}</Text>
-      <Pressable accessibilityLabel="Próximo mês" onPress={onNext} className="h-9 w-9 items-center justify-center rounded-full">
+      <Pressable accessibilityLabel="Próximo mês" onPress={onNext} className="h-9 w-9 items-center justify-center rounded-full hover:bg-secondary active:bg-secondary">
         <Icon as={ChevronRight} size="md" className="text-muted-foreground" />
       </Pressable>
     </HStack>

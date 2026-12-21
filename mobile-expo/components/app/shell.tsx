@@ -8,6 +8,7 @@ import { RefreshControl, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AccessBanner } from '@/components/app/access-banner';
+import { useTouch } from '@/components/app/touch';
 import { Box } from '@/components/ui/box';
 import { Fab, FabIcon } from '@/components/ui/fab';
 import { Heading } from '@/components/ui/heading';
@@ -78,6 +79,16 @@ function Content({ loading, error, onRefresh, children, bottomPad }: Body & { bo
   );
 }
 
+function AddButton({ label, onPress }: { label: string; onPress: () => void }) {
+  const { lit, handlers } = useTouch();
+  return (
+    <Fab size="lg" placement="bottom right" accessibilityLabel={label} onPress={onPress} {...handlers}
+      className={`bottom-24 rounded-2xl shadow-lg active:scale-[0.97] web:transition-all web:duration-150 ${lit ? 'bg-highlight hover:bg-highlight active:bg-highlight' : 'bg-primary'}`}>
+      <FabIcon as={Plus} className={lit ? 'text-highlight-foreground' : 'text-primary-foreground'} />
+    </Fab>
+  );
+}
+
 /** One of the five main tabs: big title, optional header extra, bottom bar, optional + button. */
 export function TabScreen({ tab, kicker, title, header, fab, ...body }: Body & {
   tab: TabKey; kicker: string; title: string; header?: React.ReactNode; fab?: { label: string; onPress: () => void };
@@ -94,9 +105,7 @@ export function TabScreen({ tab, kicker, title, header, fab, ...body }: Body & {
       <AccessBanner />
       <Content {...body} bottomPad={fab ? 120 : 32} />
       {fab ? (
-        <Fab size="lg" placement="bottom right" className="bottom-24 rounded-2xl bg-primary shadow-lg" accessibilityLabel={fab.label} onPress={fab.onPress}>
-          <FabIcon as={Plus} className="text-primary-foreground" />
-        </Fab>
+        <AddButton {...fab} />
       ) : null}
       <BottomNav active={tab} />
     </SafeAreaView>
@@ -112,7 +121,7 @@ export function InnerScreen({ title, right, footer, fallback, ...body }: Body & 
   return (
     <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom']} className="bg-background">
       <HStack className="shrink-0 items-center gap-1 px-2 pb-2 pt-1">
-        <Pressable accessibilityLabel="Voltar" onPress={() => goBack(fallback)} className="h-11 w-11 items-center justify-center rounded-full">
+        <Pressable accessibilityLabel="Voltar" onPress={() => goBack(fallback)} className="h-11 w-11 items-center justify-center rounded-full hover:bg-secondary active:bg-secondary">
           <Icon as={ChevronLeft} size="xl" className="text-foreground" />
         </Pressable>
         <Heading size="lg" className="flex-1 text-foreground" numberOfLines={1}>{title}</Heading>

@@ -41,7 +41,7 @@ function Row({ label, color, onDelete, onRename, divider }: {
           <Icon as={Check} size="sm" className="text-primary-foreground" />
         </Pressable>
       ) : (
-        <Pressable accessibilityLabel={`Renomear ${label}`} onPress={() => setEditing(true)} className="h-9 w-9 items-center justify-center rounded-full">
+        <Pressable accessibilityLabel={`Renomear ${label}`} onPress={() => setEditing(true)} className="h-9 w-9 items-center justify-center rounded-full hover:bg-secondary active:bg-secondary">
           <Icon as={Pencil} size="sm" className="text-muted-foreground" />
         </Pressable>
       )}

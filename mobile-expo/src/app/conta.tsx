@@ -60,7 +60,7 @@ export default function AccountDetail() {
       loading={accounts.isLoading}
       error={!accounts.isLoading && !a ? new Error('Conta não encontrada.') : undefined}
       right={a ? (
-        <Pressable accessibilityLabel="Editar" onPress={() => router.push({ pathname: '/conta-form', params: { id: a.id } } as never)} className="h-11 w-11 items-center justify-center rounded-full">
+        <Pressable accessibilityLabel="Editar" onPress={() => router.push({ pathname: '/conta-form', params: { id: a.id } } as never)} className="h-11 w-11 items-center justify-center rounded-full hover:bg-secondary active:bg-secondary">
           <Icon as={Pencil} size="md" className="text-foreground" />
         </Pressable>
       ) : undefined}
