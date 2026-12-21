@@ -104,7 +104,7 @@ export default function PlansScreen() {
         )}
         <Notice message={msg} />
         <ErrorBox message={error} />
-        <Text size="xs" className="text-center text-muted-foreground">Pagamento processado pelo Google Play. Sem renovação automática.</Text>
+        <Text size="xs" className="text-center text-muted-foreground">Pagamento processado pelo Google Play. Sem renovação automática. Você pode desistir em até 7 dias e receber o valor de volta.</Text>
       </VStack>
     </InnerScreen>
   );

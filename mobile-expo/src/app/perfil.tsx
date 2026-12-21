@@ -13,10 +13,9 @@ import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import { SITE_URL } from '@/lib/config';
 import { useProfile, useWrite } from '@/lib/queries';
 import { repo } from '@/lib/repo';
-
-const SITE = 'https://gustavosena972-wq.github.io/copiloto-financeir';
 
 export default function ProfileScreen() {
   const profile = useProfile();
@@ -70,11 +69,14 @@ export default function ProfileScreen() {
           <Pressable onPress={() => router.push('/seguranca')}>
             <ListItem media={<IconTile icon={ShieldCheck} tone="brand" />} title="Segurança" description="Verificação em duas etapas" trailing={<Icon as={ChevronRight} size="md" className="text-muted-foreground" />} />
           </Pressable>
-          <Pressable accessibilityRole="link" onPress={() => Linking.openURL(`${SITE}/privacidade.html`)}>
+          <Pressable accessibilityRole="link" onPress={() => Linking.openURL(`${SITE_URL}/privacidade.html`)}>
             <ListItem divider media={<IconTile icon={FileText} tone="neutral" />} title="Política de privacidade" description="Como seus dados são tratados (LGPD)" trailing={<Icon as={ChevronRight} size="md" className="text-muted-foreground" />} />
           </Pressable>
-          <Pressable accessibilityRole="link" onPress={() => Linking.openURL(`${SITE}/termos.html`)}>
-            <ListItem divider media={<IconTile icon={FileText} tone="neutral" />} title="Termos de uso" description="Regras do serviço" trailing={<Icon as={ChevronRight} size="md" className="text-muted-foreground" />} />
+          <Pressable accessibilityRole="link" onPress={() => Linking.openURL(`${SITE_URL}/termos.html`)}>
+            <ListItem divider media={<IconTile icon={FileText} tone="neutral" />} title="Termos de uso" description="Regras, arrependimento e reembolso" trailing={<Icon as={ChevronRight} size="md" className="text-muted-foreground" />} />
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/licencas' as never)}>
+            <ListItem divider media={<IconTile icon={FileText} tone="neutral" />} title="Licenças" description="Bibliotecas de código aberto usadas no app" trailing={<Icon as={ChevronRight} size="md" className="text-muted-foreground" />} />
           </Pressable>
         </Box>
         <FormCard title="Excluir minha conta">

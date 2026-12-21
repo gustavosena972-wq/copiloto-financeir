@@ -6,6 +6,16 @@ import { checkPwnedPassword } from "../_shared/pwned-password.ts";
 const PWNED_PASSWORD_MESSAGE =
   "Essa senha já apareceu em vazamentos de dados em outros sites. Escolha uma senha diferente.";
 
+// Terms and privacy versions the client showed. Older clients do not send one and showed "v2".
+const LEGAL_VERSIONS = new Set(["termos-v4+privacidade-v3"]);
+
+/** What goes to public.consentimentos: the accepted texts plus the age declaration. */
+function consentRecord(payload: Record<string, unknown>): string {
+  const version = String(payload.legalVersion ?? "");
+  if (!LEGAL_VERSIONS.has(version)) return "v2";
+  return `${version}:${payload.acceptedAdult === true ? "adulto" : "menor-autorizado"}`;
+}
+
 const ALLOWED_ORIGINS = new Set([
   "https://gustavosena972-wq.github.io",
   "https://appassets.androidplatform.net",
@@ -174,7 +184,7 @@ Deno.serve(async (req: Request) => {
         email: authEmail,
         email_confirm: true,
         password,
-        user_metadata: { nome: String(payload.name).trim(), aceitou_termos: "v2" },
+        user_metadata: { nome: String(payload.name).trim(), aceitou_termos: consentRecord(payload) },
       });
 
       if (createError || !created.user) {

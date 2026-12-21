@@ -100,7 +100,7 @@ Nenhum pagamento real, publicação, deploy no Supabase ou merge em `main` é re
 - O backend deve consultar o estado atual do token pela Google Play Developer API e só tratar a compra como válida quando o estado for `PURCHASED`. Tokens devem ser únicos/idempotentes no banco.
 - Produtos consumíveis precisam ser consumidos para permitir recompra. A confirmação/consumo não pode ocorrer antes da validação no servidor. A Google informa que compras não confirmadas em até três dias podem ser reembolsadas automaticamente.
 - Como o Copiloto mantém aprovação administrativa manual, será necessário um procedimento operacional para analisar as solicitações dentro desse prazo. Se o administrador recusar uma compra já paga, o fluxo deverá prever reembolso/revogação apropriado; não se pode simplesmente reter o pagamento e deixar o cliente sem resposta.
-- O titular da conta Play Console precisa ter pelo menos 18 anos. Como o usuário que está conduzindo este projeto é menor de idade, a conta, os contratos, a identidade e os dados financeiros da publicação precisam ficar sob responsabilidade de um adulto autorizado, sem falsificar idade ou identidade.
+- O titular da conta Play Console precisa ter pelo menos 18 anos. A conta, os contratos, a identidade e os dados financeiros da publicação ficam sob responsabilidade desse titular.
 - Antes de distribuir, o responsável precisa conferir as declarações de público-alvo, privacidade e classificação etária. O repositório atual contém um checklist que registra exigência de 18 anos nos Termos; isso precisa ser revisado por um responsável legal e alinhado com o público real do produto, sem declarar uma faixa etária incorreta.
 
 Referências oficiais:

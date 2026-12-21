@@ -1,0 +1,67 @@
+# Watches the live service. When a check fails the run fails, and GitHub notifies the repository owner.
+# Logs of a public repository are public: print only "ok" or "alert", never data.
+name: Monitoramento
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  servico:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Login server answers
+        run: |
+          URL="$(sed -nE "s/.*SUPABASE_URL = '([^']+)'.*/\1/p" mobile-expo/lib/config.ts)"
+          test -n "$URL"
+          for attempt in 1 2 3 4; do
+            code="$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{"action":"monitor"}' "$URL/functions/v1/autenticacao-usuario" || true)"
+            # An unknown action is refused with 400 when the function is healthy.
+            [ "$code" = 400 ] && exit 0
+            sleep 30
+          done
+          echo "::error::Login server answered $code (expected 400)"; exit 1
+
+      - name: Legal pages are online
+        if: always()
+        run: |
+          for page in termos privacidade excluir-conta; do
+            curl -fsS --retry 4 --retry-delay 20 --retry-all-errors -o /dev/null "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/$page.html" || { echo "::error::$page.html is offline"; exit 1; }
+          done
+
+      - name: Last backup is recent
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/database-backup.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].created_at')"
+          age=$(( ( $(date +%s) - $(date -d "$last" +%s) ) / 86400 ))
+          test "$age" -le 8 || { echo "::error::Last good backup is $age days old"; exit 1; }
+
+      - name: Unusual number of blocked logins
+        if: always()
+        env:
+          DATABASE_URL: ${{ secrets.SUPABASE_DB_URL }}
+          QUERY: "select count(*) from app_private.auth_rate_limits where updated_at > now() - interval '6 hours' and attempts > case when bucket_key like 'ip:%' then 600 else 12 end"
+        run: |
+          test -n "$DATABASE_URL" || { echo "::error::Missing SUPABASE_DB_URL"; exit 1; }
+          blocked=""
+          for attempt in 1 2 3; do
+            blocked="$(docker run --rm -e DATABASE_URL -e QUERY postgres:17-alpine sh -c 'psql "$DATABASE_URL" -Atc "$QUERY"' 2>/dev/null)" && break
+            sleep 60
+          done
+          test -n "$blocked" || { echo "::error::Could not read the login counters"; exit 1; }
+          test "$blocked" -lt 10 || { echo "::error::Many blocked logins; follow docs/PLANO_DE_INCIDENTES.md"; exit 1; }
+
+      - name: Libraries without serious known flaws
+        if: always()
+        working-directory: mobile-expo
+        run: npm audit --omit=dev --audit-level=high

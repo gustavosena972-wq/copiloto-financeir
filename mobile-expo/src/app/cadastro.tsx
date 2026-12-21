@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { Check } from 'lucide-react-native';
 import React, { useState } from 'react';
+import { Linking } from 'react-native';
 
 import { RecoveryCode } from '@/components/app/auth-parts';
 import { ErrorBox, Field, FormCard, PrimaryButton } from '@/components/app/form';
@@ -12,6 +13,7 @@ import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { linkFamily, normalizeUsername, signUp } from '@/lib/auth';
+import { SITE_URL } from '@/lib/config';
 import { check, signupSchema } from '@/lib/schemas';
 
 function Tick({ on, onPress, children }: { on: boolean; onPress: () => void; children: React.ReactNode }) {
@@ -98,6 +100,10 @@ export default function SignUpScreen() {
         </FormCard>
         <VStack className="gap-2 px-1">
           <Tick on={termos} onPress={() => setTermos(v => !v)}>Li e aceito os Termos de uso e a Política de Privacidade.</Tick>
+          <HStack className="gap-5 pb-1 pl-8">
+            <Pressable accessibilityRole="link" onPress={() => Linking.openURL(`${SITE_URL}/termos.html`)} className="py-1"><Text size="sm" bold className="text-primary">Ler os Termos</Text></Pressable>
+            <Pressable accessibilityRole="link" onPress={() => Linking.openURL(`${SITE_URL}/privacidade.html`)} className="py-1"><Text size="sm" bold className="text-primary">Ler a Política</Text></Pressable>
+          </HStack>
           <Tick on={idade === 'adulto'} onPress={() => setIdade('adulto')}>Tenho 18 anos ou mais.</Tick>
           <Tick on={idade === 'autorizado'} onPress={() => setIdade('autorizado')}>Tenho menos de 18 anos e meus pais ou responsável autorizaram.</Tick>
         </VStack>

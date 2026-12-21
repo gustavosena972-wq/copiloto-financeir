@@ -1,4 +1,4 @@
-import { SUPABASE_KEY, SUPABASE_URL } from './config';
+import { LEGAL_VERSION, SUPABASE_KEY, SUPABASE_URL } from './config';
 import { setDemo } from './mode';
 import { resetFamilyCache } from './repo-supabase';
 import { supabase } from './supabase';
@@ -74,6 +74,7 @@ export async function signUp(input: { nome: string; usuario: string; senha: stri
   try {
     const { ok, data } = await callAuth({
       action: 'signup', username: input.usuario, password: input.senha, name: input.nome, acceptedTerms: true, acceptedAge: true, acceptedAdult: input.adulto,
+      legalVersion: LEGAL_VERSION,
     });
     if (!ok || !data.session) return { ok: false, error: (data.error as string) || 'Não foi possível criar a conta.' };
     const problem = await startSession(data.session);
