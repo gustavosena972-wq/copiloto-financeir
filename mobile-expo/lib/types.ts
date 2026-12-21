@@ -73,11 +73,31 @@ export type RecurrenceInput = Omit<Recurrence, 'id'> & { id?: string };
 
 export type Profile = { nome: string; username: string | null; moeda: string; trialDaysLeft: number | null };
 
+export type AccessState = 'paid' | 'trial' | 'ended' | 'free';
+export type PlanKey = 'pro' | 'max' | 'ultra';
+export type Access = {
+  state: AccessState;
+  plan: PlanKey | null;
+  until: string | null;
+  daysLeft: number | null;
+  role: string;
+  userId: string;
+  familyId: string;
+  memberCount: number;
+  memberLimit: number | null;
+};
+export type Member = { id: string; nome: string; papel: string };
+
 export type ImportItem = { tipo: 'receita' | 'despesa'; descricao: string; valor: number; data: string };
 
 export interface Repo {
   profile(): Promise<Profile>;
   updateProfile(p: { nome: string }): Promise<void>;
+  access(): Promise<Access>;
+  members(): Promise<Member[]>;
+  createInvite(role: 'editor' | 'leitor'): Promise<string>;
+  acceptInvite(code: string): Promise<void>;
+  deleteMyAccount(): Promise<void>;
 
   month(year: number, month: number): Promise<Tx[]>;
   year(year: number): Promise<Tx[]>;
@@ -88,9 +108,11 @@ export interface Repo {
 
   categories(): Promise<Category[]>;
   createCategory(nome: string, tipo: 'receita' | 'despesa'): Promise<void>;
+  renameCategory(id: string, nome: string): Promise<void>;
   deleteCategory(id: string): Promise<void>;
   tags(): Promise<Tag[]>;
   createTag(nome: string): Promise<void>;
+  renameTag(id: string, nome: string): Promise<void>;
   deleteTag(id: string): Promise<void>;
 
   accounts(): Promise<Account[]>;

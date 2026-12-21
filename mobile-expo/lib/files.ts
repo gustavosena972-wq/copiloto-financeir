@@ -2,7 +2,7 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
-import { Platform } from 'react-native';
+import { Platform, Share } from 'react-native';
 
 export async function pickTextFile(): Promise<{ name: string; text: string } | null> {
   const r = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: true, multiple: false });
@@ -26,4 +26,10 @@ export async function saveTextFile(name: string, text: string, mime = 'applicati
   file.create({ overwrite: true });
   await file.write(text);
   if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(file.uri, { mimeType: mime, dialogTitle: 'Salvar backup' });
+}
+
+/** Copies the text on web; on the phone opens the share sheet (copy is one of its options). */
+export async function copyText(text: string) {
+  if (Platform.OS === 'web') { await navigator.clipboard?.writeText(text); return; }
+  await Share.share({ message: text });
 }

@@ -1,7 +1,7 @@
 // Sample data kept in memory, so the demo can be used end to end:
 // create, edit and delete work, and nothing leaves the device.
 import {
-  Account, AccountInput, Budget, Category, Goal, GoalInput, ImportItem, Profile, Recurrence, RecurrenceInput, Repo, Tag, Tx, TxInput,
+  Access, Account, AccountInput, Budget, Category, Goal, GoalInput, ImportItem, Member, Profile, Recurrence, RecurrenceInput, Repo, Tag, Tx, TxInput,
 } from './types';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -107,6 +107,11 @@ function addMonths(isoDate: string, n: number) {
 export const demoRepo: Repo = {
   profile: () => wait(profile),
   async updateProfile(p) { profile.nome = p.nome; },
+  access: () => wait<Access>({ state: 'trial', plan: null, until: null, daysLeft: 5, role: 'dono', userId: 'demo', familyId: 'demo', memberCount: 1, memberLimit: 1 }),
+  members: () => wait<Member[]>([{ id: 'm1', nome: profile.nome, papel: 'dono' }]),
+  async createInvite() { return 'DEMO-4821'; },
+  async acceptInvite() { throw new Error('Entre com uma conta para aceitar um convite.'); },
+  async deleteMyAccount() { /* nothing stored */ },
 
   month: (y, m) => wait(txs.filter(t => t.year === y && t.month === m)),
   year: y => wait(txs.filter(t => t.year === y)),
@@ -139,12 +144,14 @@ export const demoRepo: Repo = {
 
   categories: () => wait([...categories].sort((a, b) => a.nome.localeCompare(b.nome))),
   async createCategory(nome, tipo) { categories.push({ id: id('c'), nome, tipo, cor: null }); },
+  async renameCategory(cid, nome) { const c = categories.find(x => x.id === cid); if (c) c.nome = nome; },
   async deleteCategory(cid) {
     const k = categories.findIndex(c => c.id === cid); if (k >= 0) categories.splice(k, 1);
     for (const t of txs) if (t.categoryId === cid) t.categoryId = null;
   },
   tags: () => wait([...tags].sort((a, b) => a.nome.localeCompare(b.nome))),
   async createTag(nome) { tags.push({ id: id('t'), nome }); },
+  async renameTag(tid, nome) { const t = tags.find(x => x.id === tid); if (t) t.nome = nome; },
   async deleteTag(tid) {
     const k = tags.findIndex(t => t.id === tid); if (k >= 0) tags.splice(k, 1);
     for (const t of txs) t.tagIds = t.tagIds.filter(x => x !== tid);

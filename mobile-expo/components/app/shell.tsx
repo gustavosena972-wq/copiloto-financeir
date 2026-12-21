@@ -7,6 +7,7 @@ import React from 'react';
 import { RefreshControl, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AccessBanner } from '@/components/app/access-banner';
 import { Box } from '@/components/ui/box';
 import { Fab, FabIcon } from '@/components/ui/fab';
 import { Heading } from '@/components/ui/heading';
@@ -90,6 +91,7 @@ export function TabScreen({ tab, kicker, title, header, fab, ...body }: Body & {
         </VStack>
         {header}
       </VStack>
+      <AccessBanner />
       <Content {...body} bottomPad={fab ? 120 : 32} />
       {fab ? (
         <Fab size="lg" placement="bottom right" className="bottom-24 rounded-2xl bg-primary shadow-lg" accessibilityLabel={fab.label} onPress={fab.onPress}>

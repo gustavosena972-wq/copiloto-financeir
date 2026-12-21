@@ -1,4 +1,4 @@
-import { Cloud, Download, RefreshCw } from 'lucide-react-native';
+import { Cloud, Download, RefreshCw, Upload } from 'lucide-react-native';
 import React, { useState } from 'react';
 
 import { ErrorBox, FormCard, Notice, PrimaryButton } from '@/components/app/form';
@@ -7,14 +7,15 @@ import { InnerScreen } from '@/components/app/shell';
 import { HStack } from '@/components/ui/hstack';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
-import { saveTextFile } from '@/lib/files';
+import { findDuplicates, parseBackup } from '@/lib/dedupe';
+import { pickTextFile, saveTextFile } from '@/lib/files';
 import { isDemo } from '@/lib/mode';
 import { queryClient } from '@/lib/queries';
 import { repo } from '@/lib/repo';
 import { isoToday } from '@/lib/stats';
 
 export default function BackupScreen() {
-  const [busy, setBusy] = useState<'export' | 'sync' | null>(null);
+  const [busy, setBusy] = useState<'export' | 'sync' | 'restore' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -25,6 +26,23 @@ export default function BackupScreen() {
       await saveTextFile(`copiloto-backup-${isoToday()}.json`, JSON.stringify(data, null, 2));
       setMsg('Backup gerado. Guarde o arquivo em um lugar seguro, como o Google Drive.');
     } catch (e) { setError((e as Error).message || 'Não foi possível gerar o backup.'); }
+    setBusy(null);
+  }
+  async function restore() {
+    setError(null); setMsg(null); setBusy('restore');
+    try {
+      const f = await pickTextFile();
+      if (f) {
+        const items = parseBackup(f.text);
+        const years = [...new Set(items.map(i => Number(i.data.slice(0, 4))))];
+        const existing = (await Promise.all(years.map(y => repo().year(y)))).flat();
+        const dup = findDuplicates(items, existing);
+        const fresh = items.filter((_, k) => !dup.has(k));
+        const n = fresh.length ? await repo().importItems(fresh) : 0;
+        await queryClient.invalidateQueries();
+        setMsg(`${n} ${n === 1 ? 'transação restaurada' : 'transações restauradas'}${dup.size ? `; ${dup.size} já existiam e foram mantidas` : ''}.`);
+      }
+    } catch (e) { setError((e as Error).message || 'Não foi possível restaurar.'); }
     setBusy(null);
   }
   async function sync() {
@@ -58,6 +76,16 @@ export default function BackupScreen() {
             </VStack>
           </HStack>
           <PrimaryButton label="Gerar backup" onPress={exportAll} busy={busy === 'export'} />
+        </FormCard>
+        <FormCard>
+          <HStack className="items-center gap-3">
+            <IconTile icon={Upload} tone="neutral" size="lg" />
+            <VStack className="flex-1">
+              <Text bold className="text-foreground">Restaurar transações</Text>
+              <Text size="sm" className="text-muted-foreground">Escolha um backup gerado aqui. As transações que já existem não são repetidas. Contas, metas e categorias não são restauradas.</Text>
+            </VStack>
+          </HStack>
+          <PrimaryButton variant="outline" label="Escolher backup" onPress={restore} busy={busy === 'restore'} />
         </FormCard>
         <HStack className="items-center gap-2 px-1">
           <RefreshCw size={14} color="#71717a" />

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import {
-  BarChart3, ChevronRight, CloudUpload, FileUp, LogOut, Repeat, ShieldCheck, Tags, UserRound, Wallet,
+  BarChart3, ChevronRight, CloudUpload, Crown, FileUp, LogOut, Repeat, ShieldCheck, Tags, UserRound, Users, Wallet,
 } from 'lucide-react-native';
 import React from 'react';
 
@@ -36,6 +36,8 @@ const GROUPS: { title: string; items: Item[] }[] = [
   {
     title: 'Conta',
     items: [
+      { icon: Crown, title: 'Planos', help: 'Seu acesso e como continuar', route: '/planos' },
+      { icon: Users, title: 'Família', help: 'Convide quem divide as contas', route: '/familia' },
       { icon: UserRound, title: 'Perfil e configurações', help: 'Seu nome e preferências', route: '/perfil' },
       { icon: ShieldCheck, title: 'Segurança', help: 'Verificação em duas etapas', route: '/seguranca' },
     ],
@@ -76,7 +78,7 @@ export default function MoreTab() {
           <Icon as={LogOut} size="md" className="text-destructive" />
           <Text bold className="text-destructive">{isDemo() ? 'Sair da demonstração' : 'Sair da conta'}</Text>
         </Pressable>
-        <Text size="xs" className="text-center text-muted-foreground">Copiloto Financeiro · versão 2.0 (prévia)</Text>
+        <Text size="xs" className="text-center text-muted-foreground">Copiloto Financeiro · versão 2.0.0</Text>
       </VStack>
     </TabScreen>
   );

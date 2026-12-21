@@ -11,6 +11,7 @@ import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { pickTextFile } from '@/lib/files';
+import { findDuplicates } from '@/lib/dedupe';
 import { parseStatement } from '@/lib/import-parse';
 import { useWrite } from '@/lib/queries';
 import { repo } from '@/lib/repo';
@@ -31,11 +32,21 @@ export default function ImportScreen() {
   const [done, setDone] = useState<string | null>(null);
   const save = useWrite((list: ImportItem[]) => repo().importItems(list));
 
-  function load(name: string, text: string) {
+  const [dupCount, setDupCount] = useState(0);
+
+  async function load(name: string, text: string) {
     const parsed = parseStatement(name, text);
-    setFile(name); setSkip(new Set()); setDone(null);
+    setFile(name); setSkip(new Set()); setDone(null); setDupCount(0);
     if (!parsed.length) { setItems([]); setError('Não encontrei transações nesse arquivo. Use um OFX ou um CSV com colunas de data, descrição e valor.'); return; }
-    setError(null); setItems(parsed.slice(0, 2000));
+    setError(null);
+    const list = parsed.slice(0, 2000);
+    setItems(list);
+    try {
+      const years = [...new Set(list.map(i => Number(i.data.slice(0, 4))))];
+      const existing = (await Promise.all(years.map(y => repo().year(y)))).flat();
+      const dup = findDuplicates(list, existing);
+      setSkip(dup); setDupCount(dup.size);
+    } catch { /* offline: the person can still untick by hand */ }
   }
   async function pick() {
     try { const f = await pickTextFile(); if (f) load(f.name, f.text); } catch (e) { setError((e as Error).message); }
@@ -83,7 +94,7 @@ export default function ImportScreen() {
               <VStack><Text size="xs" className="text-muted-foreground">Entradas</Text><Text size="sm" bold className="text-success">{brl(inc)}</Text></VStack>
               <VStack><Text size="xs" className="text-muted-foreground">Saídas</Text><Text size="sm" bold className="text-foreground">{brl(out)}</Text></VStack>
             </HStack>
-            <Text size="sm" className="text-muted-foreground">Toque numa linha para deixá-la de fora. Repetidas já existentes não são detectadas, então desmarque o que já lançou.</Text>
+            <Text size="sm" className="text-muted-foreground">Toque numa linha para deixá-la de fora.{dupCount ? ` ${dupCount} ${dupCount === 1 ? 'já existe e foi desmarcada' : 'já existem e foram desmarcadas'}.` : ''}</Text>
             <Box className="rounded-2xl border border-border bg-card px-4">
               {items.map((it, k) => {
                 const off = skip.has(k);

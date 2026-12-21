@@ -12,6 +12,8 @@ export const queryClient = new QueryClient({
 const k = (...parts: unknown[]) => [isDemo() ? 'demo' : 'live', ...parts];
 
 export const useProfile = () => useQuery({ queryKey: k('profile'), queryFn: () => repo().profile() });
+export const useAccess = () => useQuery({ queryKey: k('access'), queryFn: () => repo().access() });
+export const useMembers = () => useQuery({ queryKey: k('members'), queryFn: () => repo().members() });
 export const useMonthTxs = (y: number, m: number) => useQuery({ queryKey: k('month', y, m), queryFn: () => repo().month(y, m) });
 export const useYearTxs = (y: number) => useQuery({ queryKey: k('year', y), queryFn: () => repo().year(y) });
 export const useCategories = () => useQuery({ queryKey: k('categories'), queryFn: () => repo().categories() });

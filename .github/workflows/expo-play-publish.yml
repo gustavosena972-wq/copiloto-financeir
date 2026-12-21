@@ -1,0 +1,105 @@
+name: Expo Play Store publish
+
+on:
+  push:
+    branches: [claude/expo-gluestack]
+    paths:
+      - mobile-expo/release/publish-internal.txt
+  workflow_dispatch:
+    inputs:
+      track:
+        description: "Google Play track"
+        required: true
+        type: choice
+        options: [internal, closed, production]
+        default: internal
+
+permissions:
+  contents: read
+
+concurrency:
+  group: expo-play-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Build, sign and publish the Expo app
+    runs-on: ubuntu-latest
+    environment: google-play
+    defaults:
+      run:
+        working-directory: mobile-expo
+    env:
+      ANDROID_PACKAGE: br.com.copiloto.financeiro
+      ANDROID_VERSION_CODE: ${{ 1000 + github.run_number }}
+      EXPO_NO_TELEMETRY: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile-expo/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Validate signing configuration
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          PLAY_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          for v in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD PLAY_JSON; do
+            if [ -z "${!v}" ]; then echo "::error::Segredo ausente: $v (ambiente google-play)"; exit 1; fi
+          done
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: Typecheck and tests
+        run: |
+          npm run typecheck
+          npm test
+
+      - name: Decode upload key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$RUNNER_TEMP/copiloto-upload-key.jks"
+          test -s "$RUNNER_TEMP/copiloto-upload-key.jks"
+
+      - name: Generate the Android project
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/copiloto-upload-key.jks
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Build signed bundle
+        working-directory: mobile-expo/android
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/copiloto-upload-key.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew bundleRelease -PopeniapStore=play --no-daemon
+
+      - name: Verify the bundle is signed with the upload key
+        run: |
+          BUNDLE="android/app/build/outputs/bundle/release/app-release.aab"
+          test -s "$BUNDLE"
+          jarsigner -verify "$BUNDLE"
+          keytool -printcert -jarfile "$BUNDLE" | grep -E "SHA256|Owner"
+
+      - name: Publish to Google Play
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: br.com.copiloto.financeiro
+          releaseFiles: mobile-expo/android/app/build/outputs/bundle/release/app-release.aab
+          track: ${{ inputs.track || 'internal' }}
+          status: completed

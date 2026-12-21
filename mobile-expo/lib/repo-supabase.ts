@@ -2,7 +2,7 @@
 // on every table keeps each family's data private; nothing here bypasses it.
 import { supabase } from './supabase';
 import {
-  Account, AccountInput, Budget, Category, Goal, GoalInput, ImportItem, Kind, Profile, Recurrence, RecurrenceInput, Repo, Status, Tag, Tx, TxInput,
+  Access, Account, AccountInput, Budget, Category, Goal, GoalInput, ImportItem, Kind, Member, PlanKey, Profile, Recurrence, RecurrenceInput, Repo, Status, Tag, Tx, TxInput,
 } from './types';
 
 type Fam = { familyId: string; userId: string; createdAt: string; accessUntil: string | null };
@@ -121,6 +121,52 @@ export const supabaseRepo: Repo = {
     }
     return { nome: p?.nome ?? '', moeda: p?.moeda ?? 'BRL', username: login?.username ?? null, trialDaysLeft };
   },
+  async access(): Promise<Access> {
+    const f = await fam();
+    const [mem, tester, admin, count] = await Promise.all([
+      supabase.from('membros').select('papel,familias(acesso_ate,plano)').eq('usuario_id', f.userId).maybeSingle(),
+      supabase.rpc('is_internal_tester'),
+      supabase.rpc('eh_admin'),
+      supabase.from('membros').select('id', { count: 'exact', head: true }).eq('familia_id', f.familyId),
+    ]);
+    const fm = mem.data?.familias as { acesso_ate?: string | null; plano?: string | null } | null | undefined;
+    const role = (mem.data?.papel as string | undefined) ?? 'dono';
+    const until = fm?.acesso_ate ?? null;
+    const paid = !!until && new Date(until) > new Date();
+    const plan = (['pro', 'max', 'ultra'].includes(fm?.plano ?? '') ? fm?.plano : null) as PlanKey | null;
+    const left = Math.ceil((new Date(f.createdAt).getTime() + 7 * 864e5 - Date.now()) / 864e5);
+    let state: Access['state'] = 'ended';
+    if (paid) state = 'paid';
+    else if (tester.data === true || admin.data === true) state = 'free';
+    else if (role === 'dono' && left > 0) state = 'trial';
+    const limits: Record<string, number | null> = { trial: 1, pro: 2, max: 6, ultra: null };
+    const memberLimit = state === 'paid' ? (plan ? limits[plan] : 2) : state === 'trial' ? 1 : state === 'free' ? null : 1;
+    return {
+      state, plan: paid ? plan : null, until, daysLeft: state === 'trial' ? left : null, role,
+      userId: f.userId, familyId: f.familyId, memberCount: count.count ?? 1, memberLimit,
+    };
+  },
+  async members(): Promise<Member[]> {
+    const f = await fam();
+    const rows = check(await supabase.from('membros').select('id,nome,papel').eq('familia_id', f.familyId).order('criado_em')) ?? [];
+    return rows.map(r => ({ id: r.id as string, nome: (r.nome as string) || 'Sem nome', papel: r.papel as string }));
+  },
+  async createInvite(role) {
+    const f = await fam();
+    const r = await supabase.rpc('criar_convite', { p_familia: f.familyId, p_papel: role });
+    if (r.error) throw friendly(r.error);
+    return String(r.data);
+  },
+  async acceptInvite(code) {
+    const r = await supabase.rpc('aceitar_convite', { p_codigo: code.trim() });
+    if (r.error) throw friendly(r.error);
+    resetFamilyCache();
+  },
+  async deleteMyAccount() {
+    const r = await supabase.rpc('excluir_minha_conta');
+    if (r.error) throw new Error(r.error.message || 'Não foi possível excluir a conta.');
+    resetFamilyCache();
+  },
   async updateProfile({ nome }) {
     const f = await fam();
     check(await supabase.from('perfis').update({ nome }).eq('id', f.userId));
@@ -174,12 +220,14 @@ export const supabaseRepo: Repo = {
     const f = await fam();
     check(await supabase.from('categorias').insert({ familia_id: f.familyId, nome, tipo, grupo: tipo === 'receita' ? 'receita' : 'variaveis' }));
   },
+  async renameCategory(cid, nome) { check(await supabase.from('categorias').update({ nome }).eq('id', cid)); },
   async deleteCategory(cid) { check(await supabase.from('categorias').delete().eq('id', cid)); },
   async tags(): Promise<Tag[]> {
     const f = await fam();
     return (check(await supabase.from('tags').select('id,nome').eq('familia_id', f.familyId).order('nome')) ?? []) as Tag[];
   },
   async createTag(nome) { const f = await fam(); check(await supabase.from('tags').insert({ familia_id: f.familyId, nome })); },
+  async renameTag(tid, nome) { check(await supabase.from('tags').update({ nome }).eq('id', tid)); },
   async deleteTag(tid) { check(await supabase.from('tags').delete().eq('id', tid)); },
 
   async accounts() {

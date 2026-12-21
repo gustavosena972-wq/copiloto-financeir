@@ -1,4 +1,4 @@
-import { Hash, Plus, Tag as TagIcon, X } from 'lucide-react-native';
+import { Check, Hash, Pencil, Plus, Tag as TagIcon, X } from 'lucide-react-native';
 import React, { useState } from 'react';
 
 import { ErrorBox } from '@/components/app/form';
@@ -16,12 +16,35 @@ import { repo } from '@/lib/repo';
 
 type View = 'despesa' | 'receita' | 'tags';
 
-function Row({ label, color, onDelete, divider }: { label: string; color?: string | null; onDelete: () => void; divider: boolean }) {
+function Row({ label, color, onDelete, onRename, divider }: {
+  label: string; color?: string | null; onDelete: () => void; onRename: (n: string) => Promise<unknown>; divider: boolean;
+}) {
   const [armed, setArmed] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState(label.replace(/^#/, ''));
+  async function save() {
+    const n = text.trim();
+    if (!n || n === label.replace(/^#/, '')) { setEditing(false); return; }
+    await onRename(n);
+    setEditing(false);
+  }
   return (
-    <HStack className={`items-center gap-3 py-3 ${divider ? 'border-t border-border' : ''}`}>
+    <HStack className={`items-center gap-2 py-3 ${divider ? 'border-t border-border' : ''}`}>
       <Box className="h-3 w-3 rounded-full" style={{ backgroundColor: color || '#a1a1aa' }} />
-      <Text className="flex-1 text-foreground">{label}</Text>
+      {editing ? (
+        <Input className="h-10 flex-1 rounded-lg bg-background">
+          <InputField value={text} onChangeText={setText} onSubmitEditing={save} autoFocus maxLength={40} aria-label={`Novo nome de ${label}`} />
+        </Input>
+      ) : <Text className="flex-1 text-foreground">{label}</Text>}
+      {editing ? (
+        <Pressable accessibilityLabel="Salvar nome" onPress={save} className="h-9 w-9 items-center justify-center rounded-full bg-primary">
+          <Icon as={Check} size="sm" className="text-primary-foreground" />
+        </Pressable>
+      ) : (
+        <Pressable accessibilityLabel={`Renomear ${label}`} onPress={() => setEditing(true)} className="h-9 w-9 items-center justify-center rounded-full">
+          <Icon as={Pencil} size="sm" className="text-muted-foreground" />
+        </Pressable>
+      )}
       <Pressable accessibilityLabel={armed ? `Confirmar exclusão de ${label}` : `Excluir ${label}`} onPress={() => (armed ? onDelete() : setArmed(true))}
         className={`h-9 flex-row items-center gap-1 rounded-full px-3 ${armed ? 'bg-destructive' : ''}`}>
         {armed ? <Text size="xs" bold className="text-primary-foreground">Excluir?</Text> : <Icon as={X} size="sm" className="text-muted-foreground" />}
@@ -39,6 +62,8 @@ export default function CategoriesAndTags() {
   const add = useWrite(async (n: string) => (view === 'tags' ? repo().createTag(n) : repo().createCategory(n, view)));
   const delCat = useWrite((id: string) => repo().deleteCategory(id));
   const delTag = useWrite((id: string) => repo().deleteTag(id));
+  const renCat = useWrite((a: { id: string; nome: string }) => repo().renameCategory(a.id, a.nome));
+  const renTag = useWrite((a: { id: string; nome: string }) => repo().renameTag(a.id, a.nome));
 
   async function submit() {
     const n = name.trim();
@@ -71,12 +96,12 @@ export default function CategoriesAndTags() {
         {view === 'tags' ? (
           (tags.data ?? []).length ? (
             <Box className="rounded-2xl border border-border bg-card px-4">
-              {(tags.data ?? []).map((t, k) => <Row key={t.id} label={`#${t.nome}`} divider={k > 0} onDelete={() => run(delTag.mutateAsync(t.id))} />)}
+              {(tags.data ?? []).map((t, k) => <Row key={t.id} label={`#${t.nome}`} divider={k > 0} onDelete={() => run(delTag.mutateAsync(t.id))} onRename={n => run(renTag.mutateAsync({ id: t.id, nome: n }))} />)}
             </Box>
           ) : <EmptyState icon={Hash} title="Nenhuma tag" help="Crie tags para marcar transações." />
         ) : listCats.length ? (
           <Box className="rounded-2xl border border-border bg-card px-4">
-            {listCats.map((c, k) => <Row key={c.id} label={c.nome} color={c.cor} divider={k > 0} onDelete={() => run(delCat.mutateAsync(c.id))} />)}
+            {listCats.map((c, k) => <Row key={c.id} label={c.nome} color={c.cor} divider={k > 0} onDelete={() => run(delCat.mutateAsync(c.id))} onRename={n => run(renCat.mutateAsync({ id: c.id, nome: n }))} />)}
           </Box>
         ) : <EmptyState icon={TagIcon} title="Nenhuma categoria" help="Crie a primeira acima." />}
         {view !== 'tags' ? <Text size="xs" className="text-muted-foreground">Ao excluir uma categoria, as transações dela ficam “Sem categoria”.</Text> : null}
