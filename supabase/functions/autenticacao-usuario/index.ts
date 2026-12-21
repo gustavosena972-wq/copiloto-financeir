@@ -1,6 +1,10 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { parseJsonObjectRequest } from "../_shared/security.ts";
+import { checkPwnedPassword } from "../_shared/pwned-password.ts";
+
+const PWNED_PASSWORD_MESSAGE =
+  "Essa senha já apareceu em vazamentos de dados em outros sites. Escolha uma senha diferente.";
 
 const ALLOWED_ORIGINS = new Set([
   "https://gustavosena972-wq.github.io",
@@ -145,6 +149,13 @@ Deno.serve(async (req: Request) => {
     }
     if (limits.some((r) => r.data !== true)) {
       return json({ error: "Muitas tentativas para esta conta ou rede. Aguarde alguns minutos e tente novamente." }, 429);
+    }
+
+    // New passwords only: signup and recovery. Login keeps working for existing accounts.
+    if (action === "signup" || action === "recover") {
+      const leaked = await checkPwnedPassword(password);
+      if (leaked === "pwned") return json({ error: PWNED_PASSWORD_MESSAGE }, 400);
+      if (leaked === "unknown") console.warn("autenticacao-usuario pwned-password check unavailable");
     }
 
     if (action === "signup") {

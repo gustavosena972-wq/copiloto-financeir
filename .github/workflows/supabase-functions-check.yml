@@ -40,5 +40,7 @@ jobs:
         run: deno check supabase/functions/tamandua-bot/index.ts
       - name: Type-check retired copiloto-ia function
         run: deno check supabase/functions/copiloto-ia/index.ts
+      - name: Test leaked-password check
+        run: deno test supabase/functions/_shared/pwned-password.test.ts
       - name: Test Tamandua bot core
         run: deno test supabase/functions/tamandua-bot/bot-core.test.ts
