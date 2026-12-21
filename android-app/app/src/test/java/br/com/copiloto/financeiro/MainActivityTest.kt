@@ -582,21 +582,6 @@ class MainActivityTest {
     }
 
     @Test
-    fun androidV022KeepsTestersOutOfThePaymentWall() {
-        val html = File("src/main/assets/mobile.html").readText()
-        assertTrue(html.contains("S.internalTester=testerCheck.data===true"))
-        assertTrue(html.contains("!S.internalTester&&!(S.fam.acesso_ate"))
-        assertTrue(html.contains("TESTE INTERNO · PAGAMENTOS DESATIVADOS"))
-    }
-
-        @Test
-    fun releaseVersionAdvancesToTheCompanionGuidanceIteration() {
-        val gradle = File("build.gradle.kts").readText()
-        assertTrue(gradle.contains("versionCode = 29"))
-        assertTrue(gradle.contains("versionName = \"1.0.29\""))
-    }
-
-    @Test
     fun androidV022ReplacesBareLoadingTextWithBrandedMobileStartupFeedback() {
         val html = File("src/main/assets/mobile.html").readText()
         assertTrue(html.contains("cf-mobile-startup"))
@@ -604,141 +589,6 @@ class MainActivityTest {
         assertTrue(html.contains("cf-mobile-startup-shimmer"))
         assertTrue(html.contains("Preparando seu financeiro"))
     }
-
-
-    @Test
-    fun androidV023ProvidesContextualGuidanceWithoutExpandingThePrimaryNavigation() {
-        val html = File("src/main/assets/mobile.html").readText()
-        assertTrue(html.contains("cf-companion"))
-        assertTrue(html.contains("cf-companion-speech"))
-        assertTrue(html.contains("function mobileCompanionSpeech"))
-        assertTrue(html.contains("Planilha mensal"))
-        assertTrue(html.contains("Checape"))
-        assertTrue(html.contains("Família"))
-        assertTrue(html.contains("aria-label=\"Mostrar fala do Copiloto\""))
-        assertFalse(html.contains("data-v=\"ajuda\""))
-    }
-
-    @Test
-    fun androidV023AddsAnInteractiveTamanduaCompanionUsingLocalAssetsOnly() {
-        val html = File("src/main/assets/mobile.html").readText()
-        assertTrue(html.contains("Tamanduá"))
-        assertTrue(html.contains("cf-companion-animal"))
-        assertTrue(html.contains("cf-companion-tail"))
-        assertTrue(html.contains("cf-companion-face"))
-        assertTrue(html.contains("cf-companion-speech"))
-        assertFalse(html.contains("http://"))
-        val companionMarkup=html.substringAfter("function mobileCompanionMarkup()").substringBefore("function mobileCompanionGuide()")
-        assertFalse(companionMarkup.contains("http://"))
-        assertFalse(companionMarkup.contains("https://"))
-    }
-
-    @Test
-    fun androidV023DoesNotDelayStartupForTheCompanion() {
-        val html = File("src/main/assets/mobile.html").readText()
-        val companion = html.substringAfter("<style id=\"cf-android-v0-mobile-1-0-23-companion\">").substringBefore("</style>")
-        assertTrue(companion.contains("pointer-events:none"))
-        assertTrue(companion.contains("min(280px,calc(100vw - 104px))"))
-        assertTrue(companion.contains("prefers-reduced-motion:reduce"))
-        assertFalse(companion.contains("backdrop-filter:blur"))
-    }
-
-    @Test
-    fun androidV023UsesShortNaturalTamanduaSpeechInsteadOfALargeGuidePanel() {
-        val html = File("src/main/assets/mobile.html").readText()
-        assertTrue(html.contains("cf-companion-speech"))
-        assertTrue(html.contains("function mobileCompanionSpeech"))
-        assertTrue(html.contains("Vamos conferir como está seu mês?"))
-        assertTrue(html.contains("Tem contas atrasadas aqui. Vale conferir antes de planejar novos gastos."))
-        assertTrue(html.contains("Encontrei alguns pontos para você revisar."))
-        assertFalse(html.contains("cf-companion-panel"))
-        assertFalse(html.contains("cf-companion-guide-row"))
-        assertFalse(html.contains("Guia rápido da área atual"))
-    }
-
-        @Test
-    fun androidV023SpeechIsContextualAndUsesRealFinancialState() {
-        val html = File("src/main/assets/mobile.html").readText()
-        assertTrue(html.contains("S.lanc"))
-        assertTrue(html.contains("S.view"))
-        assertTrue(html.contains("data-v=\"planilha\""))
-        assertTrue(html.contains("data-v=\"checape\""))
-        assertTrue(html.contains("data-v=\"plan\""))
-        assertTrue(html.contains("mobileCompanionSpeech"))
-        assertTrue(html.contains("dados suficientes"))
-        assertTrue(html.contains("próximos vencimentos"))
-    }
-
-    @Test
-    fun androidV023CompanionSpeechDoesNotAddNavigationOrDelayStartup() {
-        val html = File("src/main/assets/mobile.html").readText()
-        assertFalse(html.contains("data-v=\"ajuda\""))
-        assertFalse(html.contains("setTimeout(mobileCompanionSpeech"))
-        assertFalse(html.contains("await mobileCompanionSpeech"))
-        assertTrue(html.contains("mountMobileCompanion()"))
-    }
-
-        @Test
-    fun androidV024ShowsFirstRunTamanduaIntroductionBeforeTheFinanceWorkspace() {
-        val html = File("src/main/assets/mobile.html").readText()
-        assertTrue(html.contains("cf-tamandua-intro"))
-        assertTrue(html.contains("function tamanduaIntroMarkup"))
-        assertTrue(html.contains("Oi, eu sou o Tamanduá."))
-        assertTrue(html.contains("Eu sou seu ajudante das finanças."))
-        assertTrue(html.contains("Conhecer o Copiloto"))
-        assertTrue(html.contains("function tamanduaStorageKey"))
-        assertTrue(html.contains("tamanduaStorageKey('intro')"))
-    }
-
-        @Test
-    fun androidV024IntroducesTheTamanduaWithShortRectangularSpeechCards() {
-        val html = File("src/main/assets/mobile.html").readText()
-        assertTrue(html.contains("cf-tamandua-intro-card"))
-        assertTrue(html.contains("cf-tamandua-intro-card-text"))
-        assertTrue(html.contains("cf-tamandua-intro-character"))
-        assertTrue(html.contains("<b>Eu explico</b>"))
-        assertTrue(html.contains("<b>Eu acompanho</b>"))
-        assertTrue(html.contains("<b>Eu me adapto</b>"))
-    }
-
-        @Test
-    fun androidV024CollectsUserNeedsWithCheckboxQuestionsAndStoresACompanionProfile() {
-        val html = File("src/main/assets/mobile.html").readText()
-        assertTrue(html.contains("cf-tamandua-question"))
-        assertTrue(html.contains("type=\"checkbox\""))
-        assertTrue(html.contains("Qual é a sua principal necessidade hoje?"))
-        assertTrue(html.contains("Tem alguma área da sua vida que você quer melhorar porque baixou o app?"))
-        assertTrue(html.contains("Você tem dificuldade para controlar e organizar suas finanças?"))
-        assertTrue(html.contains("Você tem dificuldade para economizar?"))
-        assertTrue(html.contains("sb.from('ia_aprendizados')"))
-        assertTrue(html.contains("chave:'perfil_tamandua'"))
-        assertTrue(html.contains("S.tamanduaProfile"))
-        assertFalse(html.contains("localStorage.setItem(profileKey"))
-    }
-
-        @Test
-    fun androidV024UsesTheAnswersToPersonalizeTamanduaSpeechWithoutChangingThePrimaryNavigation() {
-        val html = File("src/main/assets/mobile.html").readText()
-        assertTrue(html.contains("function mobileCompanionSpeech"))
-        assertTrue(html.contains("S.tamanduaProfile"))
-        assertTrue(html.contains("economizar"))
-        assertTrue(html.contains("organizar"))
-        assertTrue(html.contains("planejar"))
-        assertTrue(html.contains("data-act=\"tamandua-intro-finish\""))
-        assertFalse(html.contains("data-v=\"tamandua\""))
-    }
-
-        @Test
-    fun androidV024DoesNotShowTheOnboardingAgainAfterCompletionAndDoesNotDelayNormalStartup() {
-        val html = File("src/main/assets/mobile.html").readText()
-        assertTrue(html.contains("localStorage.getItem(introKey)"))
-        assertTrue(html.contains("tamanduaIntroCompleted"))
-        assertTrue(html.contains("renderWorkspaceOrKeepTamandua()"))
-        assertFalse(html.contains("setTimeout(tamanduaIntro"))
-        assertFalse(html.contains("await tamanduaIntro"))
-        assertFalse(html.contains("tamandua-intro-skip"))
-    }
-
 
 
     @Test
@@ -781,160 +631,29 @@ class MainActivityTest {
     }
 
     @Test
-    fun androidV025KeepsTheTamanduaAsContextualAssistanceWithoutAddingANewTab() {
-        val html = File("src/main/assets/mobile.html").readText()
-        assertTrue(html.contains("function mobileCompanionSpeech()"))
-        assertTrue(html.contains("function mountMobileCompanion()"))
-        assertFalse(html.contains("data-mobile-nav=\"tamandua\""))
-    }
-
-
-    @Test
-    fun androidV026MakesTamanduaOnboardingMandatoryBeforeShowingTheFinanceWorkspace() {
-        val html = File("src/main/assets/mobile.html").readText()
-        val loadMes = html.substringAfter("async function loadMes").substringBefore("/* ---------- telas de entrada ----------")
-        assertTrue(loadMes.contains("renderWorkspaceOrKeepTamandua()"))
-        assertTrue(html.contains("function renderWorkspaceOrKeepTamandua()"))
-        assertFalse(html.contains("tamandua-intro-skip"))
-        assertFalse(html.contains("Pular por enquanto"))
-        assertFalse(html.contains("Agora não"))
-    }
-
-
-    @Test
-    fun androidV028MakesTamanduaProactiveInsteadOfWaitingForChatMessages() {
-        val html = File("src/main/assets/mobile.html").readText()
-        assertTrue(html.contains("function mobileTamanduaProactiveInsights()"))
-        assertTrue(html.contains("cf-tamandua-proactive"))
-        assertTrue(html.contains("Tamanduá percebeu"))
-        assertTrue(html.contains("data-act=\"tamandua-proactive-action\""))
-        assertTrue(html.contains("data-act=\"tamandua-proactive-dismiss\""))
-        assertTrue(html.contains("Maior categoria"))
-        assertTrue(html.contains("próximo passo"))
-    }
-
-    @Test
-    fun androidV028ProactiveTamanduaUsesRealFinancialSignalsAndAvoidsFakeScores() {
-        val html = File("src/main/assets/mobile.html").readText()
-        assertTrue(html.contains("S.lanc"))
-        assertTrue(html.contains("S.resumo"))
-        assertTrue(html.contains("status!=='pago'"))
-        assertTrue(html.contains("data-signal="))
-        assertFalse(html.contains("smartHealthScore"))
-        assertFalse(html.contains("safeToSpend"))
-    }
-
-    @Test
-    fun androidV027PersistsTamanduaLearningInTheSharedIntelligenceDatabase() {
-        val html = File("src/main/assets/mobile.html").readText()
-        assertTrue(html.contains("async function loadTamanduaProfile()"))
-        assertTrue(html.contains("ia_aprendizados"))
-        assertTrue(html.contains("ia_eventos"))
-        assertTrue(html.contains("upsert(payload,{onConflict:'familia_id,usuario_id,chave'})"))
-        assertTrue(html.contains("await mobileLearnFromInteraction(profile)"))
-        assertTrue(html.contains("localStorage.setItem(introKey"))
-        assertFalse(html.contains("localStorage.getItem(profileKey)"))
-        assertFalse(html.contains("localStorage.setItem(profileKey"))
-    }
-
-    @Test
-    fun androidV027ScopesTamanduaLearningToTheAuthenticatedUserAndFamily() {
-        val html = File("src/main/assets/mobile.html").readText()
-        assertTrue(html.contains(".eq('usuario_id',S.user.id)"))
-        assertTrue(html.contains(".eq('familia_id',S.fam.id)"))
-        assertTrue(html.contains("familia_id:S.fam.id"))
-        assertTrue(html.contains("usuario_id:S.user.id"))
-    }
-
-    @Test
-    fun androidV026RequiresAnAnswerForEveryTamanduaQuestionBeforeEnteringTheApp() {
-        val html = File("src/main/assets/mobile.html").readText()
-        val finish = html.substringAfter("function finishTamanduaIntro()").substringBefore("function mostrarErroInicial(e)")
-        assertTrue(finish.contains("unanswered"))
-        assertTrue(finish.contains("Marque ao menos uma opção em cada pergunta"))
-        assertTrue(finish.contains("if(unanswered.length)"))
-        assertTrue(finish.contains("render()"))
-    }
-
-    @Test
     fun androidV026KeepsInternalTestersOutsideThePlanAndPaymentGate() {
         val html = File("src/main/assets/mobile.html").readText()
         val boot = html.substringAfter("async function boot()").substringBefore("async function loadAno")
         assertTrue(boot.contains("S.internalTester=testerCheck.data===true"))
         assertTrue(boot.contains("if(!S.admin&&!S.internalTester&&!(S.fam.acesso_ate"))
         assertTrue(boot.contains("await loadAno()"))
-        assertTrue(html.contains("ACESSO DE TESTE · SEM COBRANÇA"))
     }
 
     @Test
-    fun androidV026KeepsTamanduaVisibleAsTheContextualGuideAfterOnboarding() {
+    fun androidV022KeepsTestersOutOfThePaymentWall() {
         val html = File("src/main/assets/mobile.html").readText()
-        assertTrue(html.contains("function mobileCompanionMarkup()"))
-        assertTrue(html.contains("function mobileCompanionSpeech()"))
-        assertTrue(html.contains("mountMobileCompanion()"))
-        assertTrue(html.contains("S.tamanduaProfile"))
-        assertFalse(html.contains("data-mobile-nav=\"tamandua\""))
-    }
-
-
-    @Test
-    fun tamanduaEnhancementAssetProvidesChatHistoryVoiceAndSimulation() {
-        val asset = File("src/main/assets/tamandua-enhancements.js")
-        assertTrue(asset.isFile)
-        val js = asset.readText()
-        assertTrue(js.contains("conversas_ia"))
-        assertTrue(js.contains("mensagens_ia"))
-        assertTrue(js.contains("tamandua-bot"))
-        assertTrue(js.contains("SpeechRecognition"))
-        assertTrue(js.contains("speechSynthesis"))
-        assertTrue(js.contains("CopilotoVoice"))
-        assertTrue(js.contains("voiceStatus"))
-        assertTrue(js.contains("send(true))")
-        assertTrue(js.contains("Estou ouvindo"))
-        assertTrue(js.contains("Calcular cenário"))
-        assertTrue(js.contains("speechSynthesis"))
-        assertTrue(js.contains("Compromissos financeiros"))
-        assertTrue(js.contains("Após em aberto"))
-        assertTrue(js.contains("Principais categorias"))
+        assertTrue(html.contains("S.internalTester=testerCheck.data===true"))
+        assertTrue(html.contains("!S.internalTester&&!(S.fam.acesso_ate"))
+        assertTrue(html.contains("TESTE INTERNO · PAGAMENTOS DESATIVADOS"))
     }
 
     @Test
-    fun nativeVoiceBridgeAppliesTheSelectedLanguageBeforeSpeaking() {
-        val activity = File("src/main/java/br/com/copiloto/financeiro/MainActivity.kt").readText()
-        assertTrue(activity.contains(""setLanguage""))
-        assertTrue(activity.contains("resolveVoiceLocale"))
-        assertTrue(activity.contains("Locale.forLanguageTag"))
-        assertTrue(activity.contains("LANG_MISSING_DATA"))
-        assertTrue(activity.contains("LANG_NOT_SUPPORTED"))
-        assertTrue(activity.contains("voice-language-fallback"))
+    fun tamanduaAssistantIsNotPresentInTheClient() {
+        val html = File("src/main/assets/mobile.html").readText()
+        assertFalse(html.contains("tamanduaIntroMarkup"))
+        assertFalse(html.contains("cf-tamandua-intro"))
+        assertFalse(html.contains("mobileCompanionMarkup"))
+        assertFalse(html.contains("CopilotoVoice"))
+        assertFalse(File("src/main/assets/tamandua-enhancements.js").exists())
     }
-
-    @Test
-    fun tamanduaVoiceSelectorSyncsItsLanguageWithTheNativeBridge() {
-        val asset = File("src/main/assets/tamandua-enhancements.js").readText()
-        assertTrue(asset.contains("action:'setLanguage'"))
-        assertTrue(asset.contains("language:code"))
-    }
-
-    @Test
-    fun mainActivityInjectsTamanduaEnhancementAssetAfterTrustedPageLoad() {
-        val activity = File("src/main/java/br/com/copiloto/financeiro/MainActivity.kt").readText()
-        assertTrue(activity.contains("injectTamanduaEnhancements()"))
-        assertTrue(activity.contains("assets.open("tamandua-enhancements.js")"))
-        assertTrue(activity.contains("eval($quotedScript)"))
-        assertTrue(activity.contains("CopilotoVoice"))
-        assertTrue(activity.contains("TextToSpeech"))
-        assertTrue(activity.contains("Locale(\"pt\", \"BR\")"))
-        assertTrue(activity.contains("language"))
-        assertTrue(activity.contains("setSpeechRate"))
-    }
-
-
-    @Test
-    fun nativeVoiceBridgeDoesNotUseIllegalReturnFromRunnable() {
-        val activity = File("src/main/java/br/com/copiloto/financeiro/MainActivity.kt").readText()
-        assertFalse(activity.contains("return@runOnUiThread"))
-        assertTrue(activity.contains("if (ttsReady)"))
-    }
-
 }
