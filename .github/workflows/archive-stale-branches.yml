@@ -1,0 +1,90 @@
+name: Archive stale branches
+
+# Archives every branch except main, the branch running this workflow and any branch
+# with an open pull request. Each branch is first saved as tag archive/<branch>;
+# branches are deleted only after every tag is verified to point at the same commit.
+# Restore one with:  git push origin refs/tags/archive/<branch>:refs/heads/<branch>
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - claude/stoic-clarke-xj0dfg
+    paths:
+      - ".github/workflows/archive-stale-branches.yml"
+
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: archive-stale-branches
+  cancel-in-progress: false
+
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Build the list of branches to archive
+        run: |
+          set -euo pipefail
+          default_branch="$(gh api "repos/$REPO" --jq .default_branch)"
+          gh api --paginate "repos/$REPO/pulls?state=open&per_page=100" --jq '.[].head.ref' | sort -u > pr_heads.txt
+          gh api --paginate "repos/$REPO/branches?per_page=100" --jq '.[] | "\(.name)\t\(.commit.sha)"' > branches.tsv
+          : > archive.tsv
+          while IFS=$'\t' read -r name sha; do
+            if [ "$name" = "main" ] || [ "$name" = "$default_branch" ] || [ "$name" = "$GITHUB_REF_NAME" ]; then continue; fi
+            if grep -qxF "$name" pr_heads.txt; then continue; fi
+            printf '%s\t%s\n' "$name" "$sha" >> archive.tsv
+          done < branches.tsv
+          echo "Branches total: $(wc -l < branches.tsv)"
+          echo "Kept because of open pull requests: $(wc -l < pr_heads.txt)"
+          echo "To archive: $(wc -l < archive.tsv)"
+          if grep -qP '^main\t' archive.tsv; then echo "Refusing: main is in the list"; exit 1; fi
+
+      - name: Create archive tags
+        run: |
+          set -euo pipefail
+          while IFS=$'\t' read -r name sha; do
+            existing="$(gh api "repos/$REPO/git/ref/tags/archive/$name" --jq .object.sha 2>/dev/null || true)"
+            if [ -z "$existing" ]; then
+              gh api -X POST "repos/$REPO/git/refs" -f ref="refs/tags/archive/$name" -f sha="$sha" --silent
+              echo "tagged archive/$name"
+            elif [ "$existing" != "$sha" ]; then
+              echo "Tag archive/$name already exists with a different commit. Stopping."
+              exit 1
+            fi
+          done < archive.tsv
+
+      - name: Verify every tag before deleting anything
+        run: |
+          set -euo pipefail
+          bad=0
+          while IFS=$'\t' read -r name sha; do
+            got="$(gh api "repos/$REPO/git/ref/tags/archive/$name" --jq .object.sha 2>/dev/null || true)"
+            if [ "$got" != "$sha" ]; then echo "Missing or wrong tag: archive/$name"; bad=1; fi
+          done < archive.tsv
+          if [ "$bad" -ne 0 ]; then echo "Verification failed. No branch was deleted."; exit 1; fi
+          echo "All $(wc -l < archive.tsv) tags verified."
+
+      - name: Delete archived branches
+        run: |
+          set -euo pipefail
+          while IFS=$'\t' read -r name sha; do
+            current="$(gh api "repos/$REPO/git/ref/heads/$name" --jq .object.sha 2>/dev/null || true)"
+            if [ "$current" != "$sha" ]; then echo "Skipping $name: it moved or is gone"; continue; fi
+            gh api -X DELETE "repos/$REPO/git/refs/heads/$name" --silent
+            echo "deleted $name"
+          done < archive.tsv
+
+      - name: Upload the archive list
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: archived-branches
+          path: |
+            archive.tsv
+            pr_heads.txt
