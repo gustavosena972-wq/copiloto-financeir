@@ -60,7 +60,7 @@ export default function ProfileScreen() {
         </VStack>
         <FormCard title="Dados">
           <Field label="Nome" value={nome} onChangeText={setNome} maxLength={80} />
-          <Field label="Usuário de login" value={p?.username ?? ''} editable={false} help="O usuário não pode ser trocado." />
+          {p?.username ? <Field label="Usuário de login" value={p.username} editable={false} help="O usuário não pode ser trocado." /> : null}
           <Field label="Moeda" value={p?.moeda === 'BRL' ? 'Real (R$)' : p?.moeda ?? ''} editable={false} />
           <PrimaryButton label="Salvar" onPress={submit} busy={save.isPending} />
         </FormCard>

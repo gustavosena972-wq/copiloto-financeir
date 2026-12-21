@@ -5,11 +5,16 @@ import {
   Access, Account, AccountInput, Budget, Category, Goal, GoalInput, ImportItem, Kind, Member, PlanKey, Profile, Recurrence, RecurrenceInput, Repo, Status, Tag, TransferInput, Tx, TxInput,
 } from './types';
 
-type Fam = { familyId: string; userId: string; createdAt: string; accessUntil: string | null };
+type Fam = { familyId: string; userId: string; username: string | null; createdAt: string; accessUntil: string | null };
 let famCache: Promise<Fam> | null = null;
 
 /** Forget the cached family, e.g. after logout or when another account signs in. */
 export function resetFamilyCache() { famCache = null; }
+
+/** login_usuarios is closed to clients; the server builds the internal address as "usuario.1a2b3c4d@login.invalid". */
+function usernameFrom(email: string | undefined): string | null {
+  return email?.match(/^(.+)\.[0-9a-f]{8}@login\.invalid$/)?.[1] ?? null;
+}
 
 async function loadFam(): Promise<Fam> {
   const { data: u } = await supabase.auth.getUser();
@@ -20,7 +25,7 @@ async function loadFam(): Promise<Fam> {
   if (error) throw error;
   if (!member) throw new Error('Sua conta ainda não está ligada a uma família. Abra Mais → Família para concluir.');
   const fam = member.familias as { acesso_ate?: string | null } | null;
-  return { familyId: member.familia_id, userId: user.id, createdAt: user.created_at, accessUntil: fam?.acesso_ate ?? null };
+  return { familyId: member.familia_id, userId: user.id, username: usernameFrom(user.email), createdAt: user.created_at, accessUntil: fam?.acesso_ate ?? null };
 }
 function fam(): Promise<Fam> {
   if (!famCache) famCache = loadFam().catch(e => { famCache = null; throw e; });
@@ -121,16 +126,13 @@ const toAccount = (r: Record<string, unknown>): Account => ({
 export const supabaseRepo: Repo = {
   async profile(): Promise<Profile> {
     const f = await fam();
-    const [{ data: p }, { data: login }] = await Promise.all([
-      supabase.from('perfis').select('nome,moeda').eq('id', f.userId).maybeSingle(),
-      supabase.from('login_usuarios').select('username').eq('user_id', f.userId).maybeSingle(),
-    ]);
+    const { data: p } = await supabase.from('perfis').select('nome,moeda').eq('id', f.userId).maybeSingle();
     let trialDaysLeft: number | null = null;
     if (!(f.accessUntil && new Date(f.accessUntil) > new Date())) {
       const left = Math.ceil((new Date(f.createdAt).getTime() + 7 * 864e5 - Date.now()) / 864e5);
       trialDaysLeft = left > 0 ? left : 0;
     }
-    return { nome: p?.nome ?? '', moeda: p?.moeda ?? 'BRL', username: login?.username ?? null, trialDaysLeft };
+    return { nome: p?.nome ?? '', moeda: p?.moeda ?? 'BRL', username: f.username, trialDaysLeft };
   },
   async access(): Promise<Access> {
     const f = await fam();
