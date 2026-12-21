@@ -1,6 +1,6 @@
 # Histórico de versões Android
 
-## 1.0.40 — código 40
+## 1.0.40 — código 60
 
 - O aplicativo abre direto na tela de login; a landing page interna foi removida.
 - Assistente Tamanduá removido do aplicativo (servidor e tabelas ficam desligados).

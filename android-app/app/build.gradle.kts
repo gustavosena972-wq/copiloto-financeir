@@ -19,7 +19,7 @@ android {
         applicationId = "br.com.copiloto.financeiro"
         minSdk = 24
         targetSdk = 36
-        versionCode = 40
+        versionCode = 60
         versionName = "1.0.40"
     }
 
