@@ -99,7 +99,7 @@ jobs:
           keytool -printcert -jarfile "$BUNDLE" | grep -E "SHA256|Owner"
 
       - name: Keep the signed bundle
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: copiloto-financeiro-aab-assinado
           path: mobile-expo/android/app/build/outputs/bundle/release/app-release.aab
@@ -149,7 +149,7 @@ jobs:
 
       - name: Keep the previous store listing
         if: always() && steps.play.outputs.ready == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ficha-anterior-da-loja
           path: mobile-expo/ficha-anterior

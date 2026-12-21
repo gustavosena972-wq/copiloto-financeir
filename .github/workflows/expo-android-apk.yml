@@ -56,7 +56,7 @@ jobs:
       - name: Name the file
         run: cp android/app/build/outputs/apk/release/app-release.apk copiloto-financeiro-beta.apk
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: copiloto-financeiro-beta-apk
           path: mobile-expo/copiloto-financeiro-beta.apk

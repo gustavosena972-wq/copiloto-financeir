@@ -116,7 +116,7 @@ jobs:
         run: rm -f "$RUNNER_TEMP/copiloto-backup/"*.dump
 
       - name: Upload encrypted backup artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: copiloto-financeiro-db-backup-${{ github.run_id }}
           path: ${{ runner.temp }}/copiloto-backup/*.gpg
