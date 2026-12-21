@@ -62,3 +62,13 @@ O selo é calculado pelo Google e avalia só o conteúdo, então pode sair "Livr
 
 ## Acesso ao app
 O login é obrigatório. Crie um usuário só para a revisão e informe usuário e senha no Play Console (nunca neste repositório, que é público).
+
+## Vender os planos (faça antes de desligar o período gratuito)
+O app só mostra o botão de compra quando o produto existe no Google Play. Siga esta ordem para ninguém pagar sem receber:
+1. **Chave do Google:** crie uma conta de serviço no Google Cloud, baixe a chave JSON e convide o e-mail dela no Play Console (Usuários e permissões), com acesso a pedidos e a versões.
+2. **Supabase → Edge Functions → Secrets:** `GOOGLE_PLAY_PACKAGE_NAME` = `br.com.copiloto.financeiro` e `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` = conteúdo da chave.
+3. **GitHub → Settings → Environments → google-play:** o mesmo `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`. Com ele, a versão e esta ficha passam a ser enviadas sozinhas.
+4. **Só então, Play Console → Produtos únicos:** `copiloto_pro_30d` (Pessoal, R$ 23,90) e `copiloto_max_30d` (Família, R$ 35,90).
+5. Faça uma compra de teste com um testador de licença e confira se o plano foi liberado.
+
+Nunca coloque a chave neste repositório.

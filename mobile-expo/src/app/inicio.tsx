@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { ArrowDownRight, ArrowUpRight, CalendarClock, PieChart, Sparkles } from 'lucide-react-native';
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 
 import { CategoryDonut, MonthBars } from '@/components/app/charts';
 import { Bar } from '@/components/app/form';
@@ -12,8 +12,10 @@ import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import { recoverOnOpen } from '@/lib/billing';
+import { isDemo } from '@/lib/mode';
 import { usePeriod } from '@/lib/period';
-import { useBudgets, useCategories, useGoals, useMonthsTxs, useProfile } from '@/lib/queries';
+import { queryClient, useAccess, useBudgets, useCategories, useGoals, useMonthsTxs, useProfile } from '@/lib/queries';
 import { brl, budgetLines, byCategory, byMonth, effectiveStatus, isoOf, lastMonths, MONTHS, shortDate, totals } from '@/lib/stats';
 
 function Hero({ month, balance, income, expenses }: { month: string; balance: number; income: number; expenses: number }) {
@@ -47,6 +49,12 @@ export default function Dashboard() {
   const budgets = useBudgets(p.year, p.month);
   const goals = useGoals();
   const profile = useProfile();
+  const userId = useAccess().data?.userId;
+
+  useEffect(() => {
+    if (!userId || isDemo()) return;
+    recoverOnOpen(userId).then(found => { if (found) void queryClient.invalidateQueries(); });
+  }, [userId]);
 
   const month = useMemo(() => (txs.data ?? []).filter(t => t.year === p.year && t.month === p.month), [txs.data, p.year, p.month]);
   const t = totals(month);

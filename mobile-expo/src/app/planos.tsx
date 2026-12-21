@@ -21,11 +21,12 @@ export default function PlansScreen() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
   const canBuy = billingAvailable && !isDemo();
 
   useEffect(() => {
     if (!canBuy) return;
-    storePrices().then(setPrices).catch(() => setError('Não foi possível carregar os preços do Google Play. Tente de novo em instantes.'));
+    storePrices().then(found => { setPrices(found); setLoaded(true); }).catch(() => setError('Não foi possível carregar os preços do Google Play. Tente de novo em instantes.'));
   }, [canBuy]);
 
   async function purchase(plan: Plan) {
@@ -85,7 +86,7 @@ export default function PlansScreen() {
                   </HStack>
                 ))}
               </VStack>
-              {canBuy ? (
+              {canBuy && prices[plan.product] ? (
                 <PrimaryButton label={current ? 'Renovar por mais 30 dias' : `Assinar ${plan.name}`} variant={plan.key === 'max' ? 'default' : 'outline'}
                   onPress={() => purchase(plan)} busy={busy === plan.key} />
               ) : null}
@@ -102,6 +103,7 @@ export default function PlansScreen() {
         ) : (
           <PrimaryButton variant="outline" label="Já paguei e não liberou" onPress={restore} busy={busy === 'restore'} />
         )}
+        {canBuy && loaded && !Object.keys(prices).length ? <Notice message="Os planos ainda não estão à venda no Google Play. Nada será cobrado." /> : null}
         <Notice message={msg} />
         <ErrorBox message={error} />
         <Text size="xs" className="text-center text-muted-foreground">Pagamento processado pelo Google Play. Sem renovação automática. Você pode desistir em até 7 dias e receber o valor de volta.</Text>

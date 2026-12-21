@@ -96,12 +96,22 @@ export async function recoverPurchases(): Promise<number> {
   const m = iap();
   await m.initConnection();
   const known = new Set(PLANS.map(p => p.product));
-  const list = ((await m.getAvailablePurchases()) ?? []) as { productId: string; purchaseToken?: string | null }[];
+  const list = ((await m.getAvailablePurchases()) ?? []) as { productId: string; purchaseToken?: string | null; purchaseState?: string }[];
   let n = 0;
+  let failure: unknown = null;
   for (const p of list) {
-    if (!known.has(p.productId) || !p.purchaseToken) continue;
-    await confirmOnServer(p.productId, p.purchaseToken);
-    n++;
+    if (!known.has(p.productId) || !p.purchaseToken || p.purchaseState === 'pending') continue;
+    // One purchase that fails must not hold back the others.
+    try { if ((await confirmOnServer(p.productId, p.purchaseToken)).status === 'aprovado') n++; } catch (e) { failure = e; }
   }
+  if (!n && failure) throw failure;
   return n;
+}
+
+let checkedFor: string | null = null;
+/** Once per login, quietly: Google refunds purchases that nobody confirms within 3 days. */
+export async function recoverOnOpen(userId: string): Promise<boolean> {
+  if (!billingAvailable || checkedFor === userId) return false;
+  checkedFor = userId;
+  try { return (await recoverPurchases()) > 0; } catch { return false; }
 }

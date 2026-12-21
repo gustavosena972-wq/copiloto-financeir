@@ -8,6 +8,14 @@ module.exports = ({ config }) => ({
     package: process.env.ANDROID_PACKAGE || config.android.package,
     versionCode: Number(process.env.ANDROID_VERSION_CODE) || config.android.versionCode,
     permissions: ['com.android.vending.BILLING'],
+    // Added by libraries, not used here: files go through the system picker and share sheet.
+    blockedPermissions: [
+      'android.permission.SYSTEM_ALERT_WINDOW',
+      'android.permission.READ_EXTERNAL_STORAGE',
+      'android.permission.WRITE_EXTERNAL_STORAGE',
+    ],
+    // Financial data and the session must not go to the phone's Google Drive backup.
+    allowBackup: false,
   },
   plugins: [...(config.plugins ?? []), './plugins/with-release-signing'],
 });
