@@ -617,7 +617,7 @@ class MainActivityTest {
         val html = File("src/main/assets/mobile.html").readText()
         val boot = html.substringAfter("async function boot()").substringBefore("async function loadAno")
         assertTrue(boot.contains("S.internalTester=testerCheck.data===true"))
-        assertTrue(boot.contains("if(!S.admin&&!S.internalTester&&!(S.fam.acesso_ate"))
+        assertTrue(boot.contains("if(!S.admin&&!S.internalTester&&!acessoPago)"))
         assertTrue(boot.contains("await loadAno()"))
     }
 
@@ -625,7 +625,7 @@ class MainActivityTest {
     fun androidV022KeepsTestersOutOfThePaymentWall() {
         val html = File("src/main/assets/mobile.html").readText()
         assertTrue(html.contains("S.internalTester=testerCheck.data===true"))
-        assertTrue(html.contains("!S.internalTester&&!(S.fam.acesso_ate"))
+        assertTrue(html.contains("!S.internalTester&&!acessoPago"))
         assertTrue(html.contains("TESTE INTERNO · PAGAMENTOS DESATIVADOS"))
     }
 
@@ -646,5 +646,15 @@ class MainActivityTest {
         assertFalse(html.contains("<section class=\"landing-plans-section\""))
         assertFalse(html.contains("data-public-route=\"recursos\""))
         assertTrue(html.contains("landing-login-section"))
+    }
+
+    @Test
+    fun freeTrialLastsSevenDaysThenTurnsTheWorkspaceReadOnly() {
+        val html = File("src/main/assets/mobile.html").readText()
+        assertTrue(html.contains("const TRIAL_DIAS=7;"))
+        assertTrue(html.contains("S.somenteLeitura=true"))
+        assertTrue(html.contains("const canEdit=()=>S.me&&S.me.papel!=='leitor'&&!S.somenteLeitura;"))
+        assertTrue(html.contains("function trialBanner()"))
+        assertTrue(html.contains("Exportar para Excel faz parte da assinatura."))
     }
 }

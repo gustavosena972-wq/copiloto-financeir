@@ -1,3 +1,14 @@
+# Histórico de versões Android
+
+## 1.0.40 — código 40
+
+- O aplicativo abre direto na tela de login; a landing page interna foi removida.
+- Assistente Tamanduá removido do aplicativo (servidor e tabelas ficam desligados).
+- Teste grátis de 7 dias para novos responsáveis: 1 pessoa, até 3 metas, sem exportar Excel/CSV nem convidar membros.
+- Ao fim do teste o acesso vira somente leitura, com os dados preservados e convite para assinar.
+- "Checape" passou a se chamar "Revisão do mês"; botão "Apagar todos os meses" removido.
+- Corrigidos erros de sintaxe do script principal e a exibição indevida da recuperação de senha no login.
+
 ## 1.0.36 — código 36
 
 - Nova versão Android preparada para teste interno na Google Play.

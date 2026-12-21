@@ -3249,6 +3249,7 @@ html,body,#app{max-width:100%;overflow-x:hidden}
 </style><style id="cf-tamandua-proactive-1-0-28">
 .cf-mobile-startup{min-height:100vh;display:flex;align-items:center;justify-content:center;gap:14px;padding:24px;background:linear-gradient(145deg,#07130f,#0b1d15 58%,#07130f);color:#f3fff7}.cf-mobile-startup-mark{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(135deg,#19e3c1,#6d5dfc);font-weight:900;letter-spacing:-.04em;box-shadow:0 12px 30px #0006}.cf-mobile-startup div:last-child{display:grid;gap:3px}.cf-mobile-startup b{font-size:18px}.cf-mobile-startup span{font-size:12px;color:#aeb6d5}
 [hidden]{display:none!important}
+.cf-trial-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;padding:12px 14px;border:1px solid #cfe0d3;border-radius:14px;background:#edf5ee;color:#24342b}.cf-trial-banner b{display:block;font-size:13px}.cf-trial-banner span{display:block;margin-top:2px;font-size:11px;color:#5d6f63}.cf-trial-banner button{flex:none;min-height:40px;padding:0 14px;border:0;border-radius:10px;background:#28634f;color:#fff;font-weight:800}.cf-trial-banner{position:sticky;top:8px;z-index:25;box-shadow:0 6px 18px #1c382a1f}#cf-trial-host{position:fixed;left:10px;right:10px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;max-width:760px;margin:0 auto}#cf-trial-host .cf-trial-banner{position:static;margin:0}@media(min-width:901px){#cf-trial-host{bottom:16px}}.app-content{padding-bottom:84px}.cf-trial-banner.ended{background:#fbf1e3;border-color:#ecd5ad}
 </style></head>
 <body data-ui="premium-fintech">
 <div id="app" class="wrap"><div class="cf-mobile-startup" role="status" aria-live="polite"><div class="cf-mobile-startup-mark">CF</div><div><b>Copiloto Financeiro</b><span>Preparando seu financeiro…</span></div></div></div>
@@ -3299,7 +3300,7 @@ const dataLocalISO=()=>{const d=new Date();return `${d.getFullYear()}-${String(d
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let tt;function toast(m,e){const t=$('#toast');t.textContent=m;t.className=e?'err':'';t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',3800)}
 async function q(p){const r=await p;if(r.error){toast(r.error.message,1);throw r.error}return r.data}
-const canEdit=()=>S.me&&S.me.papel!=='leitor';
+const canEdit=()=>S.me&&S.me.papel!=='leitor'&&!S.somenteLeitura;
 const mesAberto=()=>S.mes&&S.mes.status==='aberto';
 
 /* ---------- sessão ---------- */
@@ -3337,6 +3338,7 @@ function scheduleBoot(){
 }
 
 async function boot(){
+  document.getElementById('cf-trial-host')?.remove();
   // Isola permissões e dados entre sessões diferentes.
   S.admin=false;S.adm=null;S.admPend=0;S.me=null;S.fam=null;
   if(S.rt){try{sb.removeChannel(S.rt)}catch(e){}S.rt=null}
@@ -3349,7 +3351,7 @@ async function boot(){
   const testerCheck=await sb.rpc('is_internal_tester');
   if(testerCheck.error)throw testerCheck.error;
   S.internalTester=testerCheck.data===true;
-  const rows=await q(sb.from('membros').select('id,papel,nome,familias(id,nome,meta_reducao_cartao,acesso_ate,plano)').eq('usuario_id',S.user.id).order('criado_em',{ascending:false}));
+  const rows=await q(sb.from('membros').select('id,papel,nome,criado_em,familias(id,nome,meta_reducao_cartao,acesso_ate,plano)').eq('usuario_id',S.user.id).order('criado_em',{ascending:false}));
   if(!rows.length){
     S.adm=null;
     if(S.admin){S.me=null;S.fam=null;S.view='admin';await carregarAdmin();return;}
@@ -3357,7 +3359,14 @@ async function boot(){
   }
   // Cada conta possui uma única família. A associação vem do banco; não há seletor local de família.
   S.me=rows[0];S.fam=S.me.familias;
-  if(!S.admin&&!S.internalTester&&!(S.fam.acesso_ate&&new Date(S.fam.acesso_ate)>new Date()))return renderPaywall();
+  const acessoPago=Boolean(S.fam.acesso_ate&&new Date(S.fam.acesso_ate)>new Date());
+  S.trial=null;S.somenteLeitura=false;
+  if(!S.admin&&!S.internalTester&&!acessoPago){
+    if(S.me.papel!=='dono')return renderPaywall();
+    const fimTeste=new Date(new Date(S.me.criado_em).getTime()+TRIAL_DIAS*864e5);
+    if(fimTeste>new Date())S.trial={fim:fimTeste,dias:Math.max(1,Math.ceil((fimTeste-new Date())/864e5))};
+    else S.somenteLeitura=true;
+  }
   ligarTempoReal();
   try{await sb.rpc('gerar_lembretes',{p_familia:S.fam.id});const nr=await sb.from('notificacoes').select('*').eq('lida',false).order('criado_em',{ascending:false}).limit(30);S.notifs=nr.data||[]}catch(e){S.notifs=[]}
   if(S.admin){const rr=await sb.rpc('admin_resumo');S.admPend=rr.data?rr.data.pendentes:0}
@@ -3396,6 +3405,7 @@ async function loadMes(rd=true,refreshAggregates=true){
 
 /* ---------- telas de entrada ---------- */
 function renderAuth(){
+  document.getElementById('cf-trial-host')?.remove();
   const rota=(location.hash||'').slice(1);
   const modoAcesso=rota==='cadastro'?'cadastro':'login';
   const telas=['inicio','recursos','planos','cadastro','login','acesso'];
@@ -3486,6 +3496,7 @@ if(!window.__cfLandingHashBound){window.__cfLandingHashBound=true;window.addEven
 if(!window.__cfLandingRouteBound){window.__cfLandingRouteBound=true;document.addEventListener('click',e=>{const link=e.target.closest('[data-public-route]');if(!link)return;e.preventDefault();const route=link.dataset.publicRoute;if(!['inicio','recursos','planos','login','cadastro'].includes(route))return;const hash='#'+route;if(location.hash===hash){if(!S.user){const page=document.querySelector('.landing-page');if(!page||(['login','cadastro'].includes(route)!==(page.dataset.screen==='acesso')))renderAuth();}scrollLandingRoute(route);}else{if(!S.user&&['inicio','recursos','planos'].includes(route)){const page=document.querySelector('.landing-page');if(page)page.dataset.screen=route;}location.hash=hash;scrollLandingRoute(route);}});}
 
 function renderSemFamilia(){
+  document.getElementById('cf-trial-host')?.remove();
   $('#app').innerHTML=`<div class="auth"><h1>Sua família</h1><div class="mu">Crie a família para começar ou entre com um código de convite.</div>
   <input id="fnome" placeholder="Nome da família (ex.: Família Silva)"><button data-act="criarfam">Criar família</button>
   <div class="mu" style="margin-top:8px">Ou entre numa família existente:</div><input id="cod" placeholder="Código do convite"><button class="sec" data-act="entrarfam">Entrar com código</button>
@@ -3512,7 +3523,7 @@ function mobileNavigation(){
   return '<nav class="mobile-bottom-nav" aria-label="Navegação principal do aplicativo">'+
     '<button type="button" class="mobile-nav-item '+(S.view==='planilha'?'is-active':'')+'" data-act="view" data-v="planilha" data-mobile-nav="launches" aria-label="Abrir lançamentos" '+(S.view==='planilha'?'aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h14v15H5zM8 8h8M8 12h8M8 16h5"/></svg><span>Lanç.</span></button>'+
     '<button type="button" class="mobile-nav-item '+(S.view==='ano'?'is-active':'')+'" data-act="view" data-v="ano" data-mobile-nav="year" aria-label="Abrir visão do ano" '+(S.view==='ano'?'aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h17M7 15l4-4 3 2 5-7"/></svg><span>Ano</span></button>'+
-    '<button type="button" class="mobile-nav-item '+(S.view==='checape'?'is-active':'')+'" data-act="view" data-v="checape" data-mobile-nav="checkup" aria-label="Abrir checape financeiro" '+(S.view==='checape'?'aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 6v5c0 4.6-3 8-8 10-5-2-8-5.4-8-10V6zM8.5 12l2.2 2.2 4.8-5"/></svg><span>Checape</span></button>'+
+    '<button type="button" class="mobile-nav-item '+(S.view==='checape'?'is-active':'')+'" data-act="view" data-v="checape" data-mobile-nav="checkup" aria-label="Abrir checape financeiro" '+(S.view==='checape'?'aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 6v5c0 4.6-3 8-8 10-5-2-8-5.4-8-10V6zM8.5 12l2.2 2.2 4.8-5"/></svg><span>Revisão</span></button>'+
     '<button type="button" class="mobile-nav-item '+(S.view==='plan'?'is-active':'')+'" data-act="view" data-v="plan" data-mobile-nav="planning" aria-label="Abrir planejamento" '+(S.view==='plan'?'aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 2v3M22 12h-3"/></svg><span>Metas</span></button>'+
     '<button type="button" class="mobile-nav-item '+(activeMore?'is-active':'')+'" data-act="mobilemore" data-mobile-nav="more" aria-label="Mais ferramentas" aria-expanded="'+(S.mobileMore?'true':'false')+'"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg><span>Mais</span></button>'+
     '</nav>';
@@ -3535,6 +3546,23 @@ window.__copilotoHandleAndroidBack=()=>{
 };
 
 /* ---------- app ---------- */
+function mountTrialBanner(){
+  document.getElementById('cf-trial-host')?.remove();
+  const html=trialBanner();
+  if(!html)return;
+  const host=document.createElement('div');host.id='cf-trial-host';host.innerHTML=html;
+  document.body.appendChild(host);
+}
+function trialBanner(){
+  if(S.trial){
+    const d=S.trial.dias;
+    return '<section class="cf-trial-banner" role="status"><div><b>Teste grátis: '+d+(d===1?' dia restante':' dias restantes')+'</b><span>Inclui lançamentos, categorias, importação e até '+LIMITE_METAS_TESTE+' metas, para 1 pessoa.</span></div><button type="button" data-act="abrirpaywall">Ver planos</button></section>';
+  }
+  if(S.somenteLeitura){
+    return '<section class="cf-trial-banner ended" role="status"><div><b>Seu teste grátis terminou</b><span>Seus dados estão salvos. Assine para voltar a editar.</span></div><button type="button" data-act="abrirpaywall">Assinar</button></section>';
+  }
+  return '';
+}
 function render(){
   if(S.view==='admin'&&!S.admin){S.view='planilha';S.adm=null;S.admPend=0;}
   const ed=canEdit()&&mesAberto();
@@ -3600,6 +3628,7 @@ function render(){
     ${mobileMoreMenu()}
     ${mobileNavigation()}
   </div>`;
+  mountTrialBanner();
   afterRender();
 }
 
@@ -3827,7 +3856,7 @@ function viewGrupos(){
 
   return `<div class="cards">${Object.entries(G).map(([k,[n,v]])=>`<div class="card"><small>${n}</small><b>${brl(v)}</b>${quickEditButton(k)}</div>`).join('')}
   <div class="card"><small>Total de despesas</small><b class="neg">${brl(tot)}</b>${quickEditButton('despesas')}</div>
-  <div class="card"><small>Saldo → vai para a poupança</small><b class="${rec-tot>=0?'pos':'neg'}">${brl(rec-tot)}</b></div>${ring}${indicadorCard}</div>`;
+  <div class="card"><small>Saldo → vai para a poupança</small><b class="${rec-tot>=0?'pos':'neg'}">${brl(rec-tot)}</b></div>${ring}</div>`;
 }
 function viewAno(){
   const R=S.resumo||[];const MC=Object.fromEntries((S.meta||[]).map(m=>[m.mes,m]));const T=k=>R.reduce((a,r)=>a+Number(r[k]),0);
@@ -4260,15 +4289,19 @@ async function fecharAno(){
 }
 const barraAno=()=>`<div class="bar"><button data-act="pagarano" ${canEdit()&&S.ano.status==='aberto'?'':'disabled'}>Pagar tudo do ano</button><button class="sec" data-act="fecharano" ${S.me.papel==='dono'&&S.ano.status==='aberto'?'':'disabled'}>🔒 Fechar ano ${S.ano.ano}</button></div>`;
 /*PIX*/
+const TRIAL_DIAS=7;
+const LIMITE_METAS_TESTE=3;
 const PLANOS={
+  trial:{nome:'Teste grátis',valor:0,limite:1,produto:null,recursos:{relatorios:false,patrimonioHistorico:false,simulador:false}},
   pro:{nome:'Pro',valor:30.00,limite:2,produto:'copiloto_pro_30d',recursos:{relatorios:false,patrimonioHistorico:false,simulador:false}},
   max:{nome:'Max',valor:40.00,limite:6,produto:'copiloto_max_30d',recursos:{relatorios:false,patrimonioHistorico:false,simulador:false}},
   ultra:{nome:'Ultra',valor:60.00,limite:null,produto:'copiloto_ultra_30d',recursos:{relatorios:true,patrimonioHistorico:true,simulador:true}}
 };
 
 const planoAtual=()=>PLANOS[S.planoEscolhido||S.fam?.plano||'pro']||PLANOS.pro;
-const planoTemRecurso=(recurso)=>Boolean(PLANOS[S.fam?.plano||'pro']?.recursos?.[recurso]);
-const limiteMembros=()=>PLANOS[S.fam?.plano||'pro']?.limite??Infinity;
+const planoEfetivo=()=>S.trial?'trial':(S.fam?.plano||'pro');
+const planoTemRecurso=(recurso)=>Boolean(PLANOS[planoEfetivo()]?.recursos?.[recurso]);
+const limiteMembros=()=>PLANOS[planoEfetivo()]?.limite??Infinity;
 function crc16(t){let c=0xFFFF;for(let i=0;i<t.length;i++){c^=t.charCodeAt(i)<<8;for(let j=0;j<8;j++)c=(c&0x8000)?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF}return c.toString(16).toUpperCase().padStart(4,'0')}
 const tlv=(id,v)=>id+String(v.length).padStart(2,'0')+v;
 function pixPayload(p){
@@ -4279,9 +4312,10 @@ function pixPayload(p){
 /*END*/
 function qrSvg(t){if(!window.qrcode)throw new Error("QR ainda não carregado");const q=qrcode(0,'M');q.addData(t);q.make();return q.createSvgTag({cellSize:6,margin:0,scalable:true})}
 async function renderPaywall(){
+  document.getElementById('cf-trial-host')?.remove();
   const dono=S.me?.papel==='dono';
   if(!dono){
-    $('#app').innerHTML=`<main class="pix-page"><section class="pix-card"><div class="pix-heading"><span class="pix-kicker">ACESSO DA FAMÍLIA</span><h1>Aguardando aprovação</h1><p>O responsável pela família precisa concluir a compra pela Google Play e aguardar a aprovação do administrador. Você não precisa fazer outro pagamento.</p></div><div class="pix-pending"><b>Seu acesso ainda não foi liberado.</b><p>Assim que a compra for aprovada, o aplicativo será liberado para os membros desta família.</p></div><div class="pix-footer"><button class="sec" data-act="verstatus">Atualizar status</button><button class="sec" data-act="sair">Sair</button></div></section></main>`;
+    $('#app').innerHTML=`<main class="pix-page"><section class="pix-card"><div class="pix-heading"><span class="pix-kicker">ACESSO DA FAMÍLIA</span><h1>Aguardando aprovação</h1><p>O responsável pela família precisa concluir a compra pela Google Play e aguardar a aprovação do administrador. Você não precisa fazer outro pagamento.</p></div><div class="pix-pending"><b>Seu acesso ainda não foi liberado.</b><p>Assim que a compra for aprovada, o aplicativo será liberado para os membros desta família.</p></div><div class="pix-footer"><button class="sec" data-act="verstatus">Atualizar status</button>${(S.trial||S.somenteLeitura)?'<button class="sec" data-act="voltarapp">Voltar ao app</button>':''}<button class="sec" data-act="sair">Sair</button></div></section></main>`;
     clearTimeout(S.pw);S.pw=setTimeout(()=>{if(document.querySelector('.pix-page'))boot()},20000);return;
   }
   if(S.planoEscolhidoFamilia!==S.fam?.id){S.planoEscolhido=PLANOS[S.fam?.plano]?S.fam.plano:'pro';S.planoEscolhidoFamilia=S.fam?.id;}
@@ -4510,6 +4544,8 @@ document.addEventListener('click',async e=>{
   else if(a==='criarfam'){const n=$('#fnome').value.trim();if(!n)return toast('Informe o nome da família',1);const id=await q(sb.rpc('criar_familia',{p_nome:n}));await boot()}
   else if(a==='entrarfam'){const id=await q(sb.rpc('aceitar_convite',{p_codigo:$('#cod').value.trim()}));await boot()}
   else if(a==='entrarfam-pix'){const campo=$('#cod-pix'),codigo=campo?.value.trim();if(!codigo)return toast('Digite o código do convite.',1);const id=await q(sb.rpc('aceitar_convite',{p_codigo:codigo}));toast('Convite aceito! Abrindo a família…');await boot()}
+  else if(a==='abrirpaywall'){await renderPaywall()}
+  else if(a==='voltarapp'){render()}
   else if(a==='mobilemore'){S.mobileMore=!S.mobileMore;render()}
   else if(a==='mobileadd'){S.mobileAddOpen=!S.mobileAddOpen;render();if(S.mobileAddOpen)document.getElementById('n_desc')?.focus()}
   else if(a==='smartgo'){S.mobileMore=false;S.mobileAddOpen=false;S.view=b.dataset.v||'planilha';if(S.view==='plan')await carregarPlan();render()}
@@ -4579,12 +4615,12 @@ document.addEventListener('click',async e=>{
   else if(a==='checape'){const n=await q(sb.rpc('gerar_checape',{p_mes:S.mes.id}));toast(n+' sugestão(ões) gerada(s)');await loadMes()}
   else if(a==='aceitar'){await q(sb.rpc('aceitar_sugestao',{p_sug:b.dataset.id}));await loadMes()}
   else if(a==='ignorar'){await q(sb.from('sugestoes').update({status:'ignorada'}).eq('id',b.dataset.id));await loadMes()}
-  else if(a==='addmem'){const limite=limiteMembros();if(S.membros.length>=limite)return toast('Limite do plano atingido: '+limite+' pessoas contando o responsável.',1);const n=$('#mnome').value.trim();if(!n)return toast('Informe o nome',1);
+  else if(a==='addmem'){const limite=limiteMembros();if(S.trial)return toast('Convidar pessoas faz parte da assinatura. O teste grátis inclui 1 pessoa.',1);if(S.membros.length>=limite)return toast('Limite do plano atingido: '+limite+' pessoas contando o responsável.',1);const n=$('#mnome').value.trim();if(!n)return toast('Informe o nome',1);
     await q(sb.from('membros').insert({familia_id:S.fam.id,nome:n,papel:'editor',renda_mensal:parseFloat($('#mrenda').value)||null}));
     S.membros=await q(sb.from('membros').select('*').eq('familia_id',S.fam.id).order('criado_em'));render()}
   else if(a==='delmem'){await q(sb.from('membros').delete().eq('id',b.dataset.id));S.membros=await q(sb.from('membros').select('*').eq('familia_id',S.fam.id).order('criado_em'));render()}
   else if(a==='metodo'){S.metodo=b.dataset.m;render()}
-  else if(a==='addmeta'){const n=$('#m_nome').value.trim(),v=parseFloat($('#m_alvo').value);if(!n||!(v>0))return toast('Informe nome e valor da meta',1);
+  else if(a==='addmeta'){if(S.trial&&(S.plan?.metas||[]).length>=LIMITE_METAS_TESTE)return toast('O teste grátis permite até '+LIMITE_METAS_TESTE+' metas.',1);const n=$('#m_nome').value.trim(),v=parseFloat($('#m_alvo').value);if(!n||!(v>0))return toast('Informe nome e valor da meta',1);
     await q(sb.from('metas').insert({familia_id:S.fam.id,nome:n,valor_alvo:v,prazo:$('#m_prazo').value||null,tipo:$('#m_tipo').value}));await carregarPlan()}
   else if(a==='aporte'){const i=document.querySelector('[data-ap="'+b.dataset.id+'"]'),v=parseFloat(i.value);if(!(v>0))return toast('Digite o valor do aporte',1);
     await q(sb.from('aportes_meta').insert({familia_id:S.fam.id,meta_id:b.dataset.id,valor:v}));toast('Aporte registrado');await carregarPlan()}
@@ -4644,14 +4680,14 @@ document.addEventListener('click',async e=>{
   else if(a==='imp')$('#arq').click();
   else if(a==='impok')await importar();
   else if(a==='impno'){S.imp=null;render()}
-  else if(a==='xlsx')await exportXlsx();
+  else if(a==='xlsx'){if(S.trial)return toast('Exportar para Excel faz parte da assinatura.',1);await exportXlsx()}
   else if(a==='irmes'){S.view='planilha';S.mes=S.meses.find(m=>m.mes==b.dataset.m);await loadMes()}
-  else if(a==='csv')csv();
+  else if(a==='csv'){if(S.trial)return toast('Exportar CSV faz parte da assinatura.',1);csv()}
   else if(a==='reset'){const area=$('#recuperacao');area.hidden=!area.hidden;if(!area.hidden){$('#codigo-recuperacao').focus();aviso('Informe seu usuário, o código de recuperação e a nova senha. Não é necessário e-mail.')}}
   else if(a==='recuperar')await recuperarConta();
   else if(a==='copiarcodigo'){if(!S.codigoRecuperacao)return;try{await navigator.clipboard.writeText(S.codigoRecuperacao);toast('Código copiado. Guarde-o em local seguro.')}catch(e){const i=$('#codigo-recuperacao-exibido');if(i){i.select();toast('Selecione e copie o código manualmente.')}}}
   else if(a==='fecharcodigo'){const o=document.getElementById('codigo-recuperacao-modal');if(o)o.remove();S.codigoRecuperacao=null}
-  else if(a==='convite'){const limite=limiteMembros();if(S.membros.length>=limite)return toast('Limite do plano atingido: '+limite+' pessoas no total.',1);const c=await q(sb.rpc('criar_convite',{p_familia:S.fam.id,p_papel:$('#cpapel').value}));$('#cres').textContent=c}
+  else if(a==='convite'){const limite=limiteMembros();if(S.trial)return toast('Convidar pessoas faz parte da assinatura. O teste grátis inclui 1 pessoa.',1);if(S.membros.length>=limite)return toast('Limite do plano atingido: '+limite+' pessoas no total.',1);const c=await q(sb.rpc('criar_convite',{p_familia:S.fam.id,p_papel:$('#cpapel').value}));$('#cres').textContent=c}
   }catch(err){console.error('Falha em ação do aplicativo:',a,err);toast('Não foi possível concluir esta ação: '+(err?.message||'erro inesperado'),1)}finally{S.busy=false}
 });
 document.addEventListener('change',async e=>{
