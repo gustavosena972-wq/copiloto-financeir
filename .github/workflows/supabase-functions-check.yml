@@ -7,6 +7,8 @@ on:
       - "supabase/functions/google-play-purchase/**"
       - "supabase/functions/google-play-admin/**"
       - "supabase/functions/tamandua-bot/**"
+      - "supabase/functions/copiloto-ia/**"
+      - "supabase/functions/_shared/**"
       - ".github/workflows/supabase-functions-check.yml"
   push:
     branches:
@@ -36,5 +38,7 @@ jobs:
         run: deno check supabase/functions/google-play-admin/index.ts
       - name: Type-check Tamandua bot
         run: deno check supabase/functions/tamandua-bot/index.ts
+      - name: Type-check retired copiloto-ia function
+        run: deno check supabase/functions/copiloto-ia/index.ts
       - name: Test Tamandua bot core
         run: deno test supabase/functions/tamandua-bot/bot-core.test.ts
