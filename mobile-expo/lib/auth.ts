@@ -1,4 +1,4 @@
-import { LEGAL_VERSION, SUPABASE_KEY, SUPABASE_URL } from './config';
+import { APP_NAME, LEGAL_VERSION, SUPABASE_KEY, SUPABASE_URL } from './config';
 import { setDemo } from './mode';
 import { resetFamilyCache } from './repo-supabase';
 import { supabase } from './supabase';
@@ -116,7 +116,7 @@ export async function mfaStart(): Promise<{ factorId: string; qrSvg: string; sec
   // Remove a half-finished setup first, so a new QR code can be created.
   const { data: list } = await supabase.auth.mfa.listFactors();
   for (const f of list?.all ?? []) if (f.factor_type === 'totp' && f.status !== 'verified') await supabase.auth.mfa.unenroll({ factorId: f.id });
-  const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Copiloto Financeiro' });
+  const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: APP_NAME });
   if (error || !data) throw new Error('Não foi possível ativar agora. Tente novamente.');
   const raw = data.totp.qr_code;
   const svg = raw.startsWith('data:') ? decodeURIComponent(raw.slice(raw.indexOf(',') + 1)) : raw;

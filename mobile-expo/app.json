@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Copiloto Financeiro",
+    "name": "Zelo",
     "slug": "copiloto-financeiro",
     "version": "2.0.0",
     "orientation": "portrait",
@@ -11,7 +11,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#28634F",
+        "backgroundColor": "#101114",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"

@@ -118,7 +118,7 @@ Deno.serve(async (req: Request) => {
         return json({ error: "É necessário aceitar os Termos e a Política de Privacidade." }, 400);
       }
       if (payload?.acceptedAdult !== true) {
-        return json({ error: "O Copiloto é para maiores de 18 anos. Confirme sua idade para continuar." }, 400);
+        return json({ error: "O Zelo é para maiores de 18 anos. Confirme sua idade para continuar." }, 400);
       }
     }
 

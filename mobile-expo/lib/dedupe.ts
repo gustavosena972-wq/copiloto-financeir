@@ -34,9 +34,9 @@ export function findDuplicates(items: ImportItem[], existing: Tx[]): Set<number>
 /** Reads the transactions out of a backup file made by "Gerar backup". */
 export function parseBackup(text: string): ImportItem[] {
   let data: unknown;
-  try { data = JSON.parse(text); } catch { throw new Error('Esse arquivo não é um backup do Copiloto.'); }
+  try { data = JSON.parse(text); } catch { throw new Error('Esse arquivo não é um backup do Zelo.'); }
   const list = (data as { lancamentos?: unknown })?.lancamentos;
-  if (!Array.isArray(list)) throw new Error('Esse arquivo não é um backup do Copiloto.');
+  if (!Array.isArray(list)) throw new Error('Esse arquivo não é um backup do Zelo.');
   const out: ImportItem[] = [];
   for (const r of list as Record<string, unknown>[]) {
     const tipo = r.tipo ?? r.kind;

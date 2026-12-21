@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { ArrowDownRight, ArrowUpRight, CalendarClock, PieChart, Sparkles } from 'lucide-react-native';
+import { ArrowDownRight, ArrowUpRight, CalendarClock, PieChart } from 'lucide-react-native';
 import React, { useEffect, useMemo } from 'react';
 
 import { CategoryDonut, MonthBars } from '@/components/app/charts';
@@ -73,8 +73,13 @@ export default function Dashboard() {
   return (
     <TabScreen
       tab="inicio"
-      kicker={profile.data?.nome ? `Olá, ${profile.data.nome.split(' ')[0]}` : 'Copiloto Financeiro'}
       title="Resumo"
+      badge={trial ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={`Teste grátis, ${trial} ${trial === 1 ? 'dia restante' : 'dias restantes'}. Ver planos`}
+          onPress={() => router.push('/planos')} hitSlop={8} className="rounded-full bg-secondary px-3 py-1.5 hover:bg-highlight active:bg-highlight">
+          <Text size="xs" className="text-secondary-foreground">{trial} {trial === 1 ? 'dia grátis' : 'dias grátis'}</Text>
+        </Pressable>
+      ) : undefined}
       header={<HStack><MonthPill label={p.label} onPrev={p.prev} onNext={p.next} /></HStack>}
       loading={txs.isLoading || cats.isLoading}
       error={txs.error}
@@ -83,16 +88,6 @@ export default function Dashboard() {
     >
       <VStack className="gap-5">
         <Hero month={MONTHS[p.month - 1]} balance={t.balance} income={t.income} expenses={t.expenses} />
-
-        {trial !== null && trial !== undefined ? (
-          <HStack className="items-center gap-3 rounded-2xl border border-border bg-card p-4">
-            <IconTile icon={Sparkles} tone="brand" />
-            <VStack className="flex-1">
-              <Text bold className="text-foreground">{trial > 0 ? `Teste grátis: ${trial} ${trial === 1 ? 'dia' : 'dias'}` : 'Seu teste grátis terminou'}</Text>
-              <Text size="sm" className="text-muted-foreground">{trial > 0 ? 'Aproveite todos os recursos.' : 'Você ainda vê seus dados; assine para editar.'}</Text>
-            </VStack>
-          </HStack>
-        ) : null}
 
         <Section title="Últimos 6 meses">
           <MonthBars data={bars} />

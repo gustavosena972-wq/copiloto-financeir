@@ -2,12 +2,13 @@
 // with a back button. Navigation between tabs replaces the screen, so the
 // back gesture never walks through old tabs.
 import { router } from 'expo-router';
-import { ChevronLeft, Ellipsis, Home, Landmark, List, LucideIcon, Plus, Target } from 'lucide-react-native';
+import { ChevronLeft, Plus, UserRound } from 'lucide-react-native';
 import React from 'react';
 import { RefreshControl, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AccessBanner } from '@/components/app/access-banner';
+import { BottomNav, SwipePage, type TabKey, useCameFrom } from '@/components/app/tab-bar';
 import { useTouch } from '@/components/app/touch';
 import { Box } from '@/components/ui/box';
 import { Fab, FabIcon } from '@/components/ui/fab';
@@ -18,42 +19,6 @@ import { Pressable } from '@/components/ui/pressable';
 import { Spinner } from '@/components/ui/spinner';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
-
-export type TabKey = 'inicio' | 'lancamentos' | 'contas' | 'metas' | 'mais';
-const TABS: { key: TabKey; label: string; icon: LucideIcon }[] = [
-  { key: 'inicio', label: 'Início', icon: Home },
-  { key: 'lancamentos', label: 'Transações', icon: List },
-  { key: 'contas', label: 'Contas', icon: Landmark },
-  { key: 'metas', label: 'Metas', icon: Target },
-  { key: 'mais', label: 'Mais', icon: Ellipsis },
-];
-
-export function BottomNav({ active }: { active: TabKey }) {
-  return (
-    <SafeAreaView edges={['bottom']} className="bg-card">
-      <HStack className="border-t border-border bg-card px-1 pb-2 pt-2">
-        {TABS.map(t => {
-          const on = t.key === active;
-          return (
-            <Pressable
-              key={t.key}
-              accessibilityRole="tab"
-              accessibilityLabel={t.label}
-              accessibilityState={{ selected: on }}
-              onPress={() => { if (!on) router.replace(`/${t.key}` as never); }}
-              className="flex-1 items-center gap-1 py-1"
-            >
-              <Box className={`h-8 w-14 items-center justify-center rounded-full ${on ? 'bg-secondary' : ''}`}>
-                <Icon as={t.icon} size="lg" className={on ? 'text-primary' : 'text-muted-foreground'} />
-              </Box>
-              <Text size="2xs" numberOfLines={1} className={on ? 'font-semibold text-primary' : 'text-muted-foreground'}>{t.label}</Text>
-            </Pressable>
-          );
-        })}
-      </HStack>
-    </SafeAreaView>
-  );
-}
 
 type Body = { loading?: boolean; error?: unknown; onRefresh?: () => Promise<unknown>; children: React.ReactNode };
 
@@ -83,31 +48,38 @@ function AddButton({ label, onPress }: { label: string; onPress: () => void }) {
   const { lit, handlers } = useTouch();
   return (
     <Fab size="lg" placement="bottom right" accessibilityLabel={label} onPress={onPress} {...handlers}
-      className={`bottom-24 rounded-2xl shadow-lg active:scale-[0.97] web:transition-all web:duration-150 ${lit ? 'bg-highlight hover:bg-highlight active:bg-highlight' : 'bg-primary'}`}>
-      <FabIcon as={Plus} className={lit ? 'text-highlight-foreground' : 'text-primary-foreground'} />
+      className={`bottom-24 rounded-2xl shadow-lg active:scale-[0.97] web:transition-all web:duration-150 ${lit ? 'bg-primary hover:bg-primary active:bg-primary' : 'bg-highlight'}`}>
+      <FabIcon as={Plus} className={lit ? 'text-primary-foreground' : 'text-highlight-foreground'} />
     </Fab>
   );
 }
 
-/** One of the five main tabs: big title, optional header extra, bottom bar, optional + button. */
-export function TabScreen({ tab, kicker, title, header, fab, ...body }: Body & {
-  tab: TabKey; kicker: string; title: string; header?: React.ReactNode; fab?: { label: string; onPress: () => void };
+/** One of the five main tabs: title, profile shortcut, optional header extra, bottom bar, optional + button. */
+export function TabScreen({ tab, title, badge, header, fab, ...body }: Body & {
+  tab: TabKey; title: string; badge?: React.ReactNode; header?: React.ReactNode; fab?: { label: string; onPress: () => void };
 }) {
+  const from = useCameFrom(tab);
   return (
     <SafeAreaView style={{ flex: 1 }} edges={['top']} className="bg-background">
-      <VStack className="shrink-0 gap-3 px-4 pb-3 pt-2">
-        <VStack>
-          <Text size="sm" className="text-muted-foreground">{kicker}</Text>
-          <Heading size="2xl" className="pb-1 leading-tight text-foreground">{title}</Heading>
-        </VStack>
+      <VStack className="shrink-0 gap-3 px-4 pb-3 pt-3">
+        <HStack className="items-center gap-2">
+          <Heading size="3xl" className="flex-1 text-foreground" numberOfLines={1}>{title}</Heading>
+          {badge}
+          {tab !== 'mais' ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Meu perfil" onPress={() => router.push('/perfil')}
+              className="h-11 w-11 items-center justify-center rounded-full border border-border bg-card hover:bg-secondary active:bg-secondary">
+              <Icon as={UserRound} size="md" className="text-foreground" />
+            </Pressable>
+          ) : null}
+        </HStack>
         {header}
       </VStack>
       <AccessBanner />
-      <Content {...body} bottomPad={fab ? 120 : 32} />
+      <SwipePage tab={tab} from={from}><Content {...body} bottomPad={fab ? 120 : 32} /></SwipePage>
       {fab ? (
         <AddButton {...fab} />
       ) : null}
-      <BottomNav active={tab} />
+      <BottomNav active={tab} from={from} />
     </SafeAreaView>
   );
 }

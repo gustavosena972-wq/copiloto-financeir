@@ -47,7 +47,6 @@ export default function Transactions() {
   return (
     <TabScreen
       tab="lancamentos"
-      kicker="Seu dinheiro, dia a dia"
       title="Transações"
       header={
         <VStack className="gap-3">

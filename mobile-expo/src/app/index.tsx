@@ -13,6 +13,7 @@ import { Input, InputField, InputSlot } from '@/components/ui/input';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import { APP_NAME } from '@/lib/config';
 import { mfaLogin, needsSecondFactor, signIn, signOut } from '@/lib/auth';
 import { isDemo, setDemo } from '@/lib/mode';
 import { queryClient } from '@/lib/queries';
@@ -71,7 +72,7 @@ export default function LoginScreen() {
           <VStack className="flex-1 px-6 pb-8 pt-16">
             {step === 'senha' ? (
               <>
-                <Brand title="Copiloto Financeiro" subtitle="Organize o dinheiro da família em um só lugar." />
+                <Brand title={APP_NAME} subtitle="Organize o dinheiro da família em um só lugar." />
                 <VStack className="mt-10 gap-4">
                   <Field label="Usuário" value={user} onChangeText={setUser} placeholder="Seu usuário" autoCapitalize="none" autoCorrect={false} textContentType="username" />
                   <VStack className="gap-2">
@@ -106,7 +107,7 @@ export default function LoginScreen() {
                 </Box>
                 <VStack className="gap-2">
                   <Text size="2xl" bold className="text-foreground">Verificação em duas etapas</Text>
-                  <Text className="text-muted-foreground">Abra seu app autenticador e digite o código de 6 números do Copiloto Financeiro.</Text>
+                  <Text className="text-muted-foreground">Abra seu app autenticador e digite o código de 6 números do Zelo.</Text>
                 </VStack>
                 <Field label="Código" value={code} onChangeText={setCode} placeholder="000000" keyboardType="number-pad" maxLength={7} onSubmitEditing={submitCode} />
                 <ErrorBox message={error} />

@@ -23,14 +23,14 @@ const TD = today.getDate();
 const todayIso = iso(TY, TM, TD);
 
 const categories: Category[] = [
-  { id: 'c1', nome: 'Moradia', tipo: 'despesa', cor: '#2563eb' },
-  { id: 'c2', nome: 'Alimentação', tipo: 'despesa', cor: '#ea580c' },
-  { id: 'c3', nome: 'Transporte', tipo: 'despesa', cor: '#7c3aed' },
-  { id: 'c4', nome: 'Saúde', tipo: 'despesa', cor: '#db2777' },
-  { id: 'c5', nome: 'Lazer', tipo: 'despesa', cor: '#0891b2' },
-  { id: 'c6', nome: 'Assinaturas', tipo: 'despesa', cor: '#65a30d' },
-  { id: 'c7', nome: 'Salário', tipo: 'receita', cor: '#16a34a' },
-  { id: 'c8', nome: 'Trabalho extra', tipo: 'receita', cor: '#0d9488' },
+  { id: 'c1', nome: 'Moradia', tipo: 'despesa', cor: '#101114' },
+  { id: 'c2', nome: 'Alimentação', tipo: 'despesa', cor: '#0f6fb8' },
+  { id: 'c3', nome: 'Transporte', tipo: 'despesa', cor: '#8b919b' },
+  { id: 'c4', nome: 'Saúde', tipo: 'despesa', cor: '#b9dcf7' },
+  { id: 'c5', nome: 'Lazer', tipo: 'despesa', cor: '#4a4f58' },
+  { id: 'c6', nome: 'Assinaturas', tipo: 'despesa', cor: '#5aa5dc' },
+  { id: 'c7', nome: 'Salário', tipo: 'receita', cor: '#0f6fb8' },
+  { id: 'c8', nome: 'Trabalho extra', tipo: 'receita', cor: '#1f3f5c' },
 ];
 const tags: Tag[] = [{ id: 't1', nome: 'Família' }, { id: 't2', nome: 'Viagem' }, { id: 't3', nome: 'Trabalho' }];
 const accounts: Account[] = [

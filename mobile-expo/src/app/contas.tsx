@@ -33,7 +33,6 @@ export default function AccountsTab() {
   return (
     <TabScreen
       tab="contas"
-      kicker="Onde está seu dinheiro"
       title={view === 'contas' ? 'Contas' : 'Cartões'}
       header={
         <VStack className="gap-3">
@@ -82,7 +81,7 @@ export default function AccountsTab() {
             const used = c.limite ? bill.open / c.limite : 0;
             return (
               <Pressable key={c.id} onPress={() => router.push({ pathname: '/conta', params: { id: c.id } } as never)}>
-                <VStack className="gap-4 overflow-hidden rounded-3xl bg-zinc-900 p-5">
+                <VStack className="gap-4 overflow-hidden rounded-3xl bg-primary p-5">
                   <Box className="absolute -right-8 -top-10 h-36 w-36 rounded-full bg-white/5" />
                   <HStack className="items-center justify-between">
                     <Text bold className="text-white">{c.nome}</Text>
@@ -91,14 +90,14 @@ export default function AccountsTab() {
                   <VStack className="gap-1">
                     <Text size="xs" className="text-white/60">Fatura do mês</Text>
                     <Text className="text-3xl font-bold text-white">{brl(bill.total)}</Text>
-                    <Text size="xs" className={bill.paid ? 'text-emerald-300' : 'text-white/70'}>
+                    <Text size="xs" className={bill.paid ? 'text-highlight' : 'text-white/70'}>
                       {bill.total === 0 ? 'Sem compras neste mês' : bill.paid ? 'Fatura paga' : `Em aberto: ${brl(bill.open)}`}
                     </Text>
                   </VStack>
                   {c.limite ? (
                     <VStack className="gap-1.5">
                       <Box className="h-2 overflow-hidden rounded-full bg-white/15">
-                        <Box className="h-2 rounded-full bg-emerald-400" style={{ width: `${Math.max(2, Math.min(100, used * 100))}%` }} />
+                        <Box className="h-2 rounded-full bg-highlight" style={{ width: `${Math.max(2, Math.min(100, used * 100))}%` }} />
                       </Box>
                       <Text size="xs" className="text-white/60">Limite disponível {brl(Math.max(0, c.limite - bill.open))} de {brl(c.limite)}</Text>
                     </VStack>

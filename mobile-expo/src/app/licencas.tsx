@@ -26,7 +26,7 @@ export default function LicensesScreen() {
   return (
     <InnerScreen title="Licenças" fallback="/perfil">
       <VStack className="gap-4 pt-2">
-        <Text size="sm" className="text-muted-foreground">O Copiloto Financeiro usa bibliotecas de código aberto no app e na construção dele. Obrigado a quem as criou. No Android também usa componentes AndroidX e Google Play Billing.</Text>
+        <Text size="sm" className="text-muted-foreground">O Zelo usa bibliotecas de código aberto no app e na construção dele. Obrigado a quem as criou. No Android também usa componentes AndroidX e Google Play Billing.</Text>
         {(data as Group[]).map(g => <LicenseCard key={g.license} group={g} />)}
       </VStack>
     </InnerScreen>

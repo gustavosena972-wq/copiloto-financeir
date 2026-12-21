@@ -11,9 +11,10 @@ import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import { APP_NAME } from '@/lib/config';
 import { signOut } from '@/lib/auth';
 import { isDemo } from '@/lib/mode';
-import { queryClient, useProfile } from '@/lib/queries';
+import { queryClient } from '@/lib/queries';
 
 type Item = { icon: typeof Wallet; title: string; help: string; route: string };
 const GROUPS: { title: string; items: Item[] }[] = [
@@ -45,16 +46,13 @@ const GROUPS: { title: string; items: Item[] }[] = [
 ];
 
 export default function MoreTab() {
-  const profile = useProfile();
-  const name = profile.data?.nome || (isDemo() ? 'Visitante' : '');
-
   async function logout() {
     await signOut(() => queryClient.clear());
     router.replace('/');
   }
 
   return (
-    <TabScreen tab="mais" kicker={name ? `Conectado como ${name}` : 'Sua conta'} title="Mais">
+    <TabScreen tab="mais" title="Mais">
       <VStack className="gap-5">
         {isDemo() ? (
           <Box className="rounded-2xl bg-secondary px-4 py-3">
@@ -78,7 +76,7 @@ export default function MoreTab() {
           <Icon as={LogOut} size="md" className="text-destructive" />
           <Text bold className="text-destructive">{isDemo() ? 'Sair da demonstração' : 'Sair da conta'}</Text>
         </Pressable>
-        <Text size="xs" className="text-center text-muted-foreground">Copiloto Financeiro 2.0.0, para maiores de 18 anos</Text>
+        <Text size="xs" className="text-center text-muted-foreground">{APP_NAME} 2.0.0, para maiores de 18 anos</Text>
       </VStack>
     </TabScreen>
   );

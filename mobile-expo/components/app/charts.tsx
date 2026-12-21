@@ -9,8 +9,8 @@ import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { brl, MonthBar, Slice } from '@/lib/stats';
 
-const IN = '#1e7a4a';
-const OUT = '#b3261e';
+const IN = '#0f6fb8';
+const OUT = '#c43a2f';
 
 const compact = (v: number) => (v >= 1000 ? `${(v / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mil` : String(Math.round(v)));
 
@@ -37,7 +37,7 @@ export function MonthBars({ data, height = 168 }: { data: MonthBar[]; height?: n
                 <G key={`${d.year}-${d.month}`} opacity={last ? 1 : 0.55}>
                   <Rect x={cx - bar - 1.5} y={y(d.income)} width={bar} height={Math.max(0, top + chartH - y(d.income))} rx={3} fill={IN} />
                   <Rect x={cx + 1.5} y={y(d.expenses)} width={bar} height={Math.max(0, top + chartH - y(d.expenses))} rx={3} fill={OUT} />
-                  <SvgText x={cx} y={height - 6} fontSize={11} fill={last ? '#18181b' : '#71717a'} fontWeight={last ? 'bold' : 'normal'} textAnchor="middle">{d.label}</SvgText>
+                  <SvgText x={cx} y={height - 6} fontSize={11} fill={last ? '#101114' : '#71717a'} fontWeight={last ? 'bold' : 'normal'} textAnchor="middle">{d.label}</SvgText>
                 </G>
               );
             })}

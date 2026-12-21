@@ -1,4 +1,4 @@
-// Small building blocks shared by the Copiloto screens, styled after shadcn/ui
+// Small building blocks shared by the app screens, styled after shadcn/ui
 // (tabs, items, cards) and built on gluestack-ui components.
 import { ChevronLeft, ChevronRight, LucideIcon } from 'lucide-react-native';
 import React from 'react';

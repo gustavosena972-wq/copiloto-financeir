@@ -7,7 +7,8 @@ on:
       - "index.html"
       - "privacidade.html"
       - "termos.html"
-      - "exclusao-conta.html"
+      - "excluir-conta.html"
+      - "marca/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 

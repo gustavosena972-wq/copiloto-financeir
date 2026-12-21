@@ -22,7 +22,6 @@ export default function GoalsTab() {
   return (
     <TabScreen
       tab="metas"
-      kicker="Para o que você está guardando"
       title="Metas"
       loading={goals.isLoading}
       error={goals.error}

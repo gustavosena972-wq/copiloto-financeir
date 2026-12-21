@@ -68,13 +68,13 @@ export default function AccountDetail() {
     >
       {a ? (
         <VStack className="gap-5">
-          <VStack className={`gap-2 rounded-3xl p-5 ${card ? 'bg-zinc-900' : 'bg-primary'}`}>
+          <VStack className={`gap-2 rounded-3xl p-5 bg-primary`}>
             <Text size="sm" className="text-white/80">{card ? `Fatura de ${p.label.toLowerCase()}` : 'Saldo atual'} · {ACCOUNT_LABEL[a.tipo]}</Text>
             <Text className="text-3xl font-bold text-white">{brl(card ? bill!.total : balances.data?.[a.id] ?? a.saldoInicial)}</Text>
             {card && a.limite ? (
               <VStack className="gap-1.5 pt-1">
                 <Box className="h-2 overflow-hidden rounded-full bg-white/15">
-                  <Box className="h-2 rounded-full bg-emerald-400" style={{ width: `${Math.max(2, Math.min(100, (bill!.open / a.limite) * 100))}%` }} />
+                  <Box className="h-2 rounded-full bg-highlight" style={{ width: `${Math.max(2, Math.min(100, (bill!.open / a.limite) * 100))}%` }} />
                 </Box>
                 <Text size="xs" className="text-white/70">Limite disponível {brl(Math.max(0, a.limite - bill!.open))} de {brl(a.limite)}</Text>
               </VStack>

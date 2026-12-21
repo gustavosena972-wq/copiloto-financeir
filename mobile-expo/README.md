@@ -1,4 +1,4 @@
-# Copiloto Financeiro — app Expo (gluestack-ui)
+# Zelo — app Expo (gluestack-ui)
 
 Nova versão do app, em React Native com Expo, usando os componentes gratuitos do
 [gluestack-ui](https://gluestack.io) (licença MIT) com o motor de estilos UniWind
@@ -60,7 +60,7 @@ npx expo export --platform web
 
 ## Estrutura
 - `src/app/`: telas (Expo Router).
-- `components/app/`: partes das telas do Copiloto.
+- `components/app/`: partes das telas do app.
 - `components/ui/`: componentes do gluestack-ui, gerados pelo CLI
   (`npx gluestack-ui@latest add <componente>`).
 - `lib/`: dados (Supabase e demonstração), login, cálculos, validação e importação.

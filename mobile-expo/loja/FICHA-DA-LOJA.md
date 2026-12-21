@@ -1,9 +1,9 @@
-# Ficha do Copiloto Financeiro no Google Play
+# Ficha do Zelo no Google Play
 
 Copie cada campo para o Play Console. As imagens estão nesta pasta.
 
 ## Presença na loja → Página principal
-- **Nome:** Copiloto Financeiro
+- **Nome:** Zelo: finanças da família
 - **Descrição curta (até 80):** Organize contas, cartões, metas e o orçamento da família em um só lugar.
 - **Ícone:** `icone-512.png`
 - **Imagem de destaque:** `destaque-1024x500.png`
@@ -13,7 +13,7 @@ Copie cada campo para o Play Console. As imagens estão nesta pasta.
 ### Descrição completa
 Saiba para onde vai o dinheiro da família e o que ainda falta pagar neste mês.
 
-O Copiloto Financeiro reúne contas, cartões, metas e orçamento em telas simples.
+O Zelo reúne contas, cartões, metas e orçamento em telas simples.
 
 NO DIA A DIA
 • Resumo do mês com saldo, entradas, saídas e gráficos

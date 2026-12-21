@@ -23,7 +23,7 @@ export default function BackupScreen() {
     setError(null); setMsg(null); setBusy('export');
     try {
       const data = await repo().exportAll();
-      await saveTextFile(`copiloto-backup-${isoToday()}.json`, JSON.stringify(data, null, 2));
+      await saveTextFile(`zelo-backup-${isoToday()}.json`, JSON.stringify(data, null, 2));
       setMsg('Backup gerado. Guarde o arquivo em um lugar seguro, como o Google Drive.');
     } catch (e) { setError((e as Error).message || 'Não foi possível gerar o backup.'); }
     setBusy(null);
