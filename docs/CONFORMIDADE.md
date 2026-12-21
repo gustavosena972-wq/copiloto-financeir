@@ -28,7 +28,7 @@ Revisão técnica de 21/12/2026. Não substitui parecer de advogado. "Pronto" qu
 - GitHub: Termos e Data Protection Agreement
 
 ## Perguntas para o advogado
-1. A declaração de autorização dos pais basta para a LGPD (art. 14) e o ECA Digital (Lei 15.211/2025), ou é preciso confirmação do responsável?
+1. O app é só para maiores de 18 anos. A declaração no cadastro basta diante do ECA Digital (Lei 15.211/2025), ou é preciso verificar a idade?
 2. Os textos de reembolso e retenção estão adequados?
 3. Quem vende: pessoa física ou empresa?
 

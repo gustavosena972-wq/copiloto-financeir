@@ -79,7 +79,7 @@ export const signupSchema = z.object({
   senha: z.string().min(8, 'A senha precisa ter pelo menos 8 caracteres.').max(128, 'A senha pode ter até 128 caracteres.'),
   confirmar: z.string(),
   termos: z.literal(true, 'Aceite os Termos e a Política de Privacidade.'),
-  idade: z.enum(['adulto', 'autorizado'], 'Marque sua idade. Menores de 18 anos precisam da autorização dos pais ou responsável.'),
+  maior: z.literal(true, 'O Copiloto é para maiores de 18 anos. Confirme sua idade para continuar.'),
 }).refine(v => v.senha === v.confirmar, { message: 'As senhas não são iguais.', path: ['confirmar'] });
 
 /** Runs a schema and returns either the parsed data or the first error message. */

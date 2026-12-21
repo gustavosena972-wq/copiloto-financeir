@@ -70,10 +70,10 @@ export async function linkFamily(nome: string, invite: string): Promise<string |
  * Creates the account, signs in and links the family. The recovery code is shown only once,
  * so it is returned even when the family step fails (`familyError`).
  */
-export async function signUp(input: { nome: string; usuario: string; senha: string; convite: string; adulto: boolean }): Promise<Result<{ recoveryCode: string; familyError: string | null }>> {
+export async function signUp(input: { nome: string; usuario: string; senha: string; convite: string }): Promise<Result<{ recoveryCode: string; familyError: string | null }>> {
   try {
     const { ok, data } = await callAuth({
-      action: 'signup', username: input.usuario, password: input.senha, name: input.nome, acceptedTerms: true, acceptedAge: true, acceptedAdult: input.adulto,
+      action: 'signup', username: input.usuario, password: input.senha, name: input.nome, acceptedTerms: true, acceptedAdult: true,
       legalVersion: LEGAL_VERSION,
     });
     if (!ok || !data.session) return { ok: false, error: (data.error as string) || 'Não foi possível criar a conta.' };

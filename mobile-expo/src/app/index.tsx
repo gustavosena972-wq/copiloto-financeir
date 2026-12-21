@@ -96,6 +96,7 @@ export default function LoginScreen() {
                   <Pressable onPress={demo} className="py-1">
                     <Text size="sm" className="text-muted-foreground underline">Ver demonstração sem conta</Text>
                   </Pressable>
+                  <Text size="xs" className="text-muted-foreground">Para maiores de 18 anos</Text>
                 </VStack>
               </>
             ) : step === 'mfa' ? (

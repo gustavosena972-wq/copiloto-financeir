@@ -78,7 +78,7 @@ export default function MoreTab() {
           <Icon as={LogOut} size="md" className="text-destructive" />
           <Text bold className="text-destructive">{isDemo() ? 'Sair da demonstração' : 'Sair da conta'}</Text>
         </Pressable>
-        <Text size="xs" className="text-center text-muted-foreground">Copiloto Financeiro · versão 2.0.0</Text>
+        <Text size="xs" className="text-center text-muted-foreground">Copiloto Financeiro 2.0.0, para maiores de 18 anos</Text>
       </VStack>
     </TabScreen>
   );

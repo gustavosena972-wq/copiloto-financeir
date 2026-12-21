@@ -41,17 +41,19 @@ EM FAMÍLIA
 
 São 7 dias grátis. Depois, cada pagamento libera 30 dias e não renova sozinho.
 
+Para maiores de 18 anos.
+
 O aplicativo ajuda na organização e não faz recomendação de investimento. Ele não se conecta ao seu banco nem pede a senha dele.
 
-## Conteúdo do app → Classificação de conteúdo (é aqui que sai "Livre")
-Refaça o questionário. Categoria: **Utilitário, produtividade, comunicação ou outro**.
-Responda conforme o app: ele não tem violência, sexo, linguagem imprópria, drogas nem jogos de azar.
-Ele não tem conversa pública entre usuários e não compartilha localização. Ele **tem** compras digitais.
-A nota é calculada pelo Google (IARC); com essas respostas o esperado é **Livre**.
+## Conteúdo do app → Público-alvo (é aqui que fica "18+")
+Marque **somente "18 anos ou mais"**. Não marque nenhuma faixa menor.
+Se aparecer a opção de restringir o acesso de menores, ative.
 
-## Conteúdo do app → Público-alvo
-Sugestão: marcar **13–15, 16–17 e 18+**. "Livre" fala do conteúdo; o público-alvo é outra pergunta.
-Marcar menos de 13 anos ativa as regras do programa Famílias, que o app ainda não foi preparado para cumprir.
+## Conteúdo do app → Classificação de conteúdo
+Refaça o questionário. Categoria: **Utilitário, produtividade, comunicação ou outro**.
+Responda a verdade: o app não tem violência, sexo, linguagem imprópria, drogas nem jogos de azar.
+Ele não tem conversa pública entre usuários e não compartilha localização. Ele **tem** compras digitais.
+O selo é calculado pelo Google e avalia só o conteúdo, então pode sair "Livre". Isso não muda a regra: o público do app é 18+. Não invente respostas para o selo virar 18.
 
 ## Conteúdo do app → Segurança dos dados
 - **Coleta:** nome, nome de usuário, informações financeiras digitadas pela pessoa e histórico de compras no app.

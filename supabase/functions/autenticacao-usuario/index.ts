@@ -9,11 +9,11 @@ const PWNED_PASSWORD_MESSAGE =
 // Terms and privacy versions the client showed. Older clients do not send one and showed "v2".
 const LEGAL_VERSIONS = new Set(["termos-v4+privacidade-v3"]);
 
-/** What goes to public.consentimentos: the accepted texts plus the age declaration. */
+/** What goes to public.consentimentos: the accepted texts plus the declaration of being 18 or older. */
 function consentRecord(payload: Record<string, unknown>): string {
   const version = String(payload.legalVersion ?? "");
   if (!LEGAL_VERSIONS.has(version)) return "v2";
-  return `${version}:${payload.acceptedAdult === true ? "adulto" : "menor-autorizado"}`;
+  return `${version}:adulto`;
 }
 
 const ALLOWED_ORIGINS = new Set([
@@ -117,9 +117,8 @@ Deno.serve(async (req: Request) => {
       if (payload?.acceptedTerms !== true) {
         return json({ error: "É necessário aceitar os Termos e a Política de Privacidade." }, 400);
       }
-      // acceptedAge: 18 or older, or authorized by a parent or guardian. acceptedAdult comes from older clients.
-      if (payload?.acceptedAge !== true && payload?.acceptedAdult !== true) {
-        return json({ error: "Menores de 18 anos precisam da autorização dos pais ou responsável." }, 400);
+      if (payload?.acceptedAdult !== true) {
+        return json({ error: "O Copiloto é para maiores de 18 anos. Confirme sua idade para continuar." }, 400);
       }
     }
 

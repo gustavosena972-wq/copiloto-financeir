@@ -33,7 +33,7 @@ export default function SignUpScreen() {
   const [senha, setSenha] = useState('');
   const [confirmar, setConfirmar] = useState('');
   const [termos, setTermos] = useState(false);
-  const [idade, setIdade] = useState<'adulto' | 'autorizado' | null>(null);
+  const [maior, setMaior] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [code, setCode] = useState<string | null>(null);
@@ -49,10 +49,10 @@ export default function SignUpScreen() {
 
   async function submit() {
     setError(null);
-    const v = check(signupSchema, { nome, usuario: normalizeUsername(usuario), senha, confirmar, termos, idade } as never);
+    const v = check(signupSchema, { nome, usuario: normalizeUsername(usuario), senha, confirmar, termos, maior } as never);
     if (!v.ok) { setError(v.error); return; }
     setBusy(true);
-    const r = await signUp({ nome, usuario: normalizeUsername(usuario), senha, convite, adulto: idade === 'adulto' });
+    const r = await signUp({ nome, usuario: normalizeUsername(usuario), senha, convite });
     setBusy(false);
     if (!r.ok) { setError(r.error); return; }
     setFamilyError(r.familyError);
@@ -81,7 +81,7 @@ export default function SignUpScreen() {
   return (
     <InnerScreen title="Criar conta" fallback="/" footer={<PrimaryButton label="Criar conta" onPress={submit} busy={busy} />}>
       <VStack className="gap-4 pt-2">
-        <Text className="text-muted-foreground">Leva menos de um minuto. Você não precisa de e-mail nem de cartão.</Text>
+        <Text className="text-muted-foreground">Leva menos de um minuto. Você não precisa de e-mail nem de cartão. O app é para maiores de 18 anos.</Text>
         <FormCard>
           <Field label="Seu nome" value={nome} onChangeText={setNome} placeholder="Como quer ser chamado" maxLength={80} />
           <Field
@@ -104,8 +104,7 @@ export default function SignUpScreen() {
             <Pressable accessibilityRole="link" onPress={() => Linking.openURL(`${SITE_URL}/termos.html`)} className="py-1"><Text size="sm" bold className="text-primary">Ler os Termos</Text></Pressable>
             <Pressable accessibilityRole="link" onPress={() => Linking.openURL(`${SITE_URL}/privacidade.html`)} className="py-1"><Text size="sm" bold className="text-primary">Ler a Política</Text></Pressable>
           </HStack>
-          <Tick on={idade === 'adulto'} onPress={() => setIdade('adulto')}>Tenho 18 anos ou mais.</Tick>
-          <Tick on={idade === 'autorizado'} onPress={() => setIdade('autorizado')}>Tenho menos de 18 anos e meus pais ou responsável autorizaram.</Tick>
+          <Tick on={maior} onPress={() => setMaior(v => !v)}>Tenho 18 anos ou mais.</Tick>
         </VStack>
         <ErrorBox message={error} />
         <HStack className="justify-center">
