@@ -3363,7 +3363,8 @@ async function boot(){
   S.trial=null;S.somenteLeitura=false;
   if(!S.admin&&!S.internalTester&&!acessoPago){
     if(S.me.papel!=='dono')return renderPaywall();
-    const fimTeste=new Date(new Date(S.me.criado_em).getTime()+TRIAL_DIAS*864e5);
+    const inicioTeste=S.user?.created_at||S.me.criado_em;
+    const fimTeste=new Date(new Date(inicioTeste).getTime()+TRIAL_DIAS*864e5);
     if(fimTeste>new Date())S.trial={fim:fimTeste,dias:Math.max(1,Math.ceil((fimTeste-new Date())/864e5))};
     else S.somenteLeitura=true;
   }
@@ -3475,7 +3476,7 @@ function renderAuth(){
 }
 function scrollLandingRoute(route){
   const page=document.querySelector('.landing-page');
-  if(page&&!S.user&&['inicio','recursos','planos'].includes(route))page.dataset.screen=route;
+  if(page&&!S.user)page.dataset.screen='acesso';
   requestAnimationFrame(()=>{
     if(route==='inicio'){
       window.scrollTo({top:0,behavior:'smooth'});
@@ -3492,7 +3493,7 @@ function scrollLandingRoute(route){
     else window.scrollTo({top:0,behavior:'smooth'});
   });
 }
-if(!window.__cfLandingHashBound){window.__cfLandingHashBound=true;window.addEventListener('hashchange',()=>{const route=(location.hash||'#inicio').slice(1);const page=document.querySelector('.landing-page');const wantsAccess=['login','cadastro'].includes(route);const isAccess=page?.dataset.screen==='acesso';if(!S.user&&(!page||wantsAccess!==isAccess||(wantsAccess&&route==='cadastro'&&document.getElementById('landing-terms')?.style.display!=='flex')||(wantsAccess&&route==='login'&&document.getElementById('landing-terms')?.style.display==='flex')))renderAuth();else if(!S.user&&page&&!wantsAccess&&['inicio','recursos','planos'].includes(route))page.dataset.screen=route;scrollLandingRoute(route);});}
+if(!window.__cfLandingHashBound){window.__cfLandingHashBound=true;window.addEventListener('hashchange',()=>{const route=(location.hash||'#inicio').slice(1);const page=document.querySelector('.landing-page');const wantsAccess=['login','cadastro'].includes(route);const isAccess=page?.dataset.screen==='acesso';if(!S.user&&(!page||wantsAccess!==isAccess||(wantsAccess&&route==='cadastro'&&document.getElementById('landing-terms')?.style.display!=='flex')||(wantsAccess&&route==='login'&&document.getElementById('landing-terms')?.style.display==='flex')))renderAuth();scrollLandingRoute(route);});}
 if(!window.__cfLandingRouteBound){window.__cfLandingRouteBound=true;document.addEventListener('click',e=>{const link=e.target.closest('[data-public-route]');if(!link)return;e.preventDefault();const route=link.dataset.publicRoute;if(!['inicio','recursos','planos','login','cadastro'].includes(route))return;const hash='#'+route;if(location.hash===hash){if(!S.user){const page=document.querySelector('.landing-page');if(!page||(['login','cadastro'].includes(route)!==(page.dataset.screen==='acesso')))renderAuth();}scrollLandingRoute(route);}else{if(!S.user&&['inicio','recursos','planos'].includes(route)){const page=document.querySelector('.landing-page');if(page)page.dataset.screen=route;}location.hash=hash;scrollLandingRoute(route);}});}
 
 function renderSemFamilia(){
@@ -4290,10 +4291,12 @@ async function fecharAno(){
 const barraAno=()=>`<div class="bar"><button data-act="pagarano" ${canEdit()&&S.ano.status==='aberto'?'':'disabled'}>Pagar tudo do ano</button><button class="sec" data-act="fecharano" ${S.me.papel==='dono'&&S.ano.status==='aberto'?'':'disabled'}>🔒 Fechar ano ${S.ano.ano}</button></div>`;
 /*PIX*/
 const TRIAL_DIAS=7;
+// Actions that change data. Blocked in read-only mode; exports, account deletion and navigation stay available.
+const ACOES_DE_ESCRITA=new Set(['add','del','pagartudo','recorr','reabrir','apagarmes','apagarano','pagarano','copmes','checape','aceitar','ignorar','addmem','delmem','addmeta','aporte','delmeta','adddiv','deldiv','additem','delitem','paguei','addcat','delcat','salvarcfg','desfazer','convite','imp','impok','fechar','fecharano','criar','quickedit','savequick','registrarpat','mobileadd']);
 const LIMITE_METAS_TESTE=3;
 const PLANOS={
   trial:{nome:'Teste grátis',valor:0,limite:1,produto:null,recursos:{relatorios:false,patrimonioHistorico:false,simulador:false}},
-  pro:{nome:'Pessoal',valor:23.90,limite:1,produto:'copiloto_pro_30d',recursos:{relatorios:false,patrimonioHistorico:false,simulador:false}},
+  pro:{nome:'Pessoal',valor:23.90,limite:2,produto:'copiloto_pro_30d',recursos:{relatorios:false,patrimonioHistorico:false,simulador:false}},
   max:{nome:'Família',valor:35.90,limite:6,produto:'copiloto_max_30d',recursos:{relatorios:true,patrimonioHistorico:true,simulador:true}},
   ultra:{nome:'Família',legado:true,valor:59.90,limite:null,produto:'copiloto_ultra_30d',recursos:{relatorios:true,patrimonioHistorico:true,simulador:true}}
 };
@@ -4332,7 +4335,7 @@ async function renderPaywall(){
         <button type="button" class="pix-plan cf-plan-card ${S.planoEscolhido==='pro'?'selected':''}" data-act="plano" data-plano="pro" data-plan-price="23.90">
           <span class="pix-plan-head"><b>Pessoal</b><small>PARA VOCÊ</small></span>
           <strong>${S.playProducts?.copiloto_pro_30d?.formattedPrice||brl(PLANOS.pro.valor)}</strong>
-          <span class="pix-plan-cap">1 pessoa</span><span class="pix-plan-detail">Lançamentos, categorias, cartões, metas, visão do ano, importação e exportação.</span>
+          <span class="pix-plan-cap">Até 2 pessoas</span><span class="pix-plan-detail">Lançamentos, categorias, cartões, metas, visão do ano, importação e exportação.</span>
         </button>
         <button type="button" class="pix-plan cf-plan-card ${S.planoEscolhido==='max'?'selected':''}" data-act="plano" data-plano="max" data-plan-price="35.90">
           <span class="pix-plan-head"><b>Família</b><small>PARA TODOS EM CASA</small></span>
@@ -4524,6 +4527,7 @@ function viewFamilia(){
 /* ---------- ações ---------- */
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b)return;if(b.tagName==='A')e.preventDefault();const a=b.dataset.act;
+  if(S.somenteLeitura&&ACOES_DE_ESCRITA.has(a)){toast('Seu teste grátis terminou. Assine para voltar a editar.',1);return}
   const LIVRE=['legal','fecharlegal','view','mes','irmes','metodo','fecharmodal','pers','verplano','impno'];
   if(S.busy&&!LIVRE.includes(a))return toast('Aguarde, ainda estou processando…');
   if(!LIVRE.includes(a))S.busy=true;
@@ -4698,6 +4702,7 @@ document.addEventListener('change',async e=>{
     return;
   }
   if(t.id==='anosel'){S.ano=S.anos.find(a=>a.id===t.value);await loadAno();return}
+  if(S.somenteLeitura&&(t.dataset.papelMembro||t.dataset.cf||t.dataset.af||t.dataset.ff||t.dataset.rf||t.dataset.f||t.id==='arq')){toast('Seu teste grátis terminou. Assine para voltar a editar.',1);render();return}
   if(t.dataset.papelMembro){
     if(S.me?.papel!=='dono')return toast('Somente o responsável pode alterar permissões.',1);
     const papel=t.value;

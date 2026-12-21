@@ -668,4 +668,26 @@ class MainActivityTest {
         assertFalse(html.contains("<b>Ultra</b>"))
         assertFalse(html.contains("<b>Max</b>"))
     }
+
+    @Test
+    fun readOnlyModeBlocksEveryWriteActionCentrally() {
+        val html = File("src/main/assets/mobile.html").readText()
+        assertTrue(html.contains("const ACOES_DE_ESCRITA=new Set(["))
+        assertTrue(html.contains("if(S.somenteLeitura&&ACOES_DE_ESCRITA.has(a))"))
+        assertTrue(html.contains("if(S.somenteLeitura&&(t.dataset.papelMembro||t.dataset.cf"))
+        assertTrue(html.contains("const inicioTeste=S.user?.created_at||S.me.criado_em;"))
+    }
+
+    @Test
+    fun personalPlanKeepsTheTwoSeatsAllowedByTheServer() {
+        val html = File("src/main/assets/mobile.html").readText()
+        assertTrue(html.contains("pro:{nome:'Pessoal',valor:23.90,limite:2,"))
+    }
+
+    @Test
+    fun backNavigationKeepsTheLoginFormVisible() {
+        val html = File("src/main/assets/mobile.html").readText()
+        assertTrue(html.contains("if(page&&!S.user)page.dataset.screen='acesso';"))
+        assertFalse(html.contains("['inicio','recursos','planos'].includes(route))page.dataset.screen=route"))
+    }
 }

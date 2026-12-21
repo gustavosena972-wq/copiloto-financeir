@@ -1,14 +1,15 @@
 # Teste grátis de 7 dias e assinatura
 
 ## O que a versão 1.0.40 faz
-- Todo responsável (papel `dono`) sem acesso pago tem **7 dias de teste** contados a partir de `membros.criado_em`.
+- Todo responsável (papel `dono`) sem acesso pago tem **7 dias de teste** contados a partir da criação da conta. O servidor aplica a mesma regra em `private.em_teste_gratis()` (migração `20261221024857`), então sair e criar outra família não reinicia o teste.
 - Durante o teste: lançamentos, categorias, importação, metas (até 3) e 1 pessoa. Ficam bloqueados: convidar membros, exportar Excel/CSV e os recursos Ultra. "Baixar meus dados" (LGPD) continua disponível.
-- Ao fim do teste o app fica em **somente leitura**: os dados são preservados e um aviso convida a assinar.
+- Ao fim do teste o app fica em **somente leitura**: os dados são preservados e um aviso convida a assinar. No servidor, `private.eh_membro()` continua liberando a leitura da própria família, e as gravações dependem de `private.pode_editar()`, que exige acesso ativo.
 - Membros convidados de uma família sem acesso pago continuam vendo a tela "Aguardando aprovação".
 - Testadores internos e administradores não são afetados.
 
 ## Limitações conhecidas (importante)
-- O teste é **aplicado só no cliente**. Não há regra equivalente no banco/RLS, e o cadastro não exige e-mail. Quem criar contas novas pode repetir o teste.
+- Enquanto `modo_teste_gratuito` estiver ligado em `private.app_flags`, o servidor libera tudo para todos, inclusive gravação depois do teste. O bloqueio real de leitura e escrita só vale depois de desligar essa chave.
+- O cadastro não exige e-mail: quem criar contas novas pode repetir o teste.
 - Os produtos do Google Play continuam **compras avulsas de 30 dias**. A Play só oferece período de teste em **assinaturas**.
 
 ## Caminho recomendado para produção
@@ -18,7 +19,7 @@
 4. Só então remover o teste local e confiar no controle de elegibilidade do Google.
 
 ## Planos (a partir da 1.0.40)
-- **Pessoal** (1 pessoa, R$ 23,90 / 30 dias): lançamentos, categorias, cartões, metas, visão do ano, importação e exportação.
+- **Pessoal** (até 2 pessoas, R$ 23,90 / 30 dias; mantém as 2 vagas já vendidas no Pro): lançamentos, categorias, cartões, metas, visão do ano, importação e exportação.
 - **Família** (até 6 pessoas, R$ 35,90 / 30 dias): tudo do Pessoal, mais convites, relatórios anuais, histórico patrimonial e simulador.
 - Os IDs internos e do Google Play não mudaram: Pessoal = `copiloto_pro_30d` (`pro`), Família = `copiloto_max_30d` (`max`).
 - Contas que já tinham **Ultra** continuam válidas e aparecem como "Família" (sem limite de membros), mas o Ultra não é mais vendido. O produto `copiloto_ultra_30d` pode ser desativado no Play Console quando não houver mais assinantes.
