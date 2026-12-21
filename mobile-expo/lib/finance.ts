@@ -27,18 +27,25 @@ const shortDate = (iso: string) => {
   return `${d}/${m}`;
 };
 
-type Row = {
+export type Row = {
   id: string;
   tipo: string;
   descricao: string;
   valor: number;
   status: string;
   data_vencimento: string | null;
+  data_pagamento?: string | null;
   categoria_id: string | null;
 };
 
-/** Loads the signed-in family's figures for one month, read-only. */
-export async function loadMonthSummary(year: number, month: number): Promise<MonthSummary> {
+export type MonthContext = {
+  familyId: string;
+  monthId: string | null;
+  trialDaysLeft: number | null;
+};
+
+/** Resolves the signed-in user's family and the id of one month (null if the month does not exist yet). */
+export async function resolveMonth(year: number, month: number): Promise<MonthContext> {
   const { data: userData } = await supabase.auth.getUser();
   const user = userData.user;
   if (!user) throw new Error('Sessão expirada. Entre novamente.');
@@ -51,26 +58,38 @@ export async function loadMonthSummary(year: number, month: number): Promise<Mon
   if (memberError) throw memberError;
   if (!member) throw new Error('Sua conta ainda não tem uma família.');
 
-  const empty: MonthSummary = {
-    monthLabel: monthLabel(year, month), balance: 0, income: 0, expenses: 0,
-    upcoming: [], categories: [], trialDaysLeft: trialDays(user.created_at, member.familias),
+  const context: MonthContext = {
+    familyId: member.familia_id,
+    monthId: null,
+    trialDaysLeft: trialDays(user.created_at, member.familias),
   };
-
   const { data: yearRow } = await supabase
     .from('anos').select('id').eq('familia_id', member.familia_id).eq('ano', year).maybeSingle();
-  if (!yearRow) return empty;
+  if (!yearRow) return context;
   const { data: monthRow } = await supabase
     .from('meses').select('id').eq('ano_id', yearRow.id).eq('mes', month).maybeSingle();
-  if (!monthRow) return empty;
+  return { ...context, monthId: monthRow?.id ?? null };
+}
 
-  const [{ data: rows, error: rowsError }, { data: cats }] = await Promise.all([
+/** Loads the month's transactions and the family's categories, read-only. */
+export async function loadMonthRows(ctx: MonthContext) {
+  if (!ctx.monthId) return { rows: [] as Row[], cats: [] as { id: string; nome: string }[] };
+  const [{ data: rows, error: rowsError }, { data: cats, error: catsError }] = await Promise.all([
     supabase.from('lancamentos')
-      .select('id,tipo,descricao,valor,status,data_vencimento,categoria_id')
-      .eq('mes_id', monthRow.id),
-    supabase.from('categorias').select('id,nome').eq('familia_id', member.familia_id),
+      .select('id,tipo,descricao,valor,status,data_vencimento,data_pagamento,categoria_id')
+      .eq('mes_id', ctx.monthId),
+    supabase.from('categorias').select('id,nome').eq('familia_id', ctx.familyId),
   ]);
   if (rowsError) throw rowsError;
-  return summarize(year, month, (rows ?? []) as Row[], cats ?? [], empty.trialDaysLeft);
+  if (catsError) throw catsError;
+  return { rows: (rows ?? []) as Row[], cats: cats ?? [] };
+}
+
+/** Loads the signed-in family's figures for one month, read-only. */
+export async function loadMonthSummary(year: number, month: number): Promise<MonthSummary> {
+  const ctx = await resolveMonth(year, month);
+  const { rows, cats } = await loadMonthRows(ctx);
+  return summarize(year, month, rows, cats, ctx.trialDaysLeft);
 }
 
 function trialDays(createdAt: string, family: unknown): number | null {

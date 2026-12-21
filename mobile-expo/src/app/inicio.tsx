@@ -85,7 +85,7 @@ export default function HomeScreen() {
         <FabIcon as={Plus} className="text-primary-foreground" />
       </Fab>
       <SafeAreaView edges={['bottom']} className="bg-muted">
-        <BottomNav active="inicio" />
+        <BottomNav active="inicio" demo={isDemo} />
       </SafeAreaView>
     </SafeAreaView>
   );

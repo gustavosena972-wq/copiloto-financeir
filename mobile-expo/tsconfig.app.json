@@ -1,0 +1,1 @@
+{"extends":"./tsconfig.json","include":["src/**/*","lib/**/*","components/app/**/*","css-modules.d.ts","uniwind-types.d.ts"]}

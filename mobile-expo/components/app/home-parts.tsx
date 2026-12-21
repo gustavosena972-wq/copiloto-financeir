@@ -1,4 +1,5 @@
 import { ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, Home, List, MoreHorizontal, Target } from 'lucide-react-native';
+import { router } from 'expo-router';
 import React from 'react';
 
 import { Box } from '@/components/ui/box';
@@ -126,13 +127,21 @@ const TABS = [
   { key: 'mais', label: 'Mais', icon: MoreHorizontal },
 ] as const;
 
-export function BottomNav({ active, onSelect }: { active: string; onSelect?: (key: string) => void }) {
+const ROUTES: Record<string, string> = { inicio: '/inicio', lancamentos: '/lancamentos' };
+
+export function BottomNav({ active, demo = false, onSelect }: { active: string; demo?: boolean; onSelect?: (key: string) => void }) {
+  const go = (key: string) => {
+    if (onSelect) return onSelect(key);
+    const route = ROUTES[key];
+    if (!route || key === active) return;
+    router.replace((demo ? `${route}?demo=1` : route) as never);
+  };
   return (
     <HStack className="border-t border-border bg-muted px-2 pb-4 pt-2">
       {TABS.map(t => {
         const on = t.key === active;
         return (
-          <Pressable key={t.key} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onSelect?.(t.key)} className="flex-1 items-center gap-1">
+          <Pressable key={t.key} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => go(t.key)} className="flex-1 items-center gap-1">
             <Box className={`h-8 w-14 items-center justify-center rounded-full ${on ? 'bg-secondary' : ''}`}>
               <Icon as={t.icon} size="xl" className={on ? 'text-secondary-foreground' : 'text-muted-foreground'} />
             </Box>
