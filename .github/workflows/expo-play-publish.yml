@@ -68,6 +68,7 @@ jobs:
         run: |
           npm run typecheck
           npm test
+          node scripts/enviar-ficha-play.js --check
 
       - name: Decode upload key
         env:
@@ -114,6 +115,8 @@ jobs:
           fi
 
       - name: Publish to Google Play
+        id: upload
+        continue-on-error: true
         if: steps.play.outputs.ready == 'true'
         uses: r0adkll/upload-google-play@v1
         with:
@@ -122,3 +125,33 @@ jobs:
           releaseFiles: mobile-expo/android/app/build/outputs/bundle/release/app-release.aab
           track: ${{ inputs.track || 'internal' }}
           status: completed
+
+      # Google only accepts draft releases while the app itself is still a draft.
+      - name: Publish to Google Play as a draft
+        if: steps.play.outputs.ready == 'true' && steps.upload.outcome == 'failure' && (inputs.track || 'internal') == 'internal'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: br.com.copiloto.financeiro
+          releaseFiles: mobile-expo/android/app/build/outputs/bundle/release/app-release.aab
+          track: internal
+          status: draft
+
+      - name: Fail when the upload failed
+        if: steps.upload.outcome == 'failure' && (inputs.track || 'internal') != 'internal'
+        run: exit 1
+
+      - name: Send the store listing
+        if: steps.play.outputs.ready == 'true'
+        env:
+          PLAY_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+        run: node scripts/enviar-ficha-play.js
+
+      - name: Keep the previous store listing
+        if: always() && steps.play.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ficha-anterior-da-loja
+          path: mobile-expo/ficha-anterior
+          if-no-files-found: ignore
+          retention-days: 90
