@@ -4,6 +4,7 @@ name: Archive stale branches
 # with an open pull request. Each branch is first saved as tag archive/<branch>;
 # branches are deleted only after every tag is verified to point at the same commit.
 # Restore one with:  git push origin refs/tags/archive/<branch>:refs/heads/<branch>
+# Second run (2026-12-21): archives the branches of the 19 pull requests closed by the owner.
 
 on:
   workflow_dispatch:

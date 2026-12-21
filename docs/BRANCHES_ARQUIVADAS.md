@@ -2,7 +2,7 @@
 
 Em 21/12/2026 a linha 1.0.40 virou a base oficial do app. As branches abaixo foram guardadas como tags `archive/<nome>` e depois apagadas pelo workflow `archive-stale-branches.yml`.
 
-Ficaram de fora: `main`, a branch de trabalho atual e as branches com pull request aberto.
+Ficaram de fora apenas a `main` e a branch de trabalho atual. Os 19 pull requests antigos foram fechados e suas branches arquivadas numa segunda rodada.
 
 ## Como restaurar uma branch
 
@@ -100,3 +100,27 @@ git push origin refs/tags/archive/NOME:refs/heads/NOME
 | `tempo-real-estavel` | `134b8489991e` |
 | `test/android-bundled-entry-url` | `9b27b8e9c55c` |
 | `ux/pix-checkout-enxuto` | `205b7ccdb21c` |
+
+## Branches de pull requests fechados (19)
+
+| PR | Branch | Commit |
+|---|---|---|
+| #88 | `feat/android-organized-tamandua-experience` | `65affc7c55b4` |
+| #87 | `fix/tamandua-private-family-context` | `1603921b06eb` |
+| #86 | `fix/android-release-runtime-validation` | `4eabb9252998` |
+| #71 | `android-1.0.28-tamandua-plans` | `b2c6864a5b38` |
+| #70 | `android-1.0.27-intelligence-final` | `d0412c5ee2e6` |
+| #69 | `android-1.0.27-intelligence-data-layer` | `883a5a2e8b2a` |
+| #66 | `android-1.0.25-mobile-security-intelligence` | `511cd62a0acd` |
+| #65 | `security-privacy-hardening-2026-11` | `6ba896ae29e1` |
+| #63 | `android-1.0.23-companion-guidance` | `22c9af4d4f84` |
+| #62 | `android-1.0.23-guided-mobile-workspace` | `4e7a17e80435` |
+| #61 | `android-1.0.22-remove-nonstandard-features` | `a8b809ed4f95` |
+| #30 | `fix/android-load-bundled-finance-app` | `da8a7db13c28` |
+| #29 | `release/google-play-signed-bundle-gate` | `0325196fd13f` |
+| #28 | `fix/android-cloudflare-play-billing` | `97ad5bf5f15a` |
+| #27 | `improvements/ux-security-reliability` | `70f26b206bd0` |
+| #24 | `release/preparacao-comercial-sem-custos` | `2d7d507f87ee` |
+| #23 | `feat/hero-financeiro-interativo` | `b773545272ef` |
+| #20 | `ux/tela-inicial-familia-simplificada` | `b5a4e8dc6fdc` |
+| #13 | `separar-area-administrativa` | `65623c956af0` |
