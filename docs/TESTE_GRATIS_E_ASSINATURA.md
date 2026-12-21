@@ -16,3 +16,14 @@
 2. Trocar `ProductType.INAPP` por `SUBS` no `MainActivity.kt` e validar `purchases.subscriptionsv2` no servidor.
 3. Passar a aprovação manual para exceção e receber notificações em tempo real do Google (RTDN) para renovação e reembolso.
 4. Só então remover o teste local e confiar no controle de elegibilidade do Google.
+
+## Planos (a partir da 1.0.40)
+- **Pessoal** (1 pessoa, R$ 23,90 / 30 dias): lançamentos, categorias, cartões, metas, visão do ano, importação e exportação.
+- **Família** (até 6 pessoas, R$ 35,90 / 30 dias): tudo do Pessoal, mais convites, relatórios anuais, histórico patrimonial e simulador.
+- Os IDs internos e do Google Play não mudaram: Pessoal = `copiloto_pro_30d` (`pro`), Família = `copiloto_max_30d` (`max`).
+- Contas que já tinham **Ultra** continuam válidas e aparecem como "Família" (sem limite de membros), mas o Ultra não é mais vendido. O produto `copiloto_ultra_30d` pode ser desativado no Play Console quando não houver mais assinantes.
+- Os preços finais vêm do Play Console; os valores acima são os planejados.
+
+## Itens do teste não aplicados
+- Limite de 2 cartões: o app não tem tela de criação de cartões, então não há onde aplicar.
+- Limite diário do Tamanduá: sem efeito, pois o assistente foi removido.

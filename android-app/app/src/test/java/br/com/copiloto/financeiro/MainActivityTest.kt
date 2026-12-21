@@ -656,4 +656,16 @@ class MainActivityTest {
         assertTrue(html.contains("function trialBanner()"))
         assertTrue(html.contains("Exportar para Excel faz parte da assinatura."))
     }
+
+    @Test
+    fun plansAreSimplifiedToPersonalAndFamilyKeepingBackendProductIds() {
+        val html = File("src/main/assets/mobile.html").readText()
+        assertTrue(html.contains("pro:{nome:'Pessoal'"))
+        assertTrue(html.contains("max:{nome:'Família'"))
+        assertTrue(html.contains("legado:true"))
+        assertTrue(html.contains("produto:'copiloto_pro_30d'"))
+        assertTrue(html.contains("produto:'copiloto_max_30d'"))
+        assertFalse(html.contains("<b>Ultra</b>"))
+        assertFalse(html.contains("<b>Max</b>"))
+    }
 }

@@ -3230,7 +3230,7 @@ html,body,#app{max-width:100%;overflow-x:hidden}
 }
 </style>
 <style id="cf-android-v0-1-0-28-tamandua-plans">
-.cf-plan-grid-premium{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}
+.cf-plan-grid-premium{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
 .cf-plan-card{position:relative;overflow:hidden;display:flex!important;flex-direction:column;gap:8px!important;text-align:left!important;padding:0!important;min-height:100%;background:linear-gradient(180deg,#fff 0%,#f8fbf8 100%)!important;border:1px solid #dce7df!important;box-shadow:0 14px 34px rgba(23,59,42,.08)!important}
 .cf-plan-card.selected{border-color:#146c43!important;box-shadow:0 18px 42px rgba(20,108,67,.16)!important}
 .cf-plan-card .pix-plan-head,.cf-plan-card>strong,.cf-plan-card .pix-plan-cap,.cf-plan-card .pix-plan-detail{margin-left:16px;margin-right:16px}
@@ -4293,9 +4293,9 @@ const TRIAL_DIAS=7;
 const LIMITE_METAS_TESTE=3;
 const PLANOS={
   trial:{nome:'Teste grátis',valor:0,limite:1,produto:null,recursos:{relatorios:false,patrimonioHistorico:false,simulador:false}},
-  pro:{nome:'Pro',valor:30.00,limite:2,produto:'copiloto_pro_30d',recursos:{relatorios:false,patrimonioHistorico:false,simulador:false}},
-  max:{nome:'Max',valor:40.00,limite:6,produto:'copiloto_max_30d',recursos:{relatorios:false,patrimonioHistorico:false,simulador:false}},
-  ultra:{nome:'Ultra',valor:60.00,limite:null,produto:'copiloto_ultra_30d',recursos:{relatorios:true,patrimonioHistorico:true,simulador:true}}
+  pro:{nome:'Pessoal',valor:23.90,limite:1,produto:'copiloto_pro_30d',recursos:{relatorios:false,patrimonioHistorico:false,simulador:false}},
+  max:{nome:'Família',valor:35.90,limite:6,produto:'copiloto_max_30d',recursos:{relatorios:true,patrimonioHistorico:true,simulador:true}},
+  ultra:{nome:'Família',legado:true,valor:59.90,limite:null,produto:'copiloto_ultra_30d',recursos:{relatorios:true,patrimonioHistorico:true,simulador:true}}
 };
 
 const planoAtual=()=>PLANOS[S.planoEscolhido||S.fam?.plano||'pro']||PLANOS.pro;
@@ -4320,28 +4320,24 @@ async function renderPaywall(){
   }
   if(S.planoEscolhidoFamilia!==S.fam?.id){S.planoEscolhido=PLANOS[S.fam?.plano]?S.fam.plano:'pro';S.planoEscolhidoFamilia=S.fam?.id;}
   else if(!PLANOS[S.planoEscolhido])S.planoEscolhido=PLANOS[S.fam?.plano]?S.fam.plano:'pro';
+  if(PLANOS[S.planoEscolhido]?.legado)S.planoEscolhido='max';
   const plano=planoAtual();
   const produtoSelecionado=PLANOS[S.planoEscolhido]?.produto||PLANOS.pro.produto;
   const precoSelecionado = S.playProducts?.[produtoSelecionado]?.formattedPrice || "Preço na Google Play";
   $('#app').innerHTML=`<main class="pix-page">
     <header class="pix-brand"><div class="pix-brand-mark">${LOGO}</div><div><strong>Copiloto Financeiro</strong><small>COMPRA E ACESSO FAMILIAR</small></div></header>
     <div class="pix-layout"><section class="pix-card">
-      <div class="pix-heading"><span class="pix-kicker">COMPRA PELA GOOGLE PLAY</span><h1>${S.fam.acesso_ate&&new Date(S.fam.acesso_ate)<=new Date()?'Renove o acesso':'Escolha o plano da família'}</h1><p>Selecione um plano. A compra é única, concede 30 dias após a aprovação manual e não tem renovação automática.</p></div>
+      <div class="pix-heading"><span class="pix-kicker">COMPRA PELA GOOGLE PLAY</span><h1>${S.fam.acesso_ate&&new Date(S.fam.acesso_ate)<=new Date()?'Renove o acesso':'Escolha seu plano'}</h1><p>Selecione um plano. A compra é única, concede 30 dias após a aprovação manual e não tem renovação automática.</p></div>
       <div class="pix-plan-grid cf-plan-grid-premium">
-        <button type="button" class="pix-plan cf-plan-card ${S.planoEscolhido==='pro'?'selected':''}" data-act="plano" data-plano="pro" data-plan-price="30.00">
-          <span class="pix-plan-head"><b>Pro</b><small>CONTROLE FINANCEIRO</small></span>
+        <button type="button" class="pix-plan cf-plan-card ${S.planoEscolhido==='pro'?'selected':''}" data-act="plano" data-plano="pro" data-plan-price="23.90">
+          <span class="pix-plan-head"><b>Pessoal</b><small>PARA VOCÊ</small></span>
           <strong>${S.playProducts?.copiloto_pro_30d?.formattedPrice||brl(PLANOS.pro.valor)}</strong>
-          <span class="pix-plan-cap">Até 2 pessoas</span><span class="pix-plan-detail">Planilha mensal, categorias, visão anual, importação e exportação.</span>
+          <span class="pix-plan-cap">1 pessoa</span><span class="pix-plan-detail">Lançamentos, categorias, cartões, metas, visão do ano, importação e exportação.</span>
         </button>
-        <button type="button" class="pix-plan cf-plan-card ${S.planoEscolhido==='max'?'selected':''}" data-act="plano" data-plano="max" data-plan-price="40.00">
-          <span class="pix-plan-head"><b>Max</b><small>PLANEJAMENTO</small></span>
+        <button type="button" class="pix-plan cf-plan-card ${S.planoEscolhido==='max'?'selected':''}" data-act="plano" data-plano="max" data-plan-price="35.90">
+          <span class="pix-plan-head"><b>Família</b><small>PARA TODOS EM CASA</small></span>
           <strong>${S.playProducts?.copiloto_max_30d?.formattedPrice||brl(PLANOS.max.valor)}</strong>
-          <span class="pix-plan-cap">Até 6 pessoas</span><span class="pix-plan-detail">Tudo do Pro, com espaço para até 6 pessoas.</span>
-        </button>
-        <button type="button" class="pix-plan cf-plan-card ${S.planoEscolhido==='ultra'?'selected':''}" data-act="plano" data-plano="ultra" data-plan-price="60.00">
-          <span class="pix-plan-head"><b>Ultra</b><small>GESTÃO AMPLIADA</small></span>
-          <strong>${S.playProducts?.copiloto_ultra_30d?.formattedPrice||brl(PLANOS.ultra.valor)}</strong>
-          <span class="pix-plan-cap">Ferramentas avançadas</span><span class="pix-plan-detail">Relatórios anuais, histórico patrimonial e simulador de objetivos.</span>
+          <span class="pix-plan-cap">Até 6 pessoas</span><span class="pix-plan-detail">Tudo do Pessoal, mais convites, relatórios anuais, histórico patrimonial e simulador de objetivos.</span>
         </button>
       </div>
       <div class="pix-total"><div><span>PLANO SELECIONADO</span><b>${plano.nome}</b></div><div class="pix-total-value"><small>Compra única · 30 dias</small><strong>${precoSelecionado}</strong></div>
@@ -4631,8 +4627,8 @@ document.addEventListener('click',async e=>{
   else if(a==='additem'){const n=$('#p_nome').value.trim(),v=parseFloat($('#p_valor').value);if(!n||!(v>0))return toast('Informe nome e valor',1);
     await q(sb.from('patrimonio_itens').insert({familia_id:S.fam.id,tipo:$('#p_tipo').value,nome:n,valor:v}));await carregarPlan()}
   else if(a==='delitem'){await q(sb.from('patrimonio_itens').delete().eq('id',b.dataset.id));await carregarPlan()}
-  else if(a==='registrarpat'){if(!planoTemRecurso('patrimonioHistorico'))return toast('O histórico patrimonial é um recurso do plano Ultra.',1);if(!canEdit())return toast('Somente quem edita pode registrar o patrimônio.',1);const p=S.plan?.pat||{},now=new Date(),data=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');await q(sb.from('patrimonio_snapshots').upsert({familia_id:S.fam.id,data,ativos:Number(p.ativos)||0,passivos:Number(p.passivos)||0,liquido:Number(p.liquido)||0},{onConflict:'familia_id,data'}));toast('Posição patrimonial registrada.');await carregarPlan()}
-  else if(a==='simularproj'){if(!planoTemRecurso('simulador'))return toast('O simulador de objetivos é um recurso do plano Ultra.',1);const inicial=Number($('#proj_inicial').value),aporte=Number($('#proj_aporte').value),meses=Number($('#proj_meses').value),taxa=Number($('#proj_taxa').value)/100;if(![inicial,aporte,meses,taxa].every(Number.isFinite)||inicial<0||aporte<0||meses<1||meses>360||!Number.isInteger(meses)||taxa<0||taxa>0.03)return toast('Confira os valores: prazo de 1 a 360 meses e taxa de 0% a 3% ao mês.',1);const fator=Math.pow(1+taxa,meses),futuro=taxa===0?inicial+aporte*meses:inicial*fator+aporte*((fator-1)/taxa),aportado=inicial+aporte*meses,out=$('#proj_result');if(out)out.innerHTML='<span>Resultado ilustrativo</span><strong>'+brl(futuro)+'</strong><p>Valor total colocado: '+brl(aportado)+' · diferença matemática: '+brl(futuro-aportado)+'</p>';}
+  else if(a==='registrarpat'){if(!planoTemRecurso('patrimonioHistorico'))return toast('O histórico patrimonial é um recurso do plano Família.',1);if(!canEdit())return toast('Somente quem edita pode registrar o patrimônio.',1);const p=S.plan?.pat||{},now=new Date(),data=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');await q(sb.from('patrimonio_snapshots').upsert({familia_id:S.fam.id,data,ativos:Number(p.ativos)||0,passivos:Number(p.passivos)||0,liquido:Number(p.liquido)||0},{onConflict:'familia_id,data'}));toast('Posição patrimonial registrada.');await carregarPlan()}
+  else if(a==='simularproj'){if(!planoTemRecurso('simulador'))return toast('O simulador de objetivos é um recurso do plano Família.',1);const inicial=Number($('#proj_inicial').value),aporte=Number($('#proj_aporte').value),meses=Number($('#proj_meses').value),taxa=Number($('#proj_taxa').value)/100;if(![inicial,aporte,meses,taxa].every(Number.isFinite)||inicial<0||aporte<0||meses<1||meses>360||!Number.isInteger(meses)||taxa<0||taxa>0.03)return toast('Confira os valores: prazo de 1 a 360 meses e taxa de 0% a 3% ao mês.',1);const fator=Math.pow(1+taxa,meses),futuro=taxa===0?inicial+aporte*meses:inicial*fator+aporte*((fator-1)/taxa),aportado=inicial+aporte*meses,out=$('#proj_result');if(out)out.innerHTML='<span>Resultado ilustrativo</span><strong>'+brl(futuro)+'</strong><p>Valor total colocado: '+brl(aportado)+' · diferença matemática: '+brl(futuro-aportado)+'</p>';}
   else if(a==='copiar'){await navigator.clipboard.writeText(S.pv.conteudo);toast('Copiado')}
   else if(a==='fecharmodal'){S.pv=null;S.sino=false;S.hist=null;render()}
   else if(a==='plano'){const p=b.dataset.plano;if(!PLANOS[p])return;S.planoEscolhido=p;PIX.valor=PLANOS[p].valor;renderPaywall();return}
