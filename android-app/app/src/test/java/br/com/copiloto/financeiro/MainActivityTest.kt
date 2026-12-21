@@ -301,7 +301,7 @@ class MainActivityTest {
         assertTrue(html.contains("class=\"mobile-guide\""))
         assertTrue(html.contains("Como usar os lançamentos"))
         assertTrue(html.contains("Como usar a visão do ano"))
-        assertTrue(html.contains("Como usar o checape"))
+        assertTrue(html.contains("Como usar a revisão do mês"))
         assertTrue(html.contains("Como usar o planejamento"))
         assertTrue(html.contains("Como usar a área da família"))
         assertTrue(html.contains("aria-controls=\"mobile-guide-content\""))
@@ -689,5 +689,12 @@ class MainActivityTest {
         val html = File("src/main/assets/mobile.html").readText()
         assertTrue(html.contains("if(page&&!S.user)page.dataset.screen='acesso';"))
         assertFalse(html.contains("['inicio','recursos','planos'].includes(route))page.dataset.screen=route"))
+    }
+
+    @Test
+    fun ownerPaywallOffersAWayBackDuringTheTrial() {
+        val html = File("src/main/assets/mobile.html").readText()
+        val paywall = html.substringAfter("COMPRA PELA GOOGLE PLAY")
+        assertTrue(paywall.contains("data-act=\"voltarapp\">Voltar ao app"))
     }
 }
