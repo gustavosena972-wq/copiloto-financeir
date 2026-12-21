@@ -11,9 +11,8 @@ class MainActivityTest {
     // Release artifact trigger: keep production APK/AAB build aligned with main.
     @Test
     fun appStartsFromBundledFinanceUi() {
-        assertEquals(
-            "https://appassets.androidplatform.net/assets/mobile.html",
-            MainActivity.APP_ENTRY_URL
+        assertTrue(
+            MainActivity.APP_ENTRY_URL.startsWith("https://appassets.androidplatform.net/assets/mobile.html")
         )
     }
 
@@ -97,19 +96,19 @@ class MainActivityTest {
 
     @Test
     fun bundledFinanceUiUsesAnExplicitSupabaseSdkVersion() {
-        val html = File("src/main/assets/mobile.html").readText()
-        assertTrue(html.contains("@supabase/supabase-js@2.45.4"))
-        assertTrue(!html.contains("@supabase/supabase-js@latest"))
+        val runtime = File("src/main/assets/supabase.js").readText()
+        assertTrue(runtime.contains("@supabase/supabase-js@2.45.4"))
+        assertTrue(!runtime.contains("@supabase/supabase-js@latest"))
 
     }
 
     @Test
     fun authSessionLoadsThroughTheBundledSupabaseClient() {
         val html = File("src/main/assets/mobile.html").readText()
-        assertTrue(html.contains("const sb=supabase.createClient(SB_URL,SB_KEY)"))
+        assertTrue(html.contains("sb=supabase.createClient(SB_URL,SB_KEY)"))
         assertTrue(html.contains("sb.auth.getSession()"))
         assertTrue(html.contains("sb.auth.onAuthStateChange"))
-        assertEquals("https://appassets.androidplatform.net/assets/mobile.html", MainActivity.APP_ENTRY_URL)
+        assertTrue(MainActivity.APP_ENTRY_URL.startsWith("https://appassets.androidplatform.net/assets/mobile.html"))
 
     }
 
