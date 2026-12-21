@@ -1,0 +1,73 @@
+@import "tailwindcss";
+@import 'uniwind';
+
+/* Copiloto Financeiro theme. gluestack-ui tokens mapped to the brand:
+   primary = Copiloto green, secondary = soft green container,
+   success = income, destructive = expense. Dark mode uses the same
+   values until a dark palette is designed. */
+@layer theme {
+  :root {
+    @variant light {
+      --primary: 40 99 79;
+      --primary-foreground: 255 255 255;
+      --card: 255 255 255;
+      --secondary: 205 233 218;
+      --secondary-foreground: 10 51 36;
+      --background: 248 250 247;
+      --popover: 255 255 255;
+      --popover-foreground: 25 28 26;
+      --muted: 238 243 239;
+      --muted-foreground: 90 100 93;
+      --destructive: 179 38 30;
+      --success: 30 122 74;
+      --foreground: 25 28 26;
+      --border: 211 219 213;
+      --input: 211 219 213;
+      --ring: 40 99 79;
+      --accent: 230 238 232;
+      --accent-foreground: 25 28 26;
+    }
+
+    @variant dark {
+      --primary: 40 99 79;
+      --primary-foreground: 255 255 255;
+      --card: 255 255 255;
+      --secondary: 205 233 218;
+      --secondary-foreground: 10 51 36;
+      --background: 248 250 247;
+      --popover: 255 255 255;
+      --popover-foreground: 25 28 26;
+      --muted: 238 243 239;
+      --muted-foreground: 90 100 93;
+      --destructive: 179 38 30;
+      --success: 30 122 74;
+      --foreground: 25 28 26;
+      --border: 211 219 213;
+      --input: 211 219 213;
+      --ring: 40 99 79;
+      --accent: 230 238 232;
+      --accent-foreground: 25 28 26;
+    }
+  }
+}
+
+@theme inline {
+  --color-primary: rgb(var(--primary));
+  --color-primary-foreground: rgb(var(--primary-foreground));
+  --color-card: rgb(var(--card));
+  --color-secondary: rgb(var(--secondary));
+  --color-secondary-foreground: rgb(var(--secondary-foreground));
+  --color-background: rgb(var(--background));
+  --color-popover: rgb(var(--popover));
+  --color-popover-foreground: rgb(var(--popover-foreground));
+  --color-muted: rgb(var(--muted));
+  --color-muted-foreground: rgb(var(--muted-foreground));
+  --color-destructive: rgb(var(--destructive));
+  --color-success: rgb(var(--success));
+  --color-foreground: rgb(var(--foreground));
+  --color-border: rgb(var(--border));
+  --color-input: rgb(var(--input));
+  --color-ring: rgb(var(--ring));
+  --color-accent: rgb(var(--accent));
+  --color-accent-foreground: rgb(var(--accent-foreground));
+}
