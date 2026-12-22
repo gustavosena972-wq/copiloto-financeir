@@ -59,6 +59,26 @@ def tap(node):
     time.sleep(1)
 
 
+def write(label, text, placeholder):
+    """Types and looks at the field: the slow emulator drops keys sent before the field is ready."""
+    for _ in range(6):
+        field = find(label, cls='EditText')
+        if field['text'] not in ('', placeholder):
+            if len(field['text']) == len(text):
+                return
+            adb('shell', 'input', 'keyevent', *['67'] * len(field['text']))
+        tap(field)
+        for _ in range(15):
+            if find(label, cls='EditText')['focused'] == 'true':
+                break
+            time.sleep(1)
+        time.sleep(3)
+        adb('shell', 'input', 'text', text)
+        time.sleep(3)
+    shot('digitar')
+    raise SystemExit(f'o campo {label} nao recebeu o texto; ficou com {len(field["text"])} de {len(text)} letras')
+
+
 def launch():
     adb('shell', 'monkey', '-p', PKG, '-c', 'android.intent.category.LAUNCHER', '1')
 
@@ -85,8 +105,8 @@ try:
     adb('logcat', '-c', check=False)
     launch()
     find('Entrar', 120); shot('1-entrar')
-    tap(find('Usuário', cls='EditText')); adb('shell', 'input', 'text', user)
-    tap(find('Senha', cls='EditText')); adb('shell', 'input', 'text', password)
+    write('Usuário', user, 'Seu usuário')
+    write('Senha', password, 'Sua senha')
     adb('shell', 'input', 'keyevent', '111')  # hides the keyboard
     tap(find('Entrar'))
     find('Início', 60); shot('2-entrou'); print('OK entrou')
