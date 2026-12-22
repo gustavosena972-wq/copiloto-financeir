@@ -210,7 +210,7 @@ export default function Dashboard() {
               <ProfileButton />
               {trial ? (
                 <Pressable accessibilityRole="button" accessibilityLabel={`Teste grátis, ${trial} ${trial === 1 ? 'dia restante' : 'dias restantes'}. Ver planos`}
-                  onPress={() => router.push('/planos')} className="h-11 justify-center rounded-full pl-2 pr-4 hover:opacity-70 active:opacity-70">
+                  onPress={() => router.push('/planos')} className="h-11 justify-center rounded-full pl-1.5 pr-3 hover:opacity-70 active:opacity-70">
                   <Text size="sm" bold className="text-foreground" maxFontSizeMultiplier={1.2} numberOfLines={1}>{trial} {trial === 1 ? 'dia' : 'dias'}{narrow ? '' : ' grátis'}</Text>
                 </Pressable>
               ) : null}
