@@ -42,7 +42,7 @@ SEUS DADOS
 EM FAMÍLIA
 • Convite por código, para editar ou só visualizar
 
-São 7 dias grátis. Depois, cada pagamento libera 30 dias e não renova sozinho.
+São 7 dias grátis, sem pedir cartão. Depois, você assina por mês ou por ano. A assinatura renova sozinha e você cancela quando quiser na Google Play.
 
 Para maiores de 18 anos.
 
@@ -71,7 +71,14 @@ O app só mostra o botão de compra quando o produto existe no Google Play. Siga
 1. **Chave do Google:** crie uma conta de serviço no Google Cloud, baixe a chave JSON e convide o e-mail dela no Play Console (Usuários e permissões), com acesso a pedidos e a versões.
 2. **Supabase → Edge Functions → Secrets:** `GOOGLE_PLAY_PACKAGE_NAME` = `br.com.copiloto.financeiro` e `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` = conteúdo da chave.
 3. **GitHub → Settings → Environments → google-play:** o mesmo `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`. Com ele, a versão e esta ficha passam a ser enviadas sozinhas.
-4. **Só então, Play Console → Produtos únicos:** `copiloto_pro_30d` (Pessoal, R$ 23,90) e `copiloto_max_30d` (Família, R$ 35,90).
+4. **Só então, Play Console → Monetizar → Assinaturas.** Crie duas, com estes códigos exatos. Em cada uma, crie dois planos básicos com **renovação automática** e ative:
+
+   | Assinatura (código) | Nome | Plano `mensal` (1 mês) | Plano `anual` (1 ano) |
+   |---|---|---|---|
+   | `zelo_pessoal` | Zelo Pessoal | R$ 16,90 | R$ 119,90 |
+   | `zelo_familia` | Zelo Família | R$ 24,90 | R$ 179,90 |
+
+   Não crie oferta de teste grátis: o teste de 7 dias já fica no aplicativo e não pede cartão. Não precisa pagar nada para criar; o Google desconta a parte dele de cada venda.
 5. Faça uma compra de teste com um testador de licença e confira se o plano foi liberado.
 
 Nunca coloque a chave neste repositório.

@@ -75,7 +75,7 @@ export function TabScreen({ tab, profile = true, title, badge, header, fab, ...b
         </HStack>
         {header}
       </VStack>
-      {tab === 'inicio' ? null : <VStack style={{ ...COLUMN, paddingLeft: gutter, paddingRight: gutter }}><AccessBanner /></VStack>}
+      {tab === 'inicio' ? null : <VStack className="shrink-0" style={{ ...COLUMN, paddingLeft: gutter, paddingRight: gutter }}><AccessBanner /></VStack>}
       <Content {...body} bottomPad={24} top={<>{tab === 'inicio' ? <AccessBanner big /> : null}{profile ? <DemoBanner /> : null}</>} />
     </SafeAreaView>
   );

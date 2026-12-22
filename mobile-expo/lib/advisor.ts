@@ -2,13 +2,13 @@
 // for them (past full months), compares this month with it and says what to do, in plain words.
 // Everything runs on the phone and is made of rules, so the same data always gives the same answer.
 import type { Access, Category, Goal, Tx } from './types';
-import { brl, byCategory, cap, effectiveStatus, isoToday, MONTHS, shiftMonth, totals } from './stats.ts';
+import { brl, byCategory, cap, isoToday, MONTHS, shiftMonth, toPayList, totals } from './stats.ts';
 
 export type Bill = { title: string; amount: number; date: string; late: boolean };
 export type Saving = { categoryId: string; name: string; perMonth: number; over: boolean; text: string; how: string };
 /** One line the character says; `go` is where to solve it, when there is something to do. */
 export type Tip = { key: string; text: string; go?: { label: string; href: string } };
-export type AdvisorInput = { txs: Tx[]; cats: Category[]; goals: Goal[]; access: Pick<Access, 'state' | 'until' | 'daysLeft' | 'role'> | null; today?: string };
+export type AdvisorInput = { txs: Tx[]; cats: Category[]; goals: Goal[]; access: Pick<Access, 'state' | 'until' | 'daysLeft' | 'role' | 'renews'> | null; today?: string };
 
 const DAY = 864e5;
 const money = (v: number) => (Math.abs(v) >= 100 ? brl(Math.round(v)).replace(/,00$/, '') : brl(v));
@@ -59,16 +59,13 @@ export function advisor(input: AdvisorInput) {
   const forecast = t.balance - toCome;
 
   // ---- what cannot be forgotten
-  const bills = (within: number): Bill[] => txs
-    .filter(x => x.kind === 'despesa' && x.status !== 'pago' && x.date && daysTo(x.date, today) <= within)
-    .map(x => ({ title: x.title, amount: x.amount, date: x.date!, late: effectiveStatus(x, today) === 'atrasado' }))
-    .sort((a, b) => a.date.localeCompare(b.date));
+  const bills = (within: number): Bill[] => toPayList(txs, today).filter(x => daysTo(x.date, today) <= within);
   function accessText(): string | null {
     const a = input.access;
     if (a?.state === 'trial' && a.daysLeft !== null && a.daysLeft <= 3) return a.daysLeft <= 1 ? 'Seus dias grátis acabam em menos de 1 dia.' : `Faltam ${a.daysLeft} dias para acabar seus dias grátis.`;
-    if (a?.state === 'paid' && a.until && a.role === 'dono') {
+    if (a?.state === 'paid' && a.until && a.role === 'dono' && !a.renews) {
       const left = daysTo(a.until.slice(0, 10), today);
-      if (left <= 3) return left <= 0 ? 'Seu plano acaba hoje. Ele não renova sozinho.' : `${left === 1 ? 'Falta 1 dia' : `Faltam ${left} dias`} para acabar seu plano. Ele não renova sozinho.`;
+      if (left <= 3) return left <= 0 ? 'Seu plano acaba hoje.' : `${left === 1 ? 'Falta 1 dia' : `Faltam ${left} dias`} para acabar seu plano.`;
     }
     return null;
   }
@@ -141,7 +138,6 @@ export function advisor(input: AdvisorInput) {
       else if (!knows) list.push({ key: 'fim', text: `Pelo que você anotou, sobram ${money(forecast)}. Ainda estou aprendendo seu jeito: anote as contas que faltam para eu acertar mais.` });
       else if (forecast < t.income * 0.1) list.push({ key: 'fim', text: `O mês fecha apertado: devem sobrar só ${money(forecast)}.` });
       else list.push({ key: 'fim', text: `O mês vai bem: devem sobrar ${money(forecast)}${toCome > 0 ? ', já contando o que você costuma gastar' : ''}.` });
-      if (forecast > 0) list.push({ key: 'dia', text: daysLeft === 1 ? `Para hoje, dá para gastar até ${money(forecast)} sem apertar.` : `Para não apertar, gaste até ${money(forecast / daysLeft)} por dia até o dia ${lastDay}.` });
     } else if (now.length) list.push({ key: 'entrada', text: 'Não vi nenhuma entrada neste mês. Já recebeu? Anote, para a conta ficar certa.', go: { label: 'Anotar entrada', href: '/transacao?tipo=receita' } });
 
     for (const s of savings().slice(0, 2)) {
@@ -158,5 +154,8 @@ export function advisor(input: AdvisorInput) {
     return list;
   }
 
-  return { tips, bills, savings, forecast };
+  /** What can still be spent this month. Null without an entry of money: there is nothing to compare with. */
+  const canSpend = t.income ? { total: Math.max(0, forecast), perDay: Math.max(0, forecast) / daysLeft, daysLeft, lastDay } : null;
+
+  return { tips, bills, savings, forecast, canSpend };
 }

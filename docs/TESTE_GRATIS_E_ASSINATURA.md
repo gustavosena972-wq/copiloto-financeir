@@ -1,3 +1,5 @@
+> **Atual (dezembro de 2026):** o app novo vende assinaturas com renovação automática, `zelo_pessoal` e `zelo_familia`, cada uma com os planos `mensal` e `anual`. Preços e passo a passo em `mobile-expo/loja/FICHA-DA-LOJA.md`. O texto abaixo é o histórico da versão 1.
+
 # Teste grátis de 7 dias e assinatura
 
 ## O que a versão 1.0.40 faz

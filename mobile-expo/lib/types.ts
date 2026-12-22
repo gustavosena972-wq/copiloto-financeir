@@ -20,6 +20,8 @@ export type Tx = {
   installment: { n: number; total: number } | null;
   recurrent: boolean;
   note: string | null;
+  /** Unpaid card purchases only: the card, and the day its bill is due (null when the card has no due day). */
+  card?: { id: string; nome: string; due: string | null; year: number; month: number };
 };
 
 export type TxInput = {
@@ -87,6 +89,9 @@ export type Access = {
   familyId: string;
   memberCount: number;
   memberLimit: number | null;
+  /** The plan is a subscription that Google charges again on `until`. */
+  renews: boolean;
+  yearly: boolean;
 };
 export type Member = { id: string; nome: string; papel: string };
 
@@ -106,7 +111,8 @@ export interface Repo {
   updateTx(id: string, input: TxInput): Promise<void>;
   /** Moves money between accounts. It is neither income nor expense. With `id`, edits that transfer. */
   saveTransfer(input: TransferInput, id?: string): Promise<void>;
-  deleteTx(id: string): Promise<void>;
+  /** Resolves to a function that puts the entry back as it was. */
+  deleteTx(id: string): Promise<() => Promise<void>>;
   setPaid(ids: string[], paid: boolean): Promise<void>;
 
   categories(): Promise<Category[]>;

@@ -11,6 +11,8 @@ import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { signOut } from '@/lib/auth';
+import { Linking } from 'react-native';
+import { MANAGE_URL } from '@/lib/billing';
 import { isDemo } from '@/lib/mode';
 import { queryClient, useAccess } from '@/lib/queries';
 import { repo } from '@/lib/repo';
@@ -65,6 +67,14 @@ export default function DeleteAccountScreen() {
           <FormCard>
             <Text bold className="text-foreground">Outras pessoas usam esta família</Text>
             <Text className="text-muted-foreground">Para proteger os dados delas, a exclusão só funciona depois que elas saírem. Cada uma pode excluir a própria conta nesta mesma tela.</Text>
+          </FormCard>
+        ) : null}
+
+        {a?.renews && owner ? (
+          <FormCard>
+            <Text bold className="text-foreground">Cancele a assinatura primeiro</Text>
+            <Text className="text-muted-foreground">Excluir a conta não para a cobrança. Só o Google Play cancela.</Text>
+            <PrimaryButton label="Cancelar no Google Play" onPress={() => { void Linking.openURL(MANAGE_URL); }} />
           </FormCard>
         ) : null}
 

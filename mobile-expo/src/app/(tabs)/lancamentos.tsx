@@ -5,6 +5,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ChipPick } from '@/components/app/form';
 import { EmptyState, MonthPill, SegmentedTabs } from '@/components/app/kit';
 import { TabScreen } from '@/components/app/shell';
+import { toastUndo } from '@/components/app/toast';
 import { TxRow } from '@/components/app/tx-row';
 import { LINK } from '@/components/app/touch';
 import { Box } from '@/components/ui/box';
@@ -150,7 +151,7 @@ export default function Transactions() {
               {g.items.length > 1 && g.net ? <Text size="xs" className="text-muted-foreground">{g.net > 0 ? '+ ' : '− '}{brl(Math.abs(g.net))}</Text> : null}
             </HStack>
             <Box className="rounded-2xl border border-border bg-card px-5">
-              {g.items.map((tx, i) => <TxRow key={tx.id} tx={tx} category={catName.get(tx.categoryId ?? '')} account={accountName.get(tx.accountId ?? '')} divider={i > 0} onPay={kind === 'apagar' ? () => pay.mutate(tx.id) : undefined} />)}
+              {g.items.map((tx, i) => <TxRow key={tx.id} tx={tx} category={catName.get(tx.categoryId ?? '')} account={accountName.get(tx.accountId ?? '')} divider={i > 0} onPay={kind === 'apagar' ? () => pay.mutate(tx.id, { onSuccess: () => toastUndo('Marcado como pago', () => repo().setPaid([tx.id], false)) }) : undefined} />)}
             </Box>
           </VStack>
         ))}

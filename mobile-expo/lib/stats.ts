@@ -43,11 +43,15 @@ export const shiftMonth = (y: number, m: number, delta: number) => {
 /** yyyy-mm-dd → dd/mm */
 export const shortDate = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : '');
 
+/** The day an expense has to be paid. A card purchase is paid with the bill, not on the day it was made. */
+export const dueOf = (tx: Pick<Tx, 'date' | 'card'>) => (tx.card ? tx.card.due : tx.date);
+
 /** An unpaid expense past its due date counts as overdue, even if the row says "pendente". */
-export function effectiveStatus(tx: Pick<Tx, 'kind' | 'status' | 'date'>, today = isoToday()) {
+export function effectiveStatus(tx: Pick<Tx, 'kind' | 'status' | 'date' | 'card'>, today = isoToday()) {
   if (tx.status === 'pago') return 'pago' as const;
-  if (tx.kind === 'despesa' && tx.date && tx.date < today) return 'atrasado' as const;
-  return tx.status;
+  const due = dueOf(tx);
+  if (tx.kind === 'despesa' && due && due < today) return 'atrasado' as const;
+  return tx.card ? 'pendente' as const : tx.status;
 }
 
 export function totals(items: Tx[]) {
@@ -105,7 +109,7 @@ export type MonthTip = { key: string; text: string };
 export function monthTips(items: Tx[], before: Tx[], cats: Category[], month: { year: number; month: number }, today = isoToday()): MonthTip[] {
   const t = totals(items);
   const tips: MonthTip[] = [];
-  const late = items.filter(x => effectiveStatus(x, today) === 'atrasado');
+  const late = toPayList(items, today).filter(x => x.late);
   if (late.length) tips.push({ key: 'atrasado', text: `${late.length === 1 ? 'Tem 1 conta atrasada' : `Tem ${late.length} contas atrasadas`}: ${brl(late.reduce((a, x) => a + x.amount, 0))}.` });
   if (t.toPay > 0) tips.push({ key: 'pagar', text: `Ainda falta pagar ${brl(t.toPay)} neste mês.` });
   if (t.balance >= 0) tips.push({ key: 'sobra', text: t.balance > 0 ? `Pelo que você anotou, sobram ${brl(t.balance)}.` : 'Pelo que você anotou, entra e sai o mesmo valor.' });
@@ -137,6 +141,42 @@ export function billCycle(card: Pick<Account, 'diaFechamento' | 'diaVencimento'>
     closes: clampDay(y, m, card.diaFechamento),
     due: card.diaVencimento ? clampDay(dueAt.year, dueAt.month, card.diaVencimento) : null,
   };
+}
+
+/** Tells each unpaid card purchase which bill it belongs to and when that bill is due. */
+export function withCards(items: Tx[], accounts: Account[]): Tx[] {
+  const cards = new Map(accounts.filter(a => a.tipo === 'cartao').map(a => [a.id, a]));
+  if (!cards.size) return items;
+  return items.map(t => {
+    const c = t.kind === 'despesa' && t.status !== 'pago' && t.accountId ? cards.get(t.accountId) : undefined;
+    if (!c) return t;
+    let bill = { year: t.year, month: t.month };
+    let due: string | null = null;
+    if (c.diaFechamento && t.date) {
+      const [y, m] = t.date.split('-').map(Number);
+      bill = t.date < billCycle(c, y, m)!.closes ? { year: y, month: m } : shiftMonth(y, m, 1);
+      due = billCycle(c, bill.year, bill.month)!.due;
+    } else if (c.diaVencimento) {
+      const next = shiftMonth(t.year, t.month, 1); // no closing day: the month's purchases are due in the next one
+      due = clampDay(next.year, next.month, c.diaVencimento);
+    }
+    return { ...t, card: { id: c.id, nome: c.nome, due, ...bill } };
+  });
+}
+
+export type ToPay = { key: string; title: string; amount: number; date: string; late: boolean; tx: Tx; card: Tx['card'] };
+/** What is left to pay, by due date: each bill is one line, and so is each open card bill. */
+export function toPayList(items: Tx[], today = isoToday()): ToPay[] {
+  const map = new Map<string, ToPay>();
+  for (const t of items) {
+    const date = dueOf(t);
+    if (t.kind !== 'despesa' || t.status === 'pago' || !date) continue;
+    const key = t.card ? `${t.card.id}-${t.card.year}-${t.card.month}` : t.id;
+    const cur = map.get(key);
+    if (cur) cur.amount = Math.round((cur.amount + t.amount) * 100) / 100;
+    else map.set(key, { key, title: t.card ? `Fatura ${t.card.nome}` : t.title, amount: t.amount, date, late: date < today, tx: t, card: t.card });
+  }
+  return [...map.values()].sort((a, b) => a.date.localeCompare(b.date));
 }
 
 /** The card's purchases in one bill. `items` must cover the chosen month and the one before it. */

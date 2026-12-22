@@ -7,6 +7,7 @@ import { goBack, InnerScreen } from '@/components/app/shell';
 import { Box } from '@/components/ui/box';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
+import { toastUndo } from '@/components/app/toast';
 import { VStack } from '@/components/ui/vstack';
 import { formatDate } from '@/lib/create-rules';
 import { useAccounts, useMonthTxs, useWrite } from '@/lib/queries';
@@ -57,7 +58,7 @@ export default function TransferForm() {
     } catch (e) { setError((e as Error).message); }
   }
   async function del() {
-    try { await remove.mutateAsync(params.id!); goBack('/contas'); } catch (e) { setError((e as Error).message); }
+    try { toastUndo('Transferência apagada', await remove.mutateAsync(params.id!)); goBack('/contas'); } catch (e) { setError((e as Error).message); }
   }
 
   return (

@@ -5,7 +5,8 @@ import { useSyncExternalStore } from 'react';
 import { isDemo } from './mode';
 import { repo } from './repo';
 import { demoIsSample } from './repo-demo';
-import { getCurrency, onCurrency } from './stats';
+import { getCurrency, onCurrency, withCards } from './stats';
+import type { Tx } from './types';
 
 export const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1 }, mutations: { retry: 0 } },
@@ -20,11 +21,17 @@ function useQuery<T>(options: UseQueryOptions<T>) {
   return useTanstackQuery(options);
 }
 
+/** Entries, with the due date of the bill on the card purchases. */
+async function readTxs(load: () => Promise<Tx[]>) {
+  const [items, accounts] = await Promise.all([load(), queryClient.fetchQuery({ queryKey: k('accounts'), queryFn: () => repo().accounts(), staleTime: 30_000 })]);
+  return withCards(items, accounts);
+}
+
 export const useProfile = () => useQuery({ queryKey: k('profile'), queryFn: () => repo().profile() });
 export const useAccess = () => useQuery({ queryKey: k('access'), queryFn: () => repo().access() });
 export const useMembers = () => useQuery({ queryKey: k('members'), queryFn: () => repo().members() });
-export const useMonthTxs = (y: number, m: number) => useQuery({ queryKey: k('month', y, m), queryFn: () => repo().month(y, m) });
-export const useYearTxs = (y: number) => useQuery({ queryKey: k('year', y), queryFn: () => repo().year(y) });
+export const useMonthTxs = (y: number, m: number) => useQuery({ queryKey: k('month', y, m), queryFn: () => readTxs(() => repo().month(y, m)) });
+export const useYearTxs = (y: number) => useQuery({ queryKey: k('year', y), queryFn: () => readTxs(() => repo().year(y)) });
 export const useCategories = () => useQuery({ queryKey: k('categories'), queryFn: () => repo().categories() });
 export const useTags = () => useQuery({ queryKey: k('tags'), queryFn: () => repo().tags() });
 export const useAccounts = () => useQuery({ queryKey: k('accounts'), queryFn: () => repo().accounts() });
@@ -41,14 +48,14 @@ export const useMonthsTxs = (months: { year: number; month: number }[]) =>
     queryKey: k('months', months.map(x => `${x.year}-${x.month}`).join(',')),
     queryFn: async () => {
       const years = [...new Set(months.map(x => x.year))];
-      const all = (await Promise.all(years.map(y => repo().year(y)))).flat();
+      const all = await readTxs(async () => (await Promise.all(years.map(y => repo().year(y)))).flat());
       const wanted = new Set(months.map(x => `${x.year}-${x.month}`));
       return all.filter(t => wanted.has(`${t.year}-${t.month}`));
     },
   });
 
 /** Wraps a write so that, once it succeeds, every cached read is refreshed. */
-export function useWrite<A>(fn: (args: A) => Promise<unknown>) {
+export function useWrite<A, R = unknown>(fn: (args: A) => Promise<R>) {
   return useMutation({
     mutationFn: fn,
     onSuccess: () => queryClient.invalidateQueries(),

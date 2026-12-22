@@ -5,7 +5,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Chip, ChipMulti, ChipPick, DeleteButton, ErrorBox, Field, FormCard, PrimaryButton } from '@/components/app/form';
 import { IconTile, SegmentedTabs } from '@/components/app/kit';
 import { goBack, InnerScreen } from '@/components/app/shell';
-import { toast } from '@/components/app/toast';
+import { toast, toastUndo } from '@/components/app/toast';
 import { HStack } from '@/components/ui/hstack';
 import { Icon } from '@/components/ui/icon';
 import { Input, InputField } from '@/components/ui/input';
@@ -104,7 +104,7 @@ export default function TransactionForm() {
     } catch (e) { setError((e as Error).message); }
   }
   async function del() {
-    try { await remove.mutateAsync(undefined); goBack('/lancamentos'); } catch (e) { setError((e as Error).message); }
+    try { toastUndo(`${kind === 'despesa' ? 'Gasto apagado' : 'Entrada apagada'}`, await remove.mutateAsync(undefined)); goBack('/lancamentos'); } catch (e) { setError((e as Error).message); }
   }
 
   const statusTabs = [{ key: 'pago', label: 'Sim' }, { key: 'pendente', label: 'Ainda não' }] as const;
@@ -127,7 +127,7 @@ export default function TransactionForm() {
             <HStack className="items-center gap-2 border-b border-border">
               <Text size="2xl" bold className="text-foreground">{getCurrency().symbol}</Text>
               <Input className="h-16 flex-1 border-0 bg-transparent px-0 shadow-none">
-                <InputField value={amountText} onChangeText={setAmountText} placeholder="0,00" keyboardType="decimal-pad" aria-label="Valor" className={`min-w-0 px-0 ${amountText.length > 9 ? 'text-3xl' : 'text-4xl'} font-bold text-foreground`} />
+                <InputField value={amountText} onChangeText={setAmountText} placeholder="0,00" keyboardType="decimal-pad" autoFocus={!editing} aria-label="Valor" className={`min-w-0 px-0 ${amountText.length > 9 ? 'text-3xl' : 'text-4xl'} font-bold text-foreground`} />
               </Input>
             </HStack>
           </VStack>

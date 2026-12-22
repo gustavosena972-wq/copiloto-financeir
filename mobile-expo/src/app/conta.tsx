@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pencil, ReceiptText } from 'lucide-react-native';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
 import { ACCOUNT_LABEL } from '@/components/app/account-icon';
 import { Bar, ChipPick, ErrorBox, Notice, PrimaryButton } from '@/components/app/form';
@@ -12,14 +12,17 @@ import { HStack } from '@/components/ui/hstack';
 import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
+import { toastUndo } from '@/components/app/toast';
 import { VStack } from '@/components/ui/vstack';
-import { usePeriod } from '@/lib/period';
+import { usePeriod, visitMonth } from '@/lib/period';
 import { useAccounts, useBalances, useCategories, useMonthsTxs, useWrite } from '@/lib/queries';
 import { repo } from '@/lib/repo';
 import { brl, cardBill, isoToday, lastMonths, shortDate, totals } from '@/lib/stats';
 
 export default function AccountDetail() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, y, m } = useLocalSearchParams<{ id: string; y?: string; m?: string }>();
+  // Opened from a bill: shows that bill's month, and leaves the other screens where they were.
+  useEffect(() => (y && m ? visitMonth(Number(y), Number(m)) : undefined), [y, m]);
   const p = usePeriod();
   const accounts = useAccounts();
   const balances = useBalances();
@@ -49,7 +52,8 @@ export default function AccountDetail() {
     } catch (e) { setError((e as Error).message); return; }
     try {
       await pay.mutateAsync(ids);
-      setMsg('Fatura marcada como paga.');
+      if (payFrom) setMsg('Fatura marcada como paga.');
+      else toastUndo('Fatura marcada como paga', () => repo().setPaid(ids, false));
     } catch (e) { setError(`${payFrom ? 'O valor saiu da conta, mas as compras não foram marcadas como pagas. Marque cada compra como paga. ' : ''}${(e as Error).message}`); }
   }
 

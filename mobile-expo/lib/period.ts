@@ -21,6 +21,13 @@ onNewDay(() => {
   if (!same(was, real)) set(same(current, was) ? real : { ...current });
 });
 
+/** Shows another month and returns how to go back to the one the person was on. */
+export function visitMonth(year: number, month: number) {
+  const from = current;
+  set({ year, month });
+  return () => set(from);
+}
+
 export function usePeriod() {
   const p = useSyncExternalStore(l => { listeners.add(l); return () => listeners.delete(l); }, () => current, () => current);
   return {

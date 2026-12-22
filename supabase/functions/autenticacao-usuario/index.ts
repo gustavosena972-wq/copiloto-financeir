@@ -7,7 +7,7 @@ const PWNED_PASSWORD_MESSAGE =
   "Essa senha já apareceu em vazamentos de dados em outros sites. Escolha uma senha diferente.";
 
 // Terms and privacy versions the client showed. Older clients do not send one and showed "v2".
-const LEGAL_VERSIONS = new Set(["termos-v4+privacidade-v3"]);
+const LEGAL_VERSIONS = new Set(["termos-v5+privacidade-v4", "termos-v4+privacidade-v3"]);
 
 /** What goes to public.consentimentos: the accepted texts plus the declaration of being 18 or older. */
 function consentRecord(payload: Record<string, unknown>): string {

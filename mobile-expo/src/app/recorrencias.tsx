@@ -9,7 +9,8 @@ import { HStack } from '@/components/ui/hstack';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
-import { usePeriod } from '@/lib/period';
+import { writeFixed } from '@/lib/fixed-bills';
+import { fixedStart } from '@/lib/fixed-rules';
 import { useAccounts, useCategories, useRecurrences, useWrite } from '@/lib/queries';
 import { repo } from '@/lib/repo';
 import { check, recurrenceSchema } from '@/lib/schemas';
@@ -19,7 +20,6 @@ import type { Frequency, Recurrence, RecurrenceInput } from '@/lib/types';
 const FREQ: Record<Frequency, string> = { mensal: 'Todo mês', bimestral: 'A cada 2 meses', trimestral: 'A cada 3 meses', semestral: 'A cada 6 meses', anual: 'Todo ano' };
 
 export default function Recurrences() {
-  const p = usePeriod();
   const list = useRecurrences();
   const cats = useCategories();
   const accounts = useAccounts();
@@ -34,10 +34,13 @@ export default function Recurrences() {
   const [error, setError] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
 
-  const save = useWrite((r: RecurrenceInput) => repo().saveRecurrence(r));
+  const save = useWrite(async (r: RecurrenceInput) => {
+    await repo().saveRecurrence(r);
+    const [y, m] = isoToday().split('-').map(Number);
+    if (r.ativa && !r.id && r.dataInicio <= isoToday()) await writeFixed(y, m);
+  });
   const toggle = useWrite(({ id, on }: { id: string; on: boolean }) => repo().toggleRecurrence(id, on));
   const remove = useWrite((id: string) => repo().deleteRecurrence(id));
-  const generate = useWrite(() => repo().generateRecurrences(p.year, p.month));
 
   const open = (r: Recurrence | 'new') => {
     setError(null); setMsg(null); setEditing(r);
@@ -51,19 +54,13 @@ export default function Recurrences() {
     const v = check(recurrenceSchema, { descricao, valor, diaMes: dia });
     if (!v.ok) { setError(v.error); return; }
     const cur = editing && editing !== 'new' ? editing : null;
+    const start = cur?.dataInicio ?? fixedStart(v.data.diaMes, isoToday());
     try {
       await save.mutateAsync({
         id: cur?.id, tipo, descricao: v.data.descricao, valor: v.data.valor, diaMes: v.data.diaMes, frequencia: freq,
-        categoryId, accountId, dataInicio: cur?.dataInicio ?? isoToday(), ativa: cur?.ativa ?? true,
+        categoryId, accountId, dataInicio: start, ativa: cur?.ativa ?? true,
       });
-      setEditing(null); setMsg('Conta fixa salva.');
-    } catch (e) { setError((e as Error).message); }
-  }
-  async function run() {
-    setError(null); setMsg(null);
-    try {
-      const n = await generate.mutateAsync(undefined) as number;
-      setMsg(n ? `${n} ${n === 1 ? 'conta anotada' : 'contas anotadas'} em ${p.label.toLowerCase()}. Veja em Transações.` : `${p.label} já está com todas anotadas.`);
+      setEditing(null); setMsg(cur ? 'Conta fixa salva. A mudança vale a partir do próximo mês.' : start > isoToday() ? 'Conta fixa salva. Ela começa no próximo mês, porque o dia já passou.' : 'Conta fixa salva e já anotada neste mês.');
     } catch (e) { setError((e as Error).message); }
   }
 
@@ -117,10 +114,7 @@ export default function Recurrences() {
           <VStack className="gap-3 rounded-3xl bg-primary p-5">
             <Text size="sm" className="text-white/80">Seus gastos fixos por mês</Text>
             <Text className="text-3xl font-bold text-white">{brl(monthly)}</Text>
-            <Text size="xs" className="text-white/80">Toque abaixo uma vez por mês. O que já estiver anotado não repete.</Text>
-            <Pressable accessibilityRole="button" onPress={run} className="hover:opacity-80 active:opacity-80 items-center rounded-full bg-white/20 py-3">
-              <Text bold className="text-white">{generate.isPending ? 'Anotando…' : `Anotar todas em ${p.label.toLowerCase()}`}</Text>
-            </Pressable>
+            <Text size="sm" className="text-white/80">O Zelo anota todas sozinho no começo de cada mês.</Text>
           </VStack>
         ) : null}
         <Notice message={msg} />
@@ -134,7 +128,7 @@ export default function Recurrences() {
             </Pressable>
             <Switch on={r.ativa} onChange={on => toggle.mutate({ id: r.id, on })} label={`${r.descricao} ativa`} />
           </HStack>
-        )) : <EmptyState icon={Repeat} buddy="moeda" title="O que se repete todo mês?" help="Aluguel, internet, salário. Você cadastra uma vez e não precisa anotar de novo a cada mês: é só tocar em um botão." />}
+        )) : <EmptyState icon={Repeat} buddy="moeda" title="O que se repete todo mês?" help="Aluguel, internet, salário. Você cadastra uma vez e o Zelo anota todo mês." />}
       </VStack>
     </InnerScreen>
   );

@@ -141,17 +141,20 @@ export const supabaseRepo: Repo = {
   },
   async access(): Promise<Access> {
     const f = await fam();
-    const [mem, tester, admin, count] = await Promise.all([
+    const [mem, tester, admin, count, sub] = await Promise.all([
       supabase.from('membros').select('papel,familias(acesso_ate,plano)').eq('usuario_id', f.userId).maybeSingle(),
       supabase.rpc('is_internal_tester'),
       supabase.rpc('eh_admin'),
       supabase.from('membros').select('id', { count: 'exact', head: true }).eq('familia_id', f.familyId),
+      supabase.rpc('minha_assinatura'),
     ]);
     const fm = mem.data?.familias as { acesso_ate?: string | null; plano?: string | null } | null | undefined;
     const role = (mem.data?.papel as string | undefined) ?? 'dono';
     const until = fm?.acesso_ate ?? null;
     const paid = !!until && new Date(until) > new Date();
     const plan = (['pro', 'max', 'ultra'].includes(fm?.plano ?? '') ? fm?.plano : null) as PlanKey | null;
+    // Before the subscription tables exist on the server this only answers with an error, and there is nothing to renew.
+    const s = sub.data as { renova?: boolean; plano_base?: string } | null;
     const left = Math.ceil((new Date(f.createdAt).getTime() + 7 * 864e5 - Date.now()) / 864e5);
     let state: Access['state'] = 'ended';
     if (paid) state = 'paid';
@@ -162,6 +165,7 @@ export const supabaseRepo: Repo = {
     return {
       state, plan: paid ? plan : null, until, daysLeft: state === 'trial' ? left : null, role,
       userId: f.userId, familyId: f.familyId, memberCount: count.count ?? 1, memberLimit,
+      renews: paid && s?.renova === true, yearly: s?.plano_base === 'anual',
     };
   },
   async members(): Promise<Member[]> {
@@ -239,7 +243,16 @@ export const supabaseRepo: Repo = {
     if (txId) check(await supabase.from('lancamentos').update(row).eq('id', txId));
     else check(await supabase.from('lancamentos').insert({ ...row, familia_id: f.familyId, criado_por: f.userId }));
   },
-  async deleteTx(txId) { check(await supabase.from('lancamentos').delete().eq('id', txId)); },
+  async deleteTx(txId) {
+    // The whole row is kept in memory, so undoing brings back the same entry (installment, tags, who wrote it).
+    const row = check(await supabase.from('lancamentos').select('*').eq('id', txId).single());
+    const links = check(await supabase.from('lancamento_tags').select('*').eq('lancamento_id', txId)) ?? [];
+    check(await supabase.from('lancamentos').delete().eq('id', txId));
+    return async () => {
+      check(await supabase.from('lancamentos').insert(row));
+      if (links.length) check(await supabase.from('lancamento_tags').insert(links));
+    };
+  },
   async setPaid(ids, paid) {
     if (!ids.length) return;
     check(await supabase.from('lancamentos').update({ status: paid ? 'pago' : 'pendente', data_pagamento: paid ? todayIso() : null }).in('id', ids));

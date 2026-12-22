@@ -42,3 +42,5 @@ jobs:
         run: deno check supabase/functions/copiloto-ia/index.ts
       - name: Test leaked-password check
         run: deno test supabase/functions/_shared/pwned-password.test.ts
+      - name: Test Google Play subscription rules
+        run: deno test supabase/functions/google-play-purchase/subscription.test.ts

@@ -8,7 +8,7 @@ import { setReminders } from './notify';
 import { OFFERS_READY } from './config';
 import { fetchPromos } from './promo';
 import { markPromoSeen, watchPromos } from './promo-watch';
-import { useAccess, useCategories, useGoals, useMonthsTxs, useRecurrences } from './queries';
+import { useAccess, useAccounts, useCategories, useGoals, useMonthsTxs, useRecurrences } from './queries';
 import { usePrefs } from './reminder-prefs';
 import { planReminders } from './reminders';
 import { lastMonths, shiftMonth } from './stats';
@@ -40,12 +40,16 @@ export function usePlannedReminders() {
   const today = useToday();
   const txs = useWindow(today);
   const recurrences = useRecurrences();
+  const accounts = useAccounts();
   const access = useAccess();
   const over = useZelo()?.savings().find(x => x.over)?.name ?? null;
   const list = useMemo(
-    () => (prefs && txs.data && recurrences.data && !access.isLoading ? planReminders({ txs: txs.data, recurrences: recurrences.data, access: access.data ?? null, prefs, over }) : null),
+    () => (prefs && txs.data && recurrences.data && !access.isLoading ? planReminders({
+      txs: txs.data, recurrences: recurrences.data.map(r => ({ ...r, cartao: accounts.data?.some(a => a.id === r.accountId && a.tipo === 'cartao') })),
+      access: access.data ?? null, prefs, over,
+    }) : null),
     // `today` rebuilds the list when the day turns.
-    [today, prefs, txs.data, recurrences.data, access.data, access.isLoading, over],
+    [today, prefs, txs.data, recurrences.data, accounts.data, access.data, access.isLoading, over],
   );
   return { prefs, list };
 }

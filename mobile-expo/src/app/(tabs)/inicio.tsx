@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { ArrowDownRight, ArrowUpRight, CalendarClock, PieChart } from 'lucide-react-native';
+import { ArrowDownRight, ArrowUpRight, CalendarClock, CreditCard, PieChart } from 'lucide-react-native';
 import React, { useEffect, useMemo, useState } from 'react';
 
 import { CategoryDonut, MonthBars } from '@/components/app/charts';
@@ -16,7 +16,7 @@ import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
-import { recoverOnOpen } from '@/lib/billing';
+import { syncOnOpen } from '@/lib/billing';
 import { isDemo } from '@/lib/mode';
 import { usePeriod } from '@/lib/period';
 import { askPermission } from '@/lib/notify';
@@ -25,9 +25,10 @@ import type { Tip } from '@/lib/advisor';
 import { toast } from '@/components/app/toast';
 import { usePromo, useZelo } from '@/lib/zelo';
 import { queryClient, useAccess, useCategories, useGoals, useMonthsTxs, useProfile } from '@/lib/queries';
-import { brl, byCategory, byMonth, effectiveStatus, isoOf, lastMonths, MONTHS, monthTips, shiftMonth, shortDate, totals } from '@/lib/stats';
+import { brl, byCategory, byMonth, isoOf, lastMonths, MONTHS, monthTips, shiftMonth, shortDate, toPayList, totals } from '@/lib/stats';
 
-function Hero({ month, balance, income, expenses }: { month: string; balance: number; income: number; expenses: number }) {
+type CanSpend = { total: number; perDay: number; daysLeft: number; lastDay: number };
+function Hero({ month, balance, income, expenses, spend }: { month: string; balance: number; income: number; expenses: number; spend: CanSpend | null }) {
   const narrow = useNarrow();
   return (
     <VStack className="gap-5 overflow-hidden rounded-3xl bg-primary p-5">
@@ -47,6 +48,20 @@ function Hero({ month, balance, income, expenses }: { month: string; balance: nu
           </HStack>
         ))}
       </HStack>
+      {spend ? (
+        <HStack className="items-center justify-between gap-3 border-t border-white/20 pt-4">
+          <VStack className="min-w-0 shrink">
+            <Text size="sm" className="text-white/80">Ainda dá para gastar</Text>
+            <Text size="xl" bold className="text-white">{brl(spend.total)}</Text>
+          </VStack>
+          {spend.total > 0 && spend.daysLeft > 1 ? (
+            <VStack className="items-end">
+              <Text bold className="text-white">{brl(spend.perDay)} por dia</Text>
+              <Text size="sm" className="text-white/80">até o dia {spend.lastDay}</Text>
+            </VStack>
+          ) : null}
+        </HStack>
+      ) : null}
     </VStack>
   );
 }
@@ -121,26 +136,24 @@ export default function Dashboard() {
   const cats = useCategories();
   const goals = useGoals();
   const profile = useProfile();
-  const userId = useAccess().data?.userId;
+  const access = useAccess().data;
 
   useEffect(() => {
-    if (!userId || isDemo()) return;
-    recoverOnOpen(userId).then(found => { if (found) void queryClient.invalidateQueries(); });
-  }, [userId]);
+    if (!access || isDemo()) return;
+    syncOnOpen(access).then(changed => { if (changed) void queryClient.invalidateQueries(); });
+  }, [access]);
 
   const month = useMemo(() => (txs.data ?? []).filter(t => t.year === p.year && t.month === p.month), [txs.data, p.year, p.month]);
   const t = totals(month);
   const slices = byCategory(month, cats.data ?? [], 4);
   const bars = byMonth(txs.data ?? [], months);
   const limit = isoOf(new Date(Date.now() + 7 * 864e5));
-  const upcoming = month
-    .filter(x => x.kind === 'despesa' && x.status !== 'pago' && x.date && x.date <= limit)
-    .sort((a, b) => String(a.date).localeCompare(String(b.date)))
-    .slice(0, 4);
+  const thisOne = `${p.year}-${String(p.month).padStart(2, '0')}`;
+  const upcoming = toPayList(txs.data ?? []).filter(x => x.date.startsWith(thisOne) && x.date <= limit).slice(0, 4);
   // This month the character uses everything it learned; in another month it only sums that month up.
   const brain = useZelo();
   const before = shiftMonth(p.year, p.month, -1);
-  const isNow = isoOf(new Date()).slice(0, 7) === `${p.year}-${String(p.month).padStart(2, '0')}`;
+  const isNow = isoOf(new Date()).slice(0, 7) === thisOne;
   const promo = usePromo();
   const said: Tip[] = isNow && brain ? brain.tips()
     : monthTips(month, (txs.data ?? []).filter(x => x.year === before.year && x.month === before.month), cats.data ?? [], p);
@@ -167,7 +180,7 @@ export default function Dashboard() {
       fab={{ label: 'Anotar gasto ou entrada', onPress: () => note(step ?? 'despesa') }}
     >
       <VStack className="gap-6">
-        <Hero month={MONTHS[p.month - 1]} balance={t.balance} income={t.income} expenses={t.expenses} />
+        <Hero month={MONTHS[p.month - 1]} balance={t.balance} income={t.income} expenses={t.expenses} spend={isNow && !step ? brain?.canSpend ?? null : null} />
 
         {step ? <FirstStep step={step} /> : (
           <>
@@ -177,12 +190,13 @@ export default function Dashboard() {
             {upcoming.length ? (
               <Section title="Contas a pagar" action="Ver todas" onAction={() => router.navigate({ pathname: '/lancamentos', params: { ver: 'apagar' } })}>
                 {upcoming.map((b, k) => {
-                  const late = effectiveStatus(b) === 'atrasado';
+                  const { late, card, tx } = b;
                   return (
-                    <Pressable key={b.id} accessibilityRole="button" onPress={() => router.push({ pathname: '/transacao', params: { id: b.id, y: String(b.year), m: String(b.month) } } as never)} className={ROW}>
+                    <Pressable key={b.key} accessibilityRole="button" className={ROW}
+                      onPress={() => router.push((card ? { pathname: '/conta', params: { id: card.id, y: String(card.year), m: String(card.month) } } : { pathname: '/transacao', params: { id: tx.id, y: String(tx.year), m: String(tx.month) } }) as never)}>
                       <ListItem
                         divider={k > 0}
-                        media={<IconTile icon={CalendarClock} tone="out" />}
+                        media={<IconTile icon={card ? CreditCard : CalendarClock} tone="out" />}
                         title={b.title}
                         description={`${late ? 'Venceu' : 'Vence'} em ${shortDate(b.date)}`}
                         trailing={<Text bold className={late ? 'text-destructive' : 'text-foreground'}>{brl(b.amount)}</Text>}

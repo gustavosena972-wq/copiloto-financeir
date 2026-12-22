@@ -125,7 +125,7 @@ function addMonths(isoDate: string, n: number) {
 export const demoRepo: Repo = {
   profile: () => wait(profile),
   async updateProfile(p) { Object.assign(profile, p); setCurrency(profile.moeda); },
-  access: () => wait<Access>({ state: 'trial', plan: null, until: null, daysLeft: 5, role: 'dono', userId: 'demo', familyId: 'demo', memberCount: 1, memberLimit: 1 }),
+  access: () => wait<Access>({ state: 'trial', plan: null, until: null, daysLeft: 5, role: 'dono', userId: 'demo', familyId: 'demo', memberCount: 1, memberLimit: 1, renews: false, yearly: false }),
   members: () => wait<Member[]>([{ id: 'm1', nome: profile.nome, papel: 'dono' }]),
   async createInvite() { return 'DEMO-4821'; },
   async deleteMyAccount() { /* nothing stored */ },
@@ -163,7 +163,11 @@ export const demoRepo: Repo = {
     if (cur) { Object.assign(cur, row); return; }
     txs.push({ id: id('x'), kind: 'transferencia', status: 'pago', categoryId: null, tagIds: [], installment: null, recurrent: false, ...row });
   },
-  async deleteTx(txId) { const k = txs.findIndex(x => x.id === txId); if (k >= 0) txs.splice(k, 1); },
+  async deleteTx(txId) {
+    const k = txs.findIndex(x => x.id === txId);
+    const gone = k >= 0 ? txs.splice(k, 1) : [];
+    return async () => { txs.push(...gone); };
+  },
   async setPaid(ids, paid) {
     for (const t of txs) if (ids.includes(t.id)) { t.status = paid ? 'pago' : 'pendente'; t.paidAt = paid ? todayIso : null; }
   },

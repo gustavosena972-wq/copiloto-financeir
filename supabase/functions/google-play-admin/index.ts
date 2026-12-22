@@ -177,7 +177,7 @@ Deno.serve(async (req: Request) => {
     if (error) return json({ error: "A solicitação de reembolso foi enviada, mas não foi possível atualizar o status interno. Atualize o painel e confira o pedido." }, 500);
     return json({ ok: true, status: "recusado", refundStatus });
   } catch (error) {
-    console.error("google-play-admin", error);
+    console.error("google-play-admin", error instanceof Error ? error.message : "erro desconhecido");
     return json({ error: "Não foi possível concluir a ação. Tente novamente." }, 500);
   }
 });

@@ -8,7 +8,7 @@ export const SUPABASE_KEY = 'sb_publishable__CjlaAIa2w5F_7HhOhJKkA_HeDFWxNS';
 export const APP_NAME = 'Zelo';
 export const SITE_URL = 'https://gustavosena972-wq.github.io/copiloto-financeir';
 /** Versions shown at sign-up and recorded with the acceptance. Keep in step with termos.html, privacidade.html and the server list. */
-export const LEGAL_VERSION = 'termos-v4+privacidade-v3';
+export const LEGAL_VERSION = 'termos-v5+privacidade-v4';
 
 /** Support on WhatsApp: country code + area code + number, digits only. Empty hides every "Fale com a gente". */
 export const SUPPORT_WHATSAPP: string = '5531999975835';

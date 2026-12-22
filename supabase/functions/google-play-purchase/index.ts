@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { parseJsonObjectRequest } from "../_shared/security.ts";
+import { type GoogleSubscription, readSubscription, type Subscription, subscriptionPlans } from "./subscription.ts";
 
 const ALLOWED_ORIGINS = new Set([
   "https://gustavosena972-wq.github.io",
@@ -108,6 +109,28 @@ async function consumePurchase(
   if (!response.ok) throw new Error("A Google Play não confirmou o processamento da compra.");
 }
 
+const PLAY = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/";
+
+/** Google's current answer about a subscription. */
+async function fetchSubscription(accessToken: string, packageName: string, purchaseToken: string): Promise<GoogleSubscription> {
+  const response = await fetch(
+    `${PLAY}${encodeURIComponent(packageName)}/purchases/subscriptionsv2/tokens/${encodeURIComponent(purchaseToken)}`,
+    { headers: { Authorization: "Bearer " + accessToken } },
+  );
+  const data = await response.json();
+  if (!response.ok) throw new Error("A Google Play não confirmou esta assinatura");
+  return data;
+}
+
+/** Google refunds a new subscription that nobody acknowledges within 3 days. */
+async function acknowledge(accessToken: string, packageName: string, productId: string, purchaseToken: string): Promise<void> {
+  const response = await fetch(
+    `${PLAY}${encodeURIComponent(packageName)}/purchases/subscriptions/${encodeURIComponent(productId)}/tokens/${encodeURIComponent(purchaseToken)}:acknowledge`,
+    { method: "POST", headers: { Authorization: "Bearer " + accessToken, "Content-Type": "application/json" }, body: "{}" },
+  );
+  if (!response.ok) throw new Error("A Google Play não registrou a confirmação");
+}
+
 async function sha256(value: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -152,11 +175,12 @@ Deno.serve(async (req: Request) => {
     const { data: userData, error: userError } = await userClient.auth.getUser(jwt);
     if (userError || !userData.user) return json({ error: "Sessão inválida." }, 401);
 
-    const productId = payload.productId;
-    const purchaseToken = payload.purchaseToken;
-    if (typeof productId !== "string" || !Object.hasOwn(products, productId)
-        || typeof purchaseToken !== "string"
-        || purchaseToken.length < 20 || purchaseToken.length > 4096) {
+    const refresh = payload.acao === "atualizar";
+    const productId = typeof payload.productId === "string" ? payload.productId : "";
+    const purchaseToken = typeof payload.purchaseToken === "string" ? payload.purchaseToken : "";
+    const isSubscription = Object.hasOwn(subscriptionPlans, productId);
+    if (!refresh && (!(isSubscription || Object.hasOwn(products, productId))
+        || purchaseToken.length < 20 || purchaseToken.length > 4096)) {
       return json({ error: "Dados da compra inválidos." }, 400);
     }
 
@@ -173,8 +197,8 @@ Deno.serve(async (req: Request) => {
       || "";
     const rateChecks = await Promise.all([
       admin.rpc("consume_auth_rate_limit", {
-        p_bucket_key: "purchase:user:" + await sha256(userData.user.id),
-        p_max_attempts: 10,
+        p_bucket_key: (refresh ? "purchase-sync:user:" : "purchase:user:") + await sha256(userData.user.id),
+        p_max_attempts: refresh ? 20 : 10,
         p_window_seconds: 600,
       }),
       ...(ip ? [admin.rpc("consume_auth_rate_limit", {
@@ -191,7 +215,58 @@ Deno.serve(async (req: Request) => {
       return json({ error: "Muitas tentativas de compra. Aguarde alguns minutos." }, 429);
     }
 
+    const save = (sub: Subscription, token: string, hash: string, owner: string, family: string, replaces: string | null) =>
+      admin.rpc("registrar_assinatura_google_play", {
+        p_usuario: owner, p_familia: family, p_produto: sub.productId, p_plano: sub.plan, p_plano_base: sub.basePlan, p_pacote: packageName,
+        p_token: token, p_token_hash: hash, p_pedido: sub.orderId, p_estado: sub.state, p_renova: sub.renews, p_expira: sub.expiresAt,
+        p_substitui_hash: replaces,
+      });
+
+    // Renewals, cancellations and refunds happen at Google: ask again about what this family already has.
+    if (refresh) {
+      const list = await admin.from("google_play_assinaturas").select("usuario_id,token_compra,token_hash,expira_em,conferida_em")
+        .eq("familia_id", membership.familia_id).eq("substituida", false).not("usuario_id", "is", null)
+        .order("expira_em", { ascending: false }).limit(2);
+      if (list.error) throw list.error;
+      const due = (list.data ?? []).filter((r) => {
+        const checked = Date.now() - Date.parse(r.conferida_em);
+        const ended = Date.now() - Date.parse(r.expira_em);
+        // Google forgets a token 60 days after the end.
+        return ended < 60 * 864e5 && checked > (ended > 0 ? 60_000 : 6 * 36e5);
+      });
+      if (due.length) {
+        const token = await googleAccessToken();
+        for (const row of due) {
+          const sub = readSubscription(await fetchSubscription(token, packageName, row.token_compra));
+          if (!sub) continue;
+          const saved = await save(sub, row.token_compra, row.token_hash, row.usuario_id, membership.familia_id, null);
+          if (saved.error) throw saved.error;
+        }
+      }
+      const family = await admin.from("familias").select("acesso_ate").eq("id", membership.familia_id).single();
+      if (family.error) throw family.error;
+      return json({ ok: true, status: "aprovado", acesso_ate: family.data.acesso_ate });
+    }
+
     const googleToken = await googleAccessToken();
+
+    if (isSubscription) {
+      const sub = readSubscription(await fetchSubscription(googleToken, packageName, purchaseToken));
+      if (!sub) return json({ ok: true, status: "pendente" });
+      const owner = userData.user.id;
+      if (sub.accountId !== await sha256(`copiloto-play-v1:${owner}:${membership.familia_id}`)) {
+        return json({ error: "Esta assinatura pertence a outra conta. Entre com a conta que assinou." }, 409);
+      }
+      const saved = await save(sub, purchaseToken, await sha256(purchaseToken), owner, membership.familia_id,
+        sub.replaces ? await sha256(sub.replaces) : null);
+      if (saved.error || !saved.data) throw saved.error || new Error("Assinatura não registrada");
+      // Google is told only after the access is saved. If this fails, the app tries again when it opens.
+      if (sub.needsAcknowledge && Date.parse(sub.expiresAt) > Date.now()) {
+        await acknowledge(googleToken, packageName, sub.productId, purchaseToken);
+      }
+      return json({ ok: true, status: Date.parse(sub.expiresAt) > Date.now() ? "aprovado" : "encerrado", acesso_ate: saved.data });
+    }
+
     const purchase = await verifyPurchase(googleToken, packageName, productId, purchaseToken);
     const tokenHash = await sha256(purchaseToken);
 

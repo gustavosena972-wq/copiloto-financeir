@@ -34,7 +34,8 @@ test('forecast sets aside what usually still comes this month', () => {
 });
 
 test('daily allowance uses the days that are left, today included', () => {
-  assert.match(say(make([...past, ...now])), /gaste até R\$ 100 por dia até o dia 31/); // 1200 / 12
+  assert.deepEqual(make([...past, ...now]).canSpend, { total: 1200, perDay: 100, daysLeft: 12, lastDay: 31 });
+  assert.equal(make(past).canSpend, null); // no money in yet: nothing to compare with
   assert.match(say(make([...past, pay('2026-12-05', 500), tx('2026-12-05', 1000, 'casa')])), /Cuidado: nesse ritmo, vão faltar R\$ 800/);
 });
 
