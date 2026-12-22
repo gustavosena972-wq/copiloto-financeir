@@ -208,7 +208,8 @@ export default function Dashboard() {
             <Today />
           </VStack>
           <HStack className="items-center flex-wrap justify-between gap-x-1.5 gap-y-2">
-            <HStack className={`items-center rounded-full ${trial ? 'border border-border bg-card' : ''}`}>
+            {/* Android draws a square border when it is added to a box already on screen, so the box is made anew. */}
+            <HStack key={trial ? 'trial' : 'plain'} className={trial ? 'items-center rounded-full border border-border bg-card' : 'items-center'}>
               <ProfileButton />
               {trial ? (
                 <Pressable accessibilityRole="button" accessibilityLabel={`Teste grátis, ${trial} ${trial === 1 ? 'dia restante' : 'dias restantes'}. Ver planos`}
