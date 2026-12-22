@@ -84,16 +84,18 @@ export function TabScreen({ tab, profile = true, title, badge, header, fab, ...b
 export const goBack = (fallback = '/inicio') => (router.canGoBack() ? router.back() : router.dismissTo(fallback as never));
 
 /** An inner screen: back arrow, title, optional right action and optional sticky footer. */
-export function InnerScreen({ title, right, footer, fallback, ...body }: Body & {
-  title: string; right?: React.ReactNode; footer?: React.ReactNode; fallback?: string;
+export function InnerScreen({ title, right, footer, fallback, back = true, ...body }: Body & {
+  title: string; right?: React.ReactNode; footer?: React.ReactNode; fallback?: string; back?: boolean;
 }) {
   const gutter = useGutter();
   return (
     <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom']} className="bg-background">
       <HStack className="shrink-0 items-center gap-1 pb-3 pt-1" style={{ ...COLUMN, paddingLeft: gutter - 16, paddingRight: gutter }}>
-        <Pressable accessibilityLabel="Voltar" onPress={() => goBack(fallback)} className="h-11 w-11 items-center justify-center rounded-full hover:bg-secondary active:bg-secondary">
-          <Icon as={ChevronLeft} size="xl" className="text-foreground" />
-        </Pressable>
+        {back ? (
+          <Pressable accessibilityLabel="Voltar" onPress={() => goBack(fallback)} className="h-11 w-11 items-center justify-center rounded-full hover:bg-secondary active:bg-secondary">
+            <Icon as={ChevronLeft} size="xl" className="text-foreground" />
+          </Pressable>
+        ) : <Box className="h-11 w-3" />}
         <Heading size="lg" className="flex-1 text-foreground" numberOfLines={1}>{title}</Heading>
         {right}
       </HStack>

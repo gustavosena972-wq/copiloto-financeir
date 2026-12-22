@@ -4,11 +4,10 @@ import React, { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Brand, RecoveryCode } from '@/components/app/auth-parts';
+import { Brand, RecoveryCodeScreen } from '@/components/app/auth-parts';
 import { ErrorBox, Field, PrimaryButton } from '@/components/app/form';
 import { LINK } from '@/components/app/touch';
 import { Box } from '@/components/ui/box';
-import { HStack } from '@/components/ui/hstack';
 import { Icon } from '@/components/ui/icon';
 import { Input, InputField, InputSlot } from '@/components/ui/input';
 import { Pressable } from '@/components/ui/pressable';
@@ -67,6 +66,13 @@ export default function LoginScreen() {
 
   const demo = () => { resetDemo(); setDemo(true); queryClient.clear(); router.replace('/inicio'); };
 
+  if (step === 'codigo') {
+    return (
+      <RecoveryCodeScreen title="Falta um passo" code={recovery ?? ''} action="Continuar" onDone={() => router.replace('/inicio')}
+        intro="Sua conta ainda não tinha um código de recuperação. Este é o seu." />
+    );
+  }
+
   return (
     <SafeAreaView style={{ flex: 1 }} className="bg-background">
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -118,13 +124,7 @@ export default function LoginScreen() {
                   <Text size="sm" className="text-muted-foreground">Entrar com outra conta</Text>
                 </Pressable>
               </VStack>
-            ) : (
-              <VStack className="gap-6">
-                <Text size="2xl" bold className="text-foreground">Guarde seu código</Text>
-                <RecoveryCode code={recovery ?? ''} />
-                <HStack><Box className="flex-1"><PrimaryButton label="Já guardei, continuar" onPress={() => router.replace('/inicio')} /></Box></HStack>
-              </VStack>
-            )}
+            ) : null}
           </VStack>
         </ScrollView>
       </KeyboardAvoidingView>

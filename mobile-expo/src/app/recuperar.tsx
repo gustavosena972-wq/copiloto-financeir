@@ -2,8 +2,8 @@ import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Linking } from 'react-native';
 
-import { RecoveryCode } from '@/components/app/auth-parts';
-import { ErrorBox, Field, FormCard, Notice, PrimaryButton } from '@/components/app/form';
+import { RecoveryCodeScreen } from '@/components/app/auth-parts';
+import { ErrorBox, Field, FormCard, PrimaryButton } from '@/components/app/form';
 import { InnerScreen } from '@/components/app/shell';
 import { LINK } from '@/components/app/touch';
 import { Pressable } from '@/components/ui/pressable';
@@ -34,13 +34,8 @@ export default function RecoverScreen() {
 
   if (newCode !== null) {
     return (
-      <InnerScreen title="Senha redefinida" fallback="/" footer={<PrimaryButton label="Ir para o login" onPress={() => router.replace('/')} />}>
-        <VStack className="gap-4 pt-2">
-          <Notice message="Pronto! Entre com a nova senha." />
-          <Text className="text-muted-foreground">O código antigo deixou de valer. Este é o novo:</Text>
-          {newCode ? <RecoveryCode code={newCode} /> : null}
-        </VStack>
-      </InnerScreen>
+      <RecoveryCodeScreen title="Senha nova criada" code={newCode} action="Entrar" onDone={() => router.replace('/')}
+        intro="Pronto, já pode entrar com a senha nova. O código antigo não vale mais. Este é o seu código novo." />
     );
   }
 
