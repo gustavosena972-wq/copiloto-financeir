@@ -12,10 +12,8 @@ import { VStack } from '@/components/ui/vstack';
 import { linkFamily } from '@/lib/auth';
 import { copyText } from '@/lib/files';
 import { isDemo } from '@/lib/mode';
-import { queryClient, useAccess, useMembers, useShared } from '@/lib/queries';
+import { queryClient, useAccess, useMembers } from '@/lib/queries';
 import { repo } from '@/lib/repo';
-import { debts } from '@/lib/split';
-import { brl, isoToday } from '@/lib/stats';
 import { router } from 'expo-router';
 
 const ROLE: Record<string, string> = { dono: 'Responsável', editor: 'Pode editar', leitor: 'Só visualiza' };
@@ -23,7 +21,6 @@ const ROLE: Record<string, string> = { dono: 'Responsável', editor: 'Pode edita
 export default function FamilyScreen() {
   const members = useMembers();
   const access = useAccess();
-  const shared = useShared();
   const [role, setRole] = useState<'editor' | 'leitor'>('editor');
   const [code, setCode] = useState<string | null>(null);
   const [join, setJoin] = useState('');
@@ -39,8 +36,6 @@ export default function FamilyScreen() {
   const a = access.data;
   const people = members.data ?? [];
   const others = people.filter(m => !m.eu);
-  const owed = shared.data ? debts(shared.data, isoToday()) : [];
-  const nameOf = (id: string) => (people.find(m => m.id === id)?.eu ? 'você' : shared.data?.people.find(p => p.id === id)?.nome ?? 'Alguém');
   const heirs = others.filter(m => m.login);
   const noFamily = /ligada a uma família/.test((members.error as Error | null)?.message ?? '');
   const isOwner = a?.role === 'dono';
@@ -96,23 +91,6 @@ export default function FamilyScreen() {
           </Box>
           {a ? <Text size="xs" className="text-muted-foreground">{a.memberCount} de {a.memberLimit ?? 'quantas quiser'} pessoas no seu plano.</Text> : null}
         </FormCard> : null}
-
-        {!noFamily && (others.length || owed.length) ? (
-          <FormCard title="Acerto de contas">
-            {owed.length ? owed.map(d => {
-              const key = `${d.from}-${d.to}`;
-              const from = nameOf(d.from);
-              return (
-                <VStack key={key} className="gap-3">
-                  <Text className="text-foreground">{from === 'você' ? 'Você' : from} deve <Text bold className="text-foreground">{brl(d.amount)}</Text> para {nameOf(d.to)}.</Text>
-                  {a && a.role !== 'leitor' ? (
-                    <PrimaryButton variant="outline" label="Já foi pago" busy={busy === key} onPress={() => run(key, () => repo().settle(d.from, d.to, d.amount), 'Acerto anotado.')} />
-                  ) : null}
-                </VStack>
-              );
-            }) : <Text size="sm" className="text-muted-foreground">Ninguém deve nada. Para dividir um gasto, ligue “Dividir com a família” ao anotar.</Text>}
-          </FormCard>
-        ) : null}
 
         {!noFamily && (isOwner || isDemo()) ? (
           <FormCard title="Convidar alguém">

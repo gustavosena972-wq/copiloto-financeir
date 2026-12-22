@@ -42,6 +42,12 @@ def find(label, seconds=60, cls=''):
         hits = [n for n in seen if label in (n['text'], n['content-desc']) and cls in n['class']]
         if hits:
             return hits[-1]
+        crash = adb('logcat', '-d', '-b', 'crash', check=False)
+        if PKG in crash:
+            raise SystemExit('o app fechou sozinho\n' + crash[-4000:])
+        wait = [n for n in seen if n['text'] == 'Wait']  # "isn't responding" from the slow emulator itself
+        if wait:
+            tap(wait[0])
         if time.time() > end:
             raise SystemExit(f'nao apareceu: {label}. Na tela: ' + ' | '.join(t for n in seen if (t := n['text'] or n['content-desc'])))
         time.sleep(1)
@@ -95,6 +101,5 @@ finally:
     shot('fim')
     api('/rest/v1/rpc/excluir_minha_conta', {}, token)
     print('conta de teste apagada')
-    crash = adb('logcat', '-d', '-b', 'crash', check=False)
-    if PKG in crash:
-        print(crash[-4000:]); raise SystemExit('o app fechou sozinho')
+if PKG in adb('logcat', '-d', '-b', 'crash', check=False):
+    raise SystemExit('o app fechou sozinho depois do teste')

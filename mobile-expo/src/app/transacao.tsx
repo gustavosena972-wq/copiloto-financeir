@@ -2,7 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { CalendarDays, ChevronDown, ChevronUp, Landmark, Minus, Plus, Tag as TagIcon, Tags } from 'lucide-react-native';
 import React, { useEffect, useMemo, useState } from 'react';
 
-import { Chip, ChipMulti, ChipPick, DeleteButton, ErrorBox, Field, FormCard, PrimaryButton, Switch } from '@/components/app/form';
+import { Chip, ChipMulti, ChipPick, DeleteButton, ErrorBox, Field, FormCard, PrimaryButton } from '@/components/app/form';
 import { IconTile, SegmentedTabs } from '@/components/app/kit';
 import { goBack, InnerScreen } from '@/components/app/shell';
 import { toast, toastUndo } from '@/components/app/toast';
@@ -14,12 +14,11 @@ import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { ensureCategory } from '@/lib/categories';
 import { formatDate, parseMoney } from '@/lib/create-rules';
-import { useAccounts, useCategories, useMembers, useMonthTxs, useSplit, useTags, useWrite } from '@/lib/queries';
+import { useAccounts, useCategories, useMonthTxs, useTags, useWrite } from '@/lib/queries';
 import { repo } from '@/lib/repo';
 import { check, txSchema } from '@/lib/schemas';
-import { equalParts } from '@/lib/split';
 import { brl, getCurrency } from '@/lib/stats';
-import type { Split, TxInput } from '@/lib/types';
+import type { TxInput } from '@/lib/types';
 
 const isoToBr = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 const moneyText = (v: number) => v.toFixed(2).replace('.', ',');
@@ -42,8 +41,6 @@ export default function TransactionForm() {
   const cats = useCategories();
   const tags = useTags();
   const accounts = useAccounts();
-  const members = useMembers();
-  const savedSplit = useSplit(params.id);
 
   const [kind, setKind] = useState<'despesa' | 'receita'>(params.tipo === 'receita' ? 'receita' : 'despesa');
   const [amountText, setAmountText] = useState('');
@@ -55,15 +52,13 @@ export default function TransactionForm() {
   const [tagIds, setTagIds] = useState<string[]>([]);
   const [status, setStatus] = useState<'pago' | 'pendente'>('pago');
   const [installments, setInstallments] = useState(1);
-  const [split, setSplit] = useState<Split | null>(null);
   const [note, setNote] = useState('');
   const [more, setMore] = useState(false); // installments, tags and note stay folded until needed
   const [error, setError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(!editing);
 
   useEffect(() => {
-    if (!existing || loaded || savedSplit.isLoading) return;
-    setSplit(savedSplit.data ?? null);
+    if (!existing || loaded) return;
     setKind(existing.kind === 'receita' ? 'receita' : 'despesa');
     setAmountText(moneyText(existing.amount));
     setTitle(existing.title);
@@ -75,7 +70,7 @@ export default function TransactionForm() {
     setNote(existing.note ?? '');
     setMore(!!existing.note || existing.tagIds.length > 0);
     setLoaded(true);
-  }, [existing, loaded, savedSplit.isLoading, savedSplit.data]);
+  }, [existing, loaded]);
 
   const save = useWrite(async (input: TxInput) => (editing ? repo().updateTx(params.id!, input) : repo().createTx(input)));
   const remove = useWrite(async () => repo().deleteTx(params.id!));
@@ -88,11 +83,6 @@ export default function TransactionForm() {
 
   // A card purchase is owed until the bill is paid.
   const isCard = accounts.data?.find(a => a.id === accountId)?.tipo === 'cartao';
-  // Only what the family sees can be split. Someone who left still shows on the entries they were part of.
-  const people = members.data ?? [];
-  const canSplit = kind === 'despesa' && (people.length > 1 || !!split) && !accounts.data?.find(a => a.id === accountId)?.particular;
-  const sharing = canSplit ? split : null;
-  const toggle = (id: string) => setSplit(s => s && ({ ...s, among: s.among.includes(id) ? s.among.filter(x => x !== id) : [...s.among, id] }));
   function pickAccount(v: string | null) {
     setAccountId(v);
     const next = accounts.data?.find(a => a.id === v)?.tipo === 'cartao';
@@ -103,12 +93,11 @@ export default function TransactionForm() {
     setError(null);
     const v = check(txSchema, { title, amount: amountText, date: dateText, installments, note });
     if (!v.ok) { setError(v.error); return; }
-    if (sharing && !sharing.among.some(x => x !== sharing.paidBy)) { setError('Escolha com quem dividir este gasto.'); return; }
     try {
       const category = newCat?.trim() ? await ensureCategory(newCat, kind) : categoryId;
       await save.mutateAsync({
         kind, title: v.data.title, amount: v.data.amount, date: v.data.date, status, categoryId: category, accountId, tagIds,
-        installments: editing ? 1 : installments, note: v.data.note || null, split: sharing,
+        installments: editing ? 1 : installments, note: v.data.note || null,
       });
       toast(editing ? 'Alteração salva' : `${kind === 'despesa' ? 'Gasto anotado' : 'Entrada anotada'}: ${brl(v.data.amount)}`);
       goBack('/lancamentos');
@@ -176,34 +165,6 @@ export default function TransactionForm() {
           ) : null}
           {isCard ? <Text size="xs" className="text-muted-foreground">Compra no cartão fica “A pagar” e entra na fatura.</Text> : null}
         </FormCard>
-
-        {canSplit ? (
-          <FormCard>
-            <HStack className="items-center justify-between gap-3">
-              <VStack className="flex-1">
-                <Text bold className="text-foreground">Dividir com a família</Text>
-                {!sharing ? <Text size="sm" className="text-muted-foreground">O Zelo soma quem deve para quem.</Text> : null}
-              </VStack>
-              <Switch on={!!sharing} label="Dividir com a família"
-                onChange={on => setSplit(on ? { paidBy: (people.find(m => m.eu) ?? people[0]).id, among: people.map(m => m.id) } : null)} />
-            </HStack>
-            {sharing ? (
-              <>
-                <VStack className="gap-2">
-                  <Text size="sm" className="font-medium text-foreground">Quem pagou?</Text>
-                  <ChipPick allowNone={false} options={people.map(m => ({ key: m.id, label: m.nome }))} value={sharing.paidBy} onChange={v => v && setSplit({ ...sharing, paidBy: v })} />
-                </VStack>
-                <VStack className="gap-2">
-                  <Text size="sm" className="font-medium text-foreground">Dividir entre</Text>
-                  <HStack className="flex-wrap gap-2">
-                    {people.map(m => <Chip key={m.id} label={m.nome} on={sharing.among.includes(m.id)} onPress={() => toggle(m.id)} />)}
-                  </HStack>
-                </VStack>
-                {sharing.among.length && Number.isFinite(amount) && amount > 0 ? <Text size="sm" className="text-muted-foreground">{brl(equalParts(amount / installments, sharing.among)[0]?.amount ?? 0)} para cada{installments > 1 ? ' por parcela' : ''}.</Text> : null}
-              </>
-            ) : null}
-          </FormCard>
-        ) : null}
 
         {existing?.installment ? (
           <Text size="sm" className="px-1 text-muted-foreground">Parcela {existing.installment.n} de {existing.installment.total}. A alteração vale só para esta parcela.</Text>

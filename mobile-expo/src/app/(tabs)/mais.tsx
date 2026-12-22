@@ -31,7 +31,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
     title: 'Você e a família',
     items: [
       { icon: UserRound, title: 'Perfil e configurações', help: 'Nome, rosto, moeda e segurança', route: '/perfil' },
-      { icon: Users, title: 'Família', help: 'Convide quem divide as contas', route: '/familia' },
+      { icon: Users, title: 'Família', help: 'Cuidem do dinheiro juntos', route: '/familia' },
       { icon: Crown, title: 'Planos', help: 'Seu acesso e os preços', route: '/planos' },
       { icon: CloudUpload, title: 'Seus dados', help: 'Importar extrato e fazer backup', route: '/backup' },
     ],

@@ -17,5 +17,10 @@ module.exports = ({ config }) => ({
     // Financial data and the session must not go to the phone's Google Drive backup.
     allowBackup: false,
   },
-  plugins: [...(config.plugins ?? []), './plugins/with-release-signing'],
+  plugins: [
+    ...(config.plugins ?? []),
+    // The code shrinker removed classes that WorkManager (reminders) only finds by name, and the app closed on opening.
+    ['expo-build-properties', { android: { enableMinifyInReleaseBuilds: false } }],
+    './plugins/with-release-signing',
+  ],
 });

@@ -1,9 +1,8 @@
 // Sample data kept in memory, so the demo can be used end to end:
 // create, edit and delete work, and nothing leaves the device.
 import {
-  Access, Account, AccountInput, Category, Goal, GoalInput, ImportItem, Member, Profile, Recurrence, RecurrenceInput, Repo, SharedSpend, Split, Tag, Tx, TransferInput, TxInput,
+  Access, Account, AccountInput, Category, Goal, GoalInput, ImportItem, Member, Profile, Recurrence, RecurrenceInput, Repo, Tag, Tx, TransferInput, TxInput,
 } from './types';
-import { equalParts } from './split';
 import { setCurrency } from './stats';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -114,8 +113,6 @@ export function clearDemo() {
   isSample = false;
 }
 
-const splits = new Map<string, Split>();
-const payments: SharedSpend['payments'] = [];
 const wait = <T>(value: T) => new Promise<T>(r => setTimeout(() => r(structuredCloneSafe(value)), 120));
 function structuredCloneSafe<T>(v: T): T { return v === undefined ? v : JSON.parse(JSON.stringify(v)); }
 
@@ -149,7 +146,6 @@ export const demoRepo: Repo = {
         categoryId: i.categoryId, accountId: i.accountId, tagIds: [...i.tagIds],
         installment: total > 1 ? { n, total } : null, recurrent: false, note: i.note,
       });
-      if (i.split) splits.set(txs[txs.length - 1].id, i.split);
     }
   },
   async updateTx(txId, i) {
@@ -161,17 +157,7 @@ export const demoRepo: Repo = {
       paidAt: i.status === 'pago' ? (t.paidAt ?? todayIso) : null, categoryId: i.categoryId, accountId: i.accountId,
       tagIds: [...i.tagIds], note: i.note,
     });
-    if (i.split) splits.set(txId, i.split); else splits.delete(txId);
   },
-  split: txId => wait(splits.get(txId) ?? null),
-  async shared() {
-    return wait<SharedSpend>({
-      people: (await demoRepo.members()).map(m => ({ id: m.id, nome: m.nome })),
-      spends: txs.flatMap(t => { const s = splits.get(t.id); return s ? [{ paidBy: s.paidBy, date: t.date, paid: t.status === 'pago', parts: equalParts(t.amount, s.among) }] : []; }),
-      payments,
-    });
-  },
-  async settle(from, to, amount) { payments.push({ from, to, amount }); },
   async saveTransfer(i: TransferInput, txId?: string) {
     const [y, m] = i.date.split('-').map(Number);
     const row = { title: i.title, amount: i.amount, date: i.date, paidAt: i.date, year: y, month: m, accountId: i.fromId, toAccountId: i.toId, note: i.note };
