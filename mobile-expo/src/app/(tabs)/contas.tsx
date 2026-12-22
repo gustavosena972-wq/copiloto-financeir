@@ -44,7 +44,7 @@ export default function AccountsTab() {
       loading={accounts.isLoading}
       error={accounts.error}
       onRefresh={() => Promise.all([accounts.refetch(), balances.refetch(), month.refetch()])}
-      fab={{ label: view === 'contas' ? 'Adicionar conta' : 'Adicionar cartão', onPress: () => router.push({ pathname: '/conta-form', params: { tipo: view === 'contas' ? 'conta' : 'cartao' } } as never) }}
+      fab={{ label: view === 'contas' ? 'Adicionar conta' : 'Adicionar cartão', word: view === 'contas' ? 'Conta' : 'Cartão', onPress: () => router.push({ pathname: '/conta-form', params: { tipo: view === 'contas' ? 'conta' : 'cartao' } } as never) }}
     >
       {view === 'contas' ? (
         <VStack className="gap-6">

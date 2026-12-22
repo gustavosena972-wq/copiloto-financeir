@@ -208,7 +208,7 @@ export default function Dashboard() {
       loading={txs.isLoading || cats.isLoading}
       error={txs.error}
       onRefresh={() => txs.refetch()}
-      fab={{ label: 'Anotar gasto ou entrada', onPress: () => note(step ?? 'despesa') }}
+      fab={{ label: 'Anotar gasto ou entrada', word: 'Anotar', onPress: () => note(step ?? 'despesa') }}
     >
       <VStack className="gap-6">
         <Hero month={MONTHS[p.month - 1]} balance={t.balance} income={t.income} expenses={t.expenses} spend={isNow && !step ? brain?.canSpend ?? null : null} />

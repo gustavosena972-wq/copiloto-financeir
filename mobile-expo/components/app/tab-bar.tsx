@@ -26,7 +26,8 @@ const INSET = 4; // space inside the bar, before the first tab
 const PILL = 46;
 const MAX = 520; // on wide screens the bar stops growing and stays centred
 
-export type AddAction = { label: string; onPress: () => void };
+/** `word` is written under the +, so it says what it does in this tab. */
+export type AddAction = { label: string; word: string; onPress: () => void };
 /** What + does in each tab; every tab fills in its own (see TabScreen). */
 export const addActions = signal<Partial<Record<TabKey, AddAction>>>({});
 
@@ -113,8 +114,9 @@ export function BottomNav({ state, position, navigateToTab }: MaterialTopTabBarP
         </View>
         {add ? (
           <Pressable accessibilityRole="button" accessibilityLabel={add.label} onPress={add.onPress}
-            className="h-[60px] w-[60px] items-center justify-center rounded-full bg-highlight shadow-lg hover:bg-primary active:scale-95 active:bg-primary">
-            <Icon as={Plus} size="xl" className="text-highlight-foreground" />
+            className="h-16 w-16 items-center justify-center gap-0.5 rounded-full bg-highlight shadow-lg hover:bg-primary active:scale-95 active:bg-primary">
+            <Icon as={Plus} size="lg" className="text-highlight-foreground" />
+            <Text numberOfLines={1} maxFontSizeMultiplier={1.1} className="text-[11px] font-semibold leading-[13px] text-highlight-foreground">{add.word}</Text>
           </Pressable>
         ) : null}
       </View>

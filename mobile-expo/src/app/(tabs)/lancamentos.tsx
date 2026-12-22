@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { ReceiptText, Search, SlidersHorizontal, X } from 'lucide-react-native';
+import { ChevronUp, ReceiptText, Search, SlidersHorizontal, X } from 'lucide-react-native';
 import React, { useEffect, useMemo, useState } from 'react';
 
 import { ChipPick } from '@/components/app/form';
@@ -64,26 +64,22 @@ export default function Transactions() {
       title="Transações"
       header={
         <VStack className="gap-3">
-          <HStack className="items-center gap-2">
-            <Box className="min-w-0 flex-1"><MonthPill /></Box>
-            <Pressable
-              accessibilityLabel="Filtros"
-              onPress={() => setOpen(o => !o)}
-              className={`hover:bg-border h-10 flex-row items-center gap-1 rounded-full border px-3 ${open || extra ? 'border-primary bg-secondary' : 'border-border bg-card'}`}
-            >
-              <Icon as={SlidersHorizontal} size="sm" className={open || extra ? 'text-primary' : 'text-muted-foreground'} />
-              {extra ? <Text size="xs" bold className="text-primary">{extra}</Text> : null}
-            </Pressable>
-          </HStack>
+          <MonthPill />
           <SegmentedTabs options={KINDS} value={kind} onChange={setKind} />
         </VStack>
       }
       loading={txs.isLoading}
       error={txs.error}
       onRefresh={() => txs.refetch()}
-      fab={{ label: 'Anotar gasto ou entrada', onPress: () => router.push('/transacao') }}
+      fab={{ label: 'Anotar gasto ou entrada', word: 'Anotar', onPress: () => router.push('/transacao') }}
     >
       <VStack className="gap-6">
+        <Pressable accessibilityRole="button" accessibilityLabel="Buscar ou filtrar" accessibilityState={{ expanded: open }} onPress={() => setOpen(o => !o)}
+          className={`h-12 flex-row items-center gap-3 rounded-full border bg-card px-4 hover:bg-secondary active:bg-secondary ${open || extra || search ? 'border-primary' : 'border-border'}`}>
+          <Icon as={Search} size="md" className="text-foreground" />
+          <Text className="min-w-0 flex-1 text-foreground" numberOfLines={1}>{extra || search ? `Filtrando${search ? `: ${search}` : ''}` : 'Buscar ou filtrar'}</Text>
+          <Icon as={open ? ChevronUp : SlidersHorizontal} size="md" className="text-foreground" />
+        </Pressable>
         {open ? (
           <VStack className="gap-4 rounded-2xl border border-border bg-card p-5">
             <Input className="h-11 rounded-xl">

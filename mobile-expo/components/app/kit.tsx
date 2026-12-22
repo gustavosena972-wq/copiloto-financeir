@@ -70,7 +70,7 @@ export function SegmentedTabs<T extends string>({
   );
 }
 
-/** Month switcher: one blue pill with an arrow on each side of the name. Touching the name opens the whole year. */
+/** Month switcher: one black pill with an arrow on each side of the name. Touching the name opens the whole year. */
 export function MonthPill({ prefix }: { prefix?: string }) {
   const p = usePeriod();
   const today = useToday();
@@ -80,20 +80,20 @@ export function MonthPill({ prefix }: { prefix?: string }) {
   const thisYear = Number(today.slice(0, 4));
   const title = `${prefix ? `${prefix} ${name}` : cap(name)}${narrow || (prefix && p.year === thisYear) ? '' : ` ${p.year}`}`;
   const side = (label: string, icon: LucideIcon, onPress: () => void) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} className="h-11 w-10 items-center justify-center rounded-full hover:bg-highlight/10 active:bg-highlight/20">
-      <Icon as={icon} size="md" className="text-highlight" />
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} className="h-11 w-10 items-center justify-center rounded-full hover:bg-white/15 active:bg-white/25">
+      <Icon as={icon} size="md" className="text-white" />
     </Pressable>
   );
   return (
     <HStack className="w-full items-center justify-between gap-2">
-      <HStack className="shrink-0 items-center rounded-full bg-highlight/10">
+      <HStack className="shrink-0 items-center rounded-full bg-primary">
         {side('Mês anterior', ChevronLeft, p.prev)}
         <Pressable accessibilityRole="button" accessibilityLabel={`${title}. Escolher outro mês`} onPress={() => setOpen(true)} className="h-11 justify-center hover:opacity-70 active:opacity-70">
-          <Text bold className="text-highlight" maxFontSizeMultiplier={1.2} numberOfLines={1}>{title}</Text>
+          <Text bold className="text-white" maxFontSizeMultiplier={1.2} numberOfLines={1}>{title}</Text>
         </Pressable>
         {side('Próximo mês', ChevronRight, p.next)}
       </HStack>
-      {p.isNow ? (narrow ? null : <Text size="xs" className="min-w-0 shrink text-right text-muted-foreground">{`Hoje é ${weekday(today)}, dia\u00a0${Number(today.slice(8))}`}</Text>) : (
+      {p.isNow ? (narrow ? null : <Text size="xs" className="min-w-0 shrink text-right text-foreground">{`Hoje é ${weekday(today)}, dia\u00a0${Number(today.slice(8))}`}</Text>) : (
         <Pressable accessibilityRole="button" onPress={p.toNow} hitSlop={8} className="min-w-0 shrink hover:opacity-70 active:opacity-70"><Text size="sm" bold className="text-right text-foreground">Voltar para hoje</Text></Pressable>
       )}
       {open ? <MonthPicker onClose={() => setOpen(false)} /> : null}
@@ -125,8 +125,8 @@ function MonthPicker({ onClose }: { onClose: () => void }) {
               return (
                 <Box key={m} className="w-1/3 p-1">
                   <Pressable accessibilityRole="button" accessibilityLabel={`${cap(MONTHS[k])} de ${year}`} accessibilityState={{ selected: on }} onPress={() => { p.goTo(year, k + 1); onClose(); }}
-                    className={`h-12 items-center justify-center rounded-full ${on ? 'bg-highlight' : 'hover:bg-secondary active:bg-secondary'}`}>
-                    <Text bold={on} className={on ? 'text-highlight-foreground' : 'text-foreground'}>{cap(m)}</Text>
+                    className={`h-12 items-center justify-center rounded-full ${on ? 'bg-primary' : 'hover:bg-secondary active:bg-secondary'}`}>
+                    <Text bold={on} className={on ? 'text-white' : 'text-foreground'}>{cap(m)}</Text>
                   </Pressable>
                 </Box>
               );

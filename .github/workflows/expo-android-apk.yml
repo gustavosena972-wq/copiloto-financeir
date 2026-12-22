@@ -50,6 +50,15 @@ jobs:
       - name: Generate the Android project
         run: npx expo prebuild --platform android --no-install
 
+      - name: Fetch the build plugins (the Gradle site is down now and then)
+        working-directory: mobile-expo/android
+        run: |
+          for wait in 30 90 180 300 0; do
+            ./gradlew help --no-daemon -q && exit 0
+            sleep "$wait"
+          done
+          exit 1
+
       - name: Build the APK (arm64, signed with the debug key)
         working-directory: mobile-expo/android
         run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g"
