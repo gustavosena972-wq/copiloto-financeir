@@ -6,8 +6,8 @@ import { CategoryDonut, MonthBars } from '@/components/app/charts';
 import { useNarrow } from '@/components/app/grid';
 import { Buddy } from '@/components/app/buddy';
 import { Bar, PrimaryButton } from '@/components/app/form';
-import { EmptyState, IconTile, ListItem, MonthPill, RowPill, Today, Section } from '@/components/app/kit';
-import { TabScreen } from '@/components/app/shell';
+import { EmptyState, IconTile, ListItem, MonthPill, Today, Section } from '@/components/app/kit';
+import { ProfileButton, TabScreen } from '@/components/app/shell';
 import { ROW, CARD, LINK } from '@/components/app/touch';
 import { Box } from '@/components/ui/box';
 import { Heading } from '@/components/ui/heading';
@@ -194,15 +194,31 @@ export default function Dashboard() {
   const has = (kind: string) => !!txs.data?.some(x => x.kind === kind);
   const step = has('despesa') ? null : has('receita') ? 'despesa' as const : 'receita' as const;
   const trial = profile.data?.trialDaysLeft;
+  const narrow = useNarrow();
   const firstName = profile.data?.nome?.trim().split(/\s+/)[0];
 
   return (
     <TabScreen tab="inicio"
-      title={firstName ? `Oi, ${firstName}` : 'Oi!'}
-      under={<Today />}
-      header={<MonthPill right={trial ? (
-        <RowPill text={`${trial} ${trial === 1 ? 'dia grátis' : 'dias grátis'}`} short={`${trial} ${trial === 1 ? 'dia' : 'dias'}`} label={`Teste grátis, ${trial} ${trial === 1 ? 'dia restante' : 'dias restantes'}. Ver planos`} onPress={() => router.push('/planos')} />
-      ) : null} />}
+      top={
+        <VStack className="gap-4">
+          <VStack className="items-center">
+            <Text size="lg" bold className="text-center text-foreground" numberOfLines={1}>{firstName ? `Oi, ${firstName}` : 'Oi!'}</Text>
+            <Today />
+          </VStack>
+          <HStack className="items-center flex-wrap justify-between gap-x-1.5 gap-y-2">
+            <HStack className={`items-center rounded-full ${trial ? 'border border-border bg-card' : ''}`}>
+              <ProfileButton />
+              {trial ? (
+                <Pressable accessibilityRole="button" accessibilityLabel={`Teste grátis, ${trial} ${trial === 1 ? 'dia restante' : 'dias restantes'}. Ver planos`}
+                  onPress={() => router.push('/planos')} className="h-11 justify-center rounded-full pl-2 pr-4 hover:opacity-70 active:opacity-70">
+                  <Text size="sm" bold className="text-foreground" maxFontSizeMultiplier={1.2} numberOfLines={1}>{trial} {trial === 1 ? 'dia' : 'dias'}{narrow ? '' : ' grátis'}</Text>
+                </Pressable>
+              ) : null}
+            </HStack>
+            <MonthPill compact />
+          </HStack>
+        </VStack>
+      }
       loading={txs.isLoading || cats.isLoading}
       error={txs.error}
       onRefresh={() => txs.refetch()}

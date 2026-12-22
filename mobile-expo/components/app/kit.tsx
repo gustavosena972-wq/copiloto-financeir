@@ -70,37 +70,34 @@ export function SegmentedTabs<T extends string>({
   );
 }
 
-/** The day under the title of a tab. */
+/** The day, under the greeting. In another month it becomes the way back to today. */
 export function Today() {
+  const p = usePeriod();
   const today = useToday();
-  const text = `Hoje é ${weekday(today)}, dia ${Number(today.slice(8))}`;
-  return <Text className="font-medium text-foreground" numberOfLines={1}>{text}</Text>;
-}
-
-/** A light pill as tall as the month one, for the right side of its row. `short` is for very narrow phones. */
-export function RowPill({ text, short, label, onPress }: { text: string; short?: string; label?: string; onPress: () => void }) {
-  const narrow = useNarrow();
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label ?? text} onPress={onPress} className="h-11 min-w-0 shrink justify-center rounded-full border border-border bg-card px-4 hover:bg-secondary active:bg-secondary">
-      <Text size="sm" bold className="text-foreground" maxFontSizeMultiplier={1.2} numberOfLines={1}>{narrow ? short ?? text : text}</Text>
+  return p.isNow ? <Text className="text-foreground">{`Hoje é ${weekday(today)}, dia ${Number(today.slice(8))}`}</Text> : (
+    <Pressable accessibilityRole="button" onPress={p.toNow} hitSlop={12} className="hover:opacity-70 active:opacity-70">
+      <Text bold className="text-highlight">Voltar para hoje</Text>
     </Pressable>
   );
 }
 
 /** Month switcher: one black pill with an arrow on each side of the name. Touching the name opens the whole year.
- *  In another month the right side takes the person back to today; otherwise it shows `right`. */
-export function MonthPill({ right }: { right?: React.ReactNode }) {
+ *  In another month the right side takes the person back to today; `compact` is the pill alone, without the current year. */
+export function MonthPill({ compact }: { compact?: boolean }) {
   const p = usePeriod();
   const narrow = useNarrow();
   const [open, setOpen] = useState(false);
-  const title = `${cap(MONTHS[p.month - 1])}${narrow ? '' : ` ${p.year}`}`;
+  // Beside the profile there is little room: the year only shows when it is another one, and then the month is short.
+  const thisYear = p.year === new Date().getFullYear();
+  const name = cap((compact && (narrow || !thisYear) ? MONTHS_SHORT : MONTHS)[p.month - 1]);
+  const title = (compact ? thisYear : narrow) ? name : `${name} ${p.year}`;
   const side = (label: string, icon: LucideIcon, onPress: () => void) => (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} className="h-11 w-10 items-center justify-center rounded-full hover:bg-white/15 active:bg-white/25">
       <Icon as={icon} size="md" className="text-white" />
     </Pressable>
   );
   return (
-    <HStack className="w-full items-center justify-between gap-2">
+    <HStack className={compact ? 'shrink-0' : 'w-full items-center justify-between gap-2'}>
       <HStack className="shrink-0 items-center rounded-full bg-primary">
         {side('Mês anterior', ChevronLeft, p.prev)}
         <Pressable accessibilityRole="button" accessibilityLabel={`${title}. Escolher outro mês`} onPress={() => setOpen(true)} className="h-11 justify-center hover:opacity-70 active:opacity-70">
@@ -108,7 +105,11 @@ export function MonthPill({ right }: { right?: React.ReactNode }) {
         </Pressable>
         {side('Próximo mês', ChevronRight, p.next)}
       </HStack>
-      {p.isNow ? right : <RowPill text="Ir para hoje" short="Hoje" label="Ir para hoje" onPress={p.toNow} />}
+      {p.isNow || compact ? null : (
+        <Pressable accessibilityRole="button" accessibilityLabel="Ir para hoje" onPress={p.toNow} className="h-11 min-w-0 shrink justify-center rounded-full border border-border bg-card px-4 hover:bg-secondary active:bg-secondary">
+          <Text size="sm" bold className="text-foreground" maxFontSizeMultiplier={1.2} numberOfLines={1}>{narrow ? 'Hoje' : 'Ir para hoje'}</Text>
+        </Pressable>
+      )}
       {open ? <MonthPicker onClose={() => setOpen(false)} /> : null}
     </HStack>
   );

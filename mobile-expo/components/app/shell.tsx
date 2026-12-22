@@ -48,8 +48,18 @@ function Content({ loading, error, onRefresh, children, bottomPad, top }: Body &
 }
 
 /** One of the five main tabs: title, profile shortcut, optional header extra, and what + does here. */
-export function TabScreen({ tab, profile = true, title, under, header, fab, ...body }: Body & {
-  tab: TabKey; profile?: boolean; title: string; under?: React.ReactNode; header?: React.ReactNode; fab?: AddAction;
+export function ProfileButton() {
+  const face = useProfile().data?.emoji;
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel="Meu perfil" onPress={() => router.push('/perfil')}
+      className="h-11 w-11 items-center justify-center rounded-full border border-border bg-card hover:bg-secondary active:bg-secondary">
+      {isFace(face) ? <Face id={face} size={42} /> : <Icon as={UserRound} size="md" className="text-foreground" />}
+    </Pressable>
+  );
+}
+
+export function TabScreen({ tab, profile = true, title, top, header, fab, ...body }: Body & {
+  tab: TabKey; profile?: boolean; title?: string; /** Takes the place of the title row. */ top?: React.ReactNode; header?: React.ReactNode; fab?: AddAction;
 }) {
   // The bar is outside the screen, so each tab tells it what + does here.
   const gutter = useGutter();
@@ -61,22 +71,15 @@ export function TabScreen({ tab, profile = true, title, under, header, fab, ...b
   React.useEffect(() => {
     addActions.set({ ...addActions.get(), [tab]: label && word ? { label, word, icon, onPress: () => latest.current?.onPress() } : undefined });
   }, [tab, label, word, icon]);
-  const face = useProfile().data?.emoji;
   return (
     <SafeAreaView style={{ flex: 1 }} edges={['top']} className="bg-background">
       <VStack className="shrink-0 gap-4 pb-4 pt-3" style={{ ...COLUMN, paddingLeft: gutter, paddingRight: gutter }}>
-        <HStack className="min-h-[44px] items-center gap-3">
-          {profile ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="Meu perfil" onPress={() => router.push('/perfil')}
-              className="h-11 w-11 items-center justify-center rounded-full border border-border bg-card hover:bg-secondary active:bg-secondary">
-              {isFace(face) ? <Face id={face} size={42} /> : <Icon as={UserRound} size="md" className="text-foreground" />}
-            </Pressable>
-          ) : null}
-          <VStack className="min-w-0 flex-1">
-            <Heading size={gutter < 20 ? 'lg' : 'xl'} className="text-foreground" numberOfLines={1}>{title}</Heading>
-            {under}
-          </VStack>
-        </HStack>
+        {top ?? (
+          <HStack className="min-h-[44px] items-center gap-3">
+            {profile ? <ProfileButton /> : null}
+            <Heading size={gutter < 20 ? 'lg' : 'xl'} className="min-w-0 flex-1 text-foreground" numberOfLines={1}>{title}</Heading>
+          </HStack>
+        )}
         {header}
       </VStack>
       {tab === 'inicio' ? null : <VStack className="shrink-0" style={{ ...COLUMN, paddingLeft: gutter, paddingRight: gutter }}><AccessBanner /></VStack>}
