@@ -39,7 +39,7 @@ const name = (label: string, max = 60) =>
   z.string().trim().min(1, `Informe ${label}.`).max(max, `${label.charAt(0).toUpperCase() + label.slice(1)} pode ter até ${max} caracteres.`);
 
 export const txSchema = z.object({
-  title: name('uma descrição', 160),
+  title: name('um nome, como Mercado ou Salário', 160),
   amount: money('um valor'),
   date,
   installments: z.number().int().min(1).max(30, 'Escolha de 1 a 30 parcelas.'),

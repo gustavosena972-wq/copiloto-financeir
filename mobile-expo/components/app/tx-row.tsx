@@ -49,7 +49,7 @@ export function TxRow({ tx, category, account, divider, showDate, seenFrom, onPa
         <VStack className="items-end gap-1.5">
           <Text bold className={status === 'atrasado' ? 'text-destructive' : 'text-foreground'}>{brl(tx.amount)}</Text>
           <Pressable accessibilityRole="button" accessibilityLabel={`Marcar ${tx.title} como pago`} onPress={onPay} hitSlop={8}
-            className="h-9 flex-row items-center gap-1.5 rounded-full bg-secondary px-3 hover:bg-highlight active:bg-highlight">
+            className="h-9 flex-row items-center gap-1.5 rounded-full bg-secondary px-3 hover:bg-border active:bg-border">
             <Icon as={Check} size="xs" className="text-foreground" />
             <Text size="xs" bold className="text-foreground">Já paguei</Text>
           </Pressable>

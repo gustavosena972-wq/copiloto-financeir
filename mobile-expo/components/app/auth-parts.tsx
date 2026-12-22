@@ -44,7 +44,7 @@ export function RecoveryCode({ code }: { code: string }) {
     } catch { /* the person can still write the code down */ }
   };
   return (
-    <VStack className="gap-3 rounded-2xl border border-highlight bg-secondary p-4">
+    <VStack className="gap-3 rounded-2xl border border-border bg-secondary p-4">
       <HStack className="items-center gap-2">
         <Icon as={KeyRound} size="md" className="text-foreground" />
         <Text bold className="text-foreground">Seu código de recuperação</Text>

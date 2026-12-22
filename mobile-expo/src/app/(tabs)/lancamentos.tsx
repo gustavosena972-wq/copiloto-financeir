@@ -58,7 +58,7 @@ export default function Transactions() {
   const clear = () => { setCategoryId(null); setTagId(null); setAccountId(null); setSearch(''); };
 
   return (
-    <TabScreen
+    <TabScreen tab="lancamentos"
       title="Transações"
       header={
         <VStack className="gap-3">

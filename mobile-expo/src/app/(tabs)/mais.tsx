@@ -44,7 +44,7 @@ export default function MoreTab() {
   }
 
   return (
-    <TabScreen profile={false} title="Mais">
+    <TabScreen tab="mais" profile={false} title="Mais">
       <VStack className="gap-5">
         {isDemo() ? (
           <Box className="rounded-2xl bg-secondary px-4 py-3">

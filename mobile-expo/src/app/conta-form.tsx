@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { ACCOUNT_LABEL } from '@/components/app/account-icon';
 import { ChipPick, DeleteButton, ErrorBox, Field, FormCard, PrimaryButton, Switch } from '@/components/app/form';
 import { goBack, InnerScreen } from '@/components/app/shell';
+import { toast } from '@/components/app/toast';
 import { HStack } from '@/components/ui/hstack';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
@@ -48,6 +49,7 @@ export default function AccountForm() {
         id: params.id, nome: v.data.nome, tipo, saldoInicial: v.data.saldoInicial, limite: card ? v.data.limite || null : null,
         diaFechamento: v.data.diaFechamento, diaVencimento: v.data.diaVencimento, ativa,
       });
+      toast(`${card ? 'Cartão salvo' : 'Conta salva'}: ${v.data.nome}`);
       goBack('/contas');
     } catch (e) { setError((e as Error).message); }
   }

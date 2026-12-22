@@ -38,7 +38,7 @@ export function totals(items: Tx[]) {
 }
 
 export type Slice = { id: string | null; name: string; color: string; amount: number; share: number };
-export const PALETTE = ['#101114', '#0f6fb8', '#8b919b', '#b9dcf7', '#4a4f58', '#5aa5dc', '#1f3f5c', '#c9cdd3'];
+export const PALETTE = ['#101114', '#1d63d8', '#f2a93b', '#8b919b', '#12805c', '#4a4f58', '#7a5af0', '#c9cdd3'];
 
 /** Expenses grouped by category, biggest first; the rest folded into "Outras" after `top`. */
 export function byCategory(items: Tx[], cats: Category[], top = 5): Slice[] {

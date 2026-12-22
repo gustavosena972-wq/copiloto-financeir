@@ -92,11 +92,11 @@ export default function Dashboard() {
   const trial = profile.data?.trialDaysLeft;
 
   return (
-    <TabScreen
+    <TabScreen tab="inicio"
       title="Resumo"
       badge={trial ? (
         <Pressable accessibilityRole="button" accessibilityLabel={`Teste grátis, ${trial} ${trial === 1 ? 'dia restante' : 'dias restantes'}. Ver planos`}
-          onPress={() => router.push('/planos')} hitSlop={8} className="rounded-full bg-secondary px-3 py-1.5 hover:bg-highlight active:bg-highlight">
+          onPress={() => router.push('/planos')} hitSlop={8} className="rounded-full bg-secondary px-3 py-1.5 hover:bg-border active:bg-border">
           <Text size="xs" className="text-secondary-foreground">{trial} {trial === 1 ? 'dia grátis' : 'dias grátis'}</Text>
         </Pressable>
       ) : undefined}

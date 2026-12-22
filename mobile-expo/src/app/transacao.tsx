@@ -1,11 +1,11 @@
 import { useLocalSearchParams } from 'expo-router';
 import { CalendarDays, ChevronDown, ChevronUp, Landmark, Minus, Plus, Tag as TagIcon, Tags } from 'lucide-react-native';
 import React, { useEffect, useMemo, useState } from 'react';
-import { useWindowDimensions } from 'react-native';
 
 import { Chip, ChipMulti, ChipPick, DeleteButton, ErrorBox, Field, FormCard, PrimaryButton } from '@/components/app/form';
 import { IconTile, SegmentedTabs } from '@/components/app/kit';
 import { goBack, InnerScreen } from '@/components/app/shell';
+import { toast } from '@/components/app/toast';
 import { HStack } from '@/components/ui/hstack';
 import { Icon } from '@/components/ui/icon';
 import { Input, InputField } from '@/components/ui/input';
@@ -43,7 +43,6 @@ export default function TransactionForm() {
   const accounts = useAccounts();
 
   const [kind, setKind] = useState<'despesa' | 'receita'>(params.tipo === 'receita' ? 'receita' : 'despesa');
-  const { fontScale } = useWindowDimensions();
   const [amountText, setAmountText] = useState('');
   const [title, setTitle] = useState('');
   const [dateText, setDateText] = useState(formatDate(now));
@@ -80,7 +79,6 @@ export default function TransactionForm() {
   const amount = parseMoney(amountText);
   const yesterday = formatDate(new Date(now.getTime() - 864e5));
   const noun = kind === 'despesa' ? 'gasto' : 'entrada';
-  const tint = kind === 'despesa' ? 'text-destructive' : 'text-success';
   const changeKind = (k: 'despesa' | 'receita') => { setKind(k); setCategoryId(null); setNewCat(null); if (k === 'receita') setInstallments(1); };
 
   // A card purchase is owed until the bill is paid.
@@ -101,6 +99,7 @@ export default function TransactionForm() {
         kind, title: v.data.title, amount: v.data.amount, date: v.data.date, status, categoryId: category, accountId, tagIds,
         installments: editing ? 1 : installments, note: v.data.note || null,
       });
+      toast(editing ? 'Alteração salva' : `${kind === 'despesa' ? 'Gasto anotado' : 'Entrada anotada'}: ${brl(v.data.amount)}`);
       goBack('/lancamentos');
     } catch (e) { setError((e as Error).message); }
   }
@@ -108,11 +107,7 @@ export default function TransactionForm() {
     try { await remove.mutateAsync(undefined); goBack('/lancamentos'); } catch (e) { setError((e as Error).message); }
   }
 
-  const statusTabs = [{ key: 'pago', label: kind === 'receita' ? 'Recebido' : 'Pago' }, { key: 'pendente', label: kind === 'receita' ? 'A receber' : 'A pagar' }] as const;
-
-  // The field is as wide as the number, so "R$" and the value stay centred together.
-  const long = amountText.length > 9;
-  const amountWidth = ([...(amountText || '0,00')].reduce((w, c) => w + (/\d/.test(c) ? 25 : 12), 0) + 12) * fontScale * (long ? 0.84 : 1);
+  const statusTabs = [{ key: 'pago', label: 'Sim' }, { key: 'pendente', label: 'Ainda não' }] as const;
 
   return (
     <InnerScreen
@@ -126,20 +121,22 @@ export default function TransactionForm() {
         <SegmentedTabs options={[{ key: 'receita', label: 'Entrada' }, { key: 'despesa', label: 'Gasto' }] as const} value={kind} onChange={changeKind}
           tone={k => (k === 'despesa' ? 'text-destructive' : 'text-success')} />
 
-        <VStack className={`items-center gap-1 rounded-3xl px-4 py-6 ${kind === 'despesa' ? 'bg-destructive/5' : 'bg-success/10'}`}>
-          <Text size="sm" className="text-muted-foreground">{kind === 'despesa' ? 'Quanto você gastou?' : 'Quanto você recebeu?'}</Text>
-          <HStack className="w-full items-center justify-center gap-2">
-            <Text size="2xl" bold className={tint}>R$</Text>
-            <Input className="h-16 shrink border-0 bg-transparent px-0 shadow-none" style={{ width: amountWidth }}>
-              <InputField value={amountText} onChangeText={setAmountText} placeholder="0,00" keyboardType="decimal-pad" aria-label="Valor" className={`min-w-0 text-center ${long ? 'text-3xl' : 'text-4xl'} font-bold ${tint}`} />
-            </Input>
-          </HStack>
-        </VStack>
+        <FormCard>
+          <VStack className="gap-1">
+            <Text size="sm" className="font-medium text-foreground">Valor</Text>
+            <HStack className="items-center gap-2 border-b border-border">
+              <Text size="2xl" bold className="text-foreground">R$</Text>
+              <Input className="h-16 flex-1 border-0 bg-transparent px-0 shadow-none">
+                <InputField value={amountText} onChangeText={setAmountText} placeholder="0,00" keyboardType="decimal-pad" aria-label="Valor" className={`min-w-0 px-0 ${amountText.length > 9 ? 'text-3xl' : 'text-4xl'} font-bold text-foreground`} />
+              </Input>
+            </HStack>
+          </VStack>
+          <Field label={kind === 'despesa' ? 'Com o que foi?' : 'De onde veio?'} value={title} onChangeText={setTitle} placeholder={kind === 'despesa' ? 'Ex.: Mercado' : 'Ex.: Salário'} maxLength={160} />
+        </FormCard>
 
         <FormCard>
-          <Field label="Descrição" value={title} onChangeText={setTitle} placeholder={kind === 'despesa' ? 'Ex.: Supermercado' : 'Ex.: Salário'} maxLength={160} />
           <VStack className="gap-2">
-            <Label icon={CalendarDays}>{status === 'pago' ? 'Data' : 'Vencimento'}</Label>
+            <Label icon={CalendarDays}>{status === 'pago' ? 'Quando?' : kind === 'despesa' ? 'Vence quando?' : 'Vai receber quando?'}</Label>
             <HStack className="flex-wrap items-center gap-2">
               <ChipPick options={[{ key: formatDate(now), label: 'Hoje' }, { key: yesterday, label: 'Ontem' }]} value={dateText} onChange={v => v && setDateText(v)} allowNone={false} />
               <Input className="h-10 w-36 rounded-full">
@@ -148,7 +145,7 @@ export default function TransactionForm() {
             </HStack>
           </VStack>
           <VStack className="gap-2">
-            <Text size="sm" className="font-medium text-foreground">Situação</Text>
+            <Text size="sm" className="font-medium text-foreground">{kind === 'despesa' ? 'Já pagou?' : 'Já recebeu?'}</Text>
             <SegmentedTabs options={statusTabs} value={status} onChange={setStatus} />
           </VStack>
         </FormCard>
@@ -162,7 +159,7 @@ export default function TransactionForm() {
           {newCat !== null ? <Field label="Nome da nova categoria" value={newCat} onChangeText={setNewCat} placeholder={kind === 'despesa' ? 'Ex.: Mercado' : 'Ex.: Vendas'} maxLength={40} /> : null}
           {(accounts.data ?? []).length ? (
             <>
-              <Label icon={Landmark}>{kind === 'despesa' ? 'Pago com' : 'Recebido em'}</Label>
+              <Label icon={Landmark}>{kind === 'despesa' ? 'Pagou com' : 'Entrou em'}</Label>
               <ChipPick options={(accounts.data ?? []).filter(a => a.ativa && (kind === 'despesa' || a.tipo !== 'cartao')).map(a => ({ key: a.id, label: a.nome }))} value={accountId} onChange={pickAccount} />
             </>
           ) : null}

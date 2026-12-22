@@ -116,7 +116,7 @@ export default function BudgetScreen() {
             <ErrorBox message={error} />
             {canRepeat ? <PrimaryButton label={`Repetir os limites de ${MONTHS[before.month - 1]}`} onPress={() => run(repeat.mutateAsync(undefined))} busy={repeat.isPending} /> : null}
             <Pressable accessibilityRole="button" onPress={() => open({ id: null, name: '', value: '' })}
-              className="h-12 flex-row items-center justify-center gap-2 rounded-full border border-border bg-card hover:bg-highlight active:bg-highlight">
+              className="h-12 flex-row items-center justify-center gap-2 rounded-full border border-border bg-card hover:bg-border active:bg-border">
               <Icon as={Plus} size="sm" className="text-foreground" />
               <Text bold className="text-foreground">Adicionar limite</Text>
             </Pressable>

@@ -7,6 +7,7 @@ import React from 'react';
 
 import { GluestackUIProvider } from '@/components/ui/gluestack-ui-provider';
 import { PrimaryButton } from '@/components/app/form';
+import { ToastHost } from '@/components/app/toast';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { queryClient } from '@/lib/queries';
@@ -33,6 +34,7 @@ export default function RootLayout() {
           <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
           <Stack.Screen name="transacao" options={{ presentation: 'modal' }} />
         </Stack>
+        <ToastHost />
       </GluestackUIProvider>
     </QueryClientProvider>
   );

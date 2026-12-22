@@ -9,7 +9,7 @@ import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { brl, MonthBar, Slice } from '@/lib/stats';
 
-const IN = '#0f6fb8';
+const IN = '#1d63d8';
 const OUT = '#c43a2f';
 
 const compact = (v: number) => (v >= 1000 ? `${(v / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mil` : String(Math.round(v)));

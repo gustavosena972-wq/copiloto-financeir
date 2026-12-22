@@ -1,16 +1,15 @@
 // Screen frames: the five main tabs (the bar is in src/app/(tabs)/_layout.tsx)
 // and inner screens with a back button.
 import { router } from 'expo-router';
-import { ChevronLeft, Plus, UserRound } from 'lucide-react-native';
+import { ChevronLeft, UserRound } from 'lucide-react-native';
 import React from 'react';
 import { RefreshControl, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AccessBanner } from '@/components/app/access-banner';
 import { DemoBanner } from '@/components/app/demo-banner';
-import { useTouch } from '@/components/app/touch';
+import { type AddAction, addActions, type TabKey } from '@/components/app/tab-bar';
 import { Box } from '@/components/ui/box';
-import { Fab, FabIcon } from '@/components/ui/fab';
 import { Heading } from '@/components/ui/heading';
 import { HStack } from '@/components/ui/hstack';
 import { Icon } from '@/components/ui/icon';
@@ -45,20 +44,17 @@ function Content({ loading, error, onRefresh, children, bottomPad, top }: Body &
   );
 }
 
-function AddButton({ label, onPress }: { label: string; onPress: () => void }) {
-  const { lit, handlers } = useTouch();
-  return (
-    <Fab size="lg" placement="bottom right" accessibilityLabel={label} onPress={onPress} {...handlers}
-      className={`bottom-5 rounded-2xl shadow-lg active:scale-[0.97] web:transition-all web:duration-150 ${lit ? 'bg-primary hover:bg-primary active:bg-primary' : 'bg-highlight'}`}>
-      <FabIcon as={Plus} className={lit ? 'text-primary-foreground' : 'text-highlight-foreground'} />
-    </Fab>
-  );
-}
-
-/** One of the five main tabs: title, profile shortcut, optional header extra, optional + button. */
-export function TabScreen({ profile = true, title, badge, header, fab, ...body }: Body & {
-  profile?: boolean; title: string; badge?: React.ReactNode; header?: React.ReactNode; fab?: { label: string; onPress: () => void };
+/** One of the five main tabs: title, profile shortcut, optional header extra, and what + does here. */
+export function TabScreen({ tab, profile = true, title, badge, header, fab, ...body }: Body & {
+  tab: TabKey; profile?: boolean; title: string; badge?: React.ReactNode; header?: React.ReactNode; fab?: AddAction;
 }) {
+  // The bar is outside the screen, so each tab tells it what + does here.
+  const latest = React.useRef(fab);
+  latest.current = fab;
+  const label = fab?.label;
+  React.useEffect(() => {
+    addActions.set({ ...addActions.get(), [tab]: label ? { label, onPress: () => latest.current?.onPress() } : undefined });
+  }, [tab, label]);
   const emoji = useProfile().data?.emoji;
   return (
     <SafeAreaView style={{ flex: 1 }} edges={['top']} className="bg-background">
@@ -76,10 +72,7 @@ export function TabScreen({ profile = true, title, badge, header, fab, ...body }
         {header}
       </VStack>
       <AccessBanner />
-      <Content {...body} bottomPad={fab ? 120 : 32} top={profile ? <DemoBanner /> : undefined} />
-      {fab ? (
-        <AddButton {...fab} />
-      ) : null}
+      <Content {...body} bottomPad={24} top={profile ? <DemoBanner /> : undefined} />
     </SafeAreaView>
   );
 }

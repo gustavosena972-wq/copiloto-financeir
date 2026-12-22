@@ -1,8 +1,8 @@
 @import "tailwindcss";
 @import 'uniwind';
 
-/* Zelo theme: black and ice. gluestack-ui tokens mapped to the brand:
-   primary = black, highlight = ice blue, success = income (blue),
+/* Zelo theme: black, ice grey and one strong blue. gluestack-ui tokens:
+   primary = black, highlight = blue, success = income (same blue),
    destructive = expense (red). Dark mode uses the same values until a
    dark palette is designed. */
 @layer theme {
@@ -19,14 +19,14 @@
       --muted: 244 244 245;
       --muted-foreground: 113 113 122;
       --destructive: 196 58 47;
-      --success: 15 111 184;
+      --success: 29 99 216;
       --foreground: 16 17 20;
       --border: 228 228 231;
       --input: 228 228 231;
-      --ring: 15 111 184;
-      /* The ice bar of the logo: buttons light up with it while touched. */
-      --highlight: 185 220 247;
-      --highlight-foreground: 16 17 20;
+      --ring: 29 99 216;
+      /* The shield's blue: the + button, and buttons while touched. */
+      --highlight: 29 99 216;
+      --highlight-foreground: 255 255 255;
       --accent: 244 244 245;
       --accent-foreground: 16 17 20;
     }
@@ -43,14 +43,14 @@
       --muted: 244 244 245;
       --muted-foreground: 113 113 122;
       --destructive: 196 58 47;
-      --success: 15 111 184;
+      --success: 29 99 216;
       --foreground: 16 17 20;
       --border: 228 228 231;
       --input: 228 228 231;
-      --ring: 15 111 184;
-      /* The ice bar of the logo: buttons light up with it while touched. */
-      --highlight: 185 220 247;
-      --highlight-foreground: 16 17 20;
+      --ring: 29 99 216;
+      /* The shield's blue: the + button, and buttons while touched. */
+      --highlight: 29 99 216;
+      --highlight-foreground: 255 255 255;
       --accent: 244 244 245;
       --accent-foreground: 16 17 20;
     }

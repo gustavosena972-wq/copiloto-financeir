@@ -74,7 +74,7 @@ export default function AccountDetail() {
             {card && a.limite ? (
               <VStack className="gap-1.5 pt-1">
                 <Box className="h-2 overflow-hidden rounded-full bg-white/15">
-                  <Box className="h-2 rounded-full bg-highlight" style={{ width: `${Math.max(2, Math.min(100, (bill!.open / a.limite) * 100))}%` }} />
+                  <Box className="h-2 rounded-full bg-white" style={{ width: `${Math.max(2, Math.min(100, (bill!.open / a.limite) * 100))}%` }} />
                 </Box>
                 <Text size="xs" className="text-white/70">Limite disponível {brl(Math.max(0, a.limite - bill!.open))} de {brl(a.limite)}</Text>
               </VStack>

@@ -31,7 +31,7 @@ export default function AccountsTab() {
   const total = banks.filter(a => a.ativa).reduce((s, a) => s + (balances.data?.[a.id] ?? a.saldoInicial), 0);
 
   return (
-    <TabScreen
+    <TabScreen tab="contas"
       title={view === 'contas' ? 'Contas' : 'Cartões'}
       header={
         <VStack className="gap-3">
@@ -92,14 +92,14 @@ export default function AccountsTab() {
                   <VStack className="gap-1">
                     <Text size="xs" className="text-white/60">Fatura do mês</Text>
                     <Text className="text-3xl font-bold text-white">{brl(bill.total)}</Text>
-                    <Text size="xs" className={bill.paid ? 'text-highlight' : 'text-white/70'}>
+                    <Text size="xs" className={bill.paid ? 'font-semibold text-white' : 'text-white/70'}>
                       {bill.total === 0 ? 'Sem compras neste mês' : bill.paid ? 'Fatura paga' : `Em aberto: ${brl(bill.open)}`}
                     </Text>
                   </VStack>
                   {c.limite ? (
                     <VStack className="gap-1.5">
                       <Box className="h-2 overflow-hidden rounded-full bg-white/15">
-                        <Box className="h-2 rounded-full bg-highlight" style={{ width: `${Math.max(2, Math.min(100, used * 100))}%` }} />
+                        <Box className="h-2 rounded-full bg-white" style={{ width: `${Math.max(2, Math.min(100, used * 100))}%` }} />
                       </Box>
                       <Text size="xs" className="text-white/60">Limite disponível {brl(Math.max(0, c.limite - bill.open))} de {brl(c.limite)}</Text>
                     </VStack>

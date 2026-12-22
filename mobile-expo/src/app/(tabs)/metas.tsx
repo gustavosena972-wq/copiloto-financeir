@@ -20,7 +20,7 @@ export default function GoalsTab() {
   const target = list.reduce((a, g) => a + g.alvo, 0);
 
   return (
-    <TabScreen
+    <TabScreen tab="metas"
       title="Metas"
       loading={goals.isLoading}
       error={goals.error}

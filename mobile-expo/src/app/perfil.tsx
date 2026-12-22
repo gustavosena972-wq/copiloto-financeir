@@ -64,7 +64,7 @@ export default function ProfileScreen() {
         <VStack className="items-center gap-2 py-2">
           <Pressable accessibilityRole="button" accessibilityLabel="Trocar emoji do perfil" accessibilityState={{ expanded: picking }} onPress={() => setPicking(v => !v)}>
             <Box className={`h-24 w-24 items-center justify-center rounded-full ${p?.emoji ? 'bg-secondary' : 'bg-primary'}`}>
-              {p?.emoji ? <Text style={{ fontSize: 48, lineHeight: 60 }}>{p.emoji}</Text>
+              {p?.emoji ? <Text className="text-5xl leading-[60px]">{p.emoji}</Text>
                 : <Text className="text-3xl font-bold text-primary-foreground">{(p?.nome || '?').charAt(0).toUpperCase()}</Text>}
             </Box>
             <Box className="absolute bottom-0 right-0 h-8 w-8 items-center justify-center rounded-full border-2 border-background bg-highlight">
@@ -79,7 +79,7 @@ export default function ProfileScreen() {
             <HStack className="flex-wrap justify-center gap-2">
               {EMOJIS.map(e => (
                 <Pressable key={e} accessibilityRole="button" accessibilityLabel={`Usar ${e}`} accessibilityState={{ selected: p?.emoji === e }} onPress={() => pick(e)}
-                  className={`h-12 w-12 items-center justify-center rounded-2xl hover:bg-highlight active:bg-highlight ${p?.emoji === e ? 'bg-highlight' : 'bg-secondary'}`}>
+                  className={`h-12 w-12 items-center justify-center rounded-2xl hover:bg-border active:bg-border ${p?.emoji === e ? 'border-2 border-highlight bg-card' : 'bg-secondary'}`}>
                   <Text size="2xl">{e}</Text>
                 </Pressable>
               ))}

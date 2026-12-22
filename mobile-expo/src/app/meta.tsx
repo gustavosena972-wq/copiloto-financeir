@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { Bar, ChipPick, DeleteButton, ErrorBox, Field, FormCard, Notice, PrimaryButton } from '@/components/app/form';
 import { GOAL_LABEL, perMonth } from '@/components/app/goals';
 import { goBack, InnerScreen } from '@/components/app/shell';
+import { toast } from '@/components/app/toast';
 import { HStack } from '@/components/ui/hstack';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
@@ -41,7 +42,7 @@ export default function GoalScreen() {
     if (!v.ok) { setError(v.error); return; }
     try {
       await save.mutateAsync({ id, nome: v.data.nome, tipo, alvo: v.data.alvo, prazo: v.data.prazo });
-      if (id) setMsg('Meta atualizada.'); else goBack('/metas');
+      if (id) setMsg('Meta atualizada.'); else { toast(`Meta criada: ${v.data.nome}`); goBack('/metas'); }
     } catch (e) { setError((e as Error).message); }
   }
   async function addDeposit() {
