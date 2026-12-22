@@ -21,8 +21,8 @@
       --destructive: 196 58 47;
       --success: 29 99 216;
       --foreground: 16 17 20;
-      --border: 228 228 231;
-      --input: 228 228 231;
+      --border: 198 201 208;
+      --input: 176 180 189;
       --ring: 29 99 216;
       /* The shield's blue: the + button, and buttons while touched. */
       --highlight: 29 99 216;
@@ -45,8 +45,8 @@
       --destructive: 196 58 47;
       --success: 29 99 216;
       --foreground: 16 17 20;
-      --border: 228 228 231;
-      --input: 228 228 231;
+      --border: 198 201 208;
+      --input: 176 180 189;
       --ring: 29 99 216;
       /* The shield's blue: the + button, and buttons while touched. */
       --highlight: 29 99 216;

@@ -72,7 +72,8 @@ export type Recurrence = {
 };
 export type RecurrenceInput = Omit<Recurrence, 'id'> & { id?: string };
 
-export type Profile = { nome: string; emoji: string | null; username: string | null; moeda: string; trialDaysLeft: number | null };
+export type Profile = { nome: string; /** Key of one of the drawn faces (components/app/face.tsx); older accounts may hold an emoji, shown as the initial. */
+  emoji: string | null; username: string | null; moeda: string; trialDaysLeft: number | null };
 
 export type AccessState = 'paid' | 'trial' | 'ended' | 'free';
 export type PlanKey = 'pro' | 'max' | 'ultra';

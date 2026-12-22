@@ -160,7 +160,7 @@ export default function Dashboard() {
           <Text size="xs" className="text-secondary-foreground">{trial} {trial === 1 ? 'dia grátis' : 'dias grátis'}</Text>
         </Pressable>
       ) : undefined}
-      header={<HStack><MonthPill label={p.label} onPrev={p.prev} onNext={p.next} /></HStack>}
+      header={<MonthPill />}
       loading={txs.isLoading || cats.isLoading}
       error={txs.error}
       onRefresh={() => txs.refetch()}

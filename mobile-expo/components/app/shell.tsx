@@ -6,6 +6,7 @@ import React from 'react';
 import { RefreshControl, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Face, isFace } from '@/components/app/face';
 import { AccessBanner } from '@/components/app/access-banner';
 import { COLUMN, useGutter } from '@/components/app/grid';
 import { DemoBanner } from '@/components/app/demo-banner';
@@ -58,7 +59,7 @@ export function TabScreen({ tab, profile = true, title, badge, header, fab, ...b
   React.useEffect(() => {
     addActions.set({ ...addActions.get(), [tab]: label ? { label, onPress: () => latest.current?.onPress() } : undefined });
   }, [tab, label]);
-  const emoji = useProfile().data?.emoji;
+  const face = useProfile().data?.emoji;
   return (
     <SafeAreaView style={{ flex: 1 }} edges={['top']} className="bg-background">
       <VStack className="shrink-0 gap-4 pb-4 pt-3" style={{ ...COLUMN, paddingLeft: gutter, paddingRight: gutter }}>
@@ -68,7 +69,7 @@ export function TabScreen({ tab, profile = true, title, badge, header, fab, ...b
           {profile ? (
             <Pressable accessibilityRole="button" accessibilityLabel="Meu perfil" onPress={() => router.push('/perfil')}
               className="h-11 w-11 items-center justify-center rounded-full border border-border bg-card hover:bg-secondary active:bg-secondary">
-              {emoji ? <Text size="xl">{emoji}</Text> : <Icon as={UserRound} size="md" className="text-foreground" />}
+              {isFace(face) ? <Face id={face} size={42} /> : <Icon as={UserRound} size="md" className="text-foreground" />}
             </Pressable>
           ) : null}
         </HStack>

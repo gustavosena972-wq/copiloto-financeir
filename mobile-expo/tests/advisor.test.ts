@@ -89,3 +89,11 @@ test('offers: only valid and new ones, only during the day, and only for who ask
   assert.equal(promoToNotify(list, [], new Date(2026, 11, 20, 3)), null);
   assert.equal(DEFAULT_PREFS.promo, false);
 });
+
+test('first month: only the sum, and it says it is still learning', () => {
+  const [y, m] = today.split('-').map(Number);
+  const one = (kind: Tx['kind'], amount: number) => ({ id: kind, kind, title: 'x', amount, date: today, year: y, month: m, status: 'pago', categoryId: null, accountId: null, tagIds: [], note: null, installment: null }) as unknown as Tx;
+  const said = make([one('receita', 2000), one('despesa', 500)]).tips().find(t => t.key === 'fim')?.text ?? '';
+  assert.match(said, /1\.500/);
+  assert.match(said, /aprendendo/);
+});

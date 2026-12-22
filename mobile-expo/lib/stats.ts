@@ -165,6 +165,7 @@ export function filterTxs(items: Tx[], f: { kind: TxFilter; search?: string; cat
 }
 
 const WEEKDAYS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+export const weekday = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return WEEKDAYS[new Date(y, m - 1, d).getDay()]; };
 export function dayLabel(date: string | null, today = isoToday()): string {
   if (!date) return 'Sem data';
   const [y, m, d] = date.split('-').map(Number);

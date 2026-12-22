@@ -82,7 +82,7 @@ export default function AccountDetail() {
             {!card ? <Text size="xs" className="text-white/70">Saldo inicial {brl(a.saldoInicial)}</Text> : null}
           </VStack>
 
-          <HStack><MonthPill label={p.label} onPrev={p.prev} onNext={p.next} /></HStack>
+          <MonthPill />
 
           {!card && items.length ? (
             <HStack className="gap-3 rounded-2xl border border-border bg-card p-5">

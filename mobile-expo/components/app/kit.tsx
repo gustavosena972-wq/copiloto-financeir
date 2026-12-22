@@ -13,6 +13,9 @@ import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import { usePeriod } from '@/lib/period';
+import { cap, MONTHS, weekday } from '@/lib/stats';
+import { useToday } from '@/lib/today';
 
 /** Same look as the bottom bar: black, with a white pill that slides to the chosen option (tap or slide the finger). */
 export function SegmentedTabs<T extends string>({
@@ -68,16 +71,30 @@ export function SegmentedTabs<T extends string>({
 }
 
 /** Compact month selector used in screen headers: "‹ Dezembro 2026 ›". */
-export function MonthPill({ label, onPrev, onNext }: { label: string; onPrev?: () => void; onNext?: () => void }) {
+/** Month switcher: the month in large type, what day it is today, and one round button for each side. */
+export function MonthPill({ prefix }: { prefix?: string }) {
+  const p = usePeriod();
+  const today = useToday();
+  const narrow = useNarrow();
+  const [, , d] = today.split('-').map(Number);
+  const side = (label: string, icon: LucideIcon, onPress: () => void) => (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} className="h-11 w-11 items-center justify-center rounded-full bg-secondary hover:bg-border active:bg-border">
+      <Icon as={icon} size="md" className="text-foreground" />
+    </Pressable>
+  );
   return (
-    <HStack className="items-center rounded-full border border-border bg-card">
-      <Pressable accessibilityLabel="Mês anterior" onPress={onPrev} className="h-9 w-9 items-center justify-center rounded-full hover:bg-secondary active:bg-secondary">
-        <Icon as={ChevronLeft} size="md" className="text-muted-foreground" />
-      </Pressable>
-      <Text size="sm" bold className="min-w-[116px] text-center text-foreground" numberOfLines={1}>{label}</Text>
-      <Pressable accessibilityLabel="Próximo mês" onPress={onNext} className="h-9 w-9 items-center justify-center rounded-full hover:bg-secondary active:bg-secondary">
-        <Icon as={ChevronRight} size="md" className="text-muted-foreground" />
-      </Pressable>
+    <HStack className={`w-full items-center ${narrow ? 'gap-1' : 'gap-3'}`}>
+      <VStack className="min-w-0 flex-1">
+        <HStack className="items-baseline gap-2">
+          <Text size="xl" bold className="text-foreground" numberOfLines={1}>{prefix ? `${prefix} ${MONTHS[p.month - 1]}` : cap(MONTHS[p.month - 1])}</Text>
+          {narrow ? null : <Text className="text-muted-foreground">{p.year}</Text>}
+        </HStack>
+        {p.isNow ? <Text size="sm" className="text-muted-foreground">{narrow ? `Hoje, dia ${d}` : `Hoje é ${weekday(today)}, dia ${d}`}</Text> : (
+          <Pressable accessibilityRole="button" onPress={p.toNow} hitSlop={8} className="self-start hover:opacity-70 active:opacity-70"><Text size="sm" bold className="text-highlight">Voltar para hoje</Text></Pressable>
+        )}
+      </VStack>
+      {side('Mês anterior', ChevronLeft, p.prev)}
+      {side('Próximo mês', ChevronRight, p.next)}
     </HStack>
   );
 }

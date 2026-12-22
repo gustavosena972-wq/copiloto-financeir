@@ -135,7 +135,10 @@ export function advisor(input: AdvisorInput) {
     }
 
     if (now.length && t.income) {
+      // Without two past months there is no "usual" yet: it only does the sum, and says so.
+      const knows = n >= 2;
       if (forecast < 0) list.push({ key: 'fim', text: `Cuidado: nesse ritmo, vão faltar ${money(-forecast)} no fim do mês. Segure o que não for necessário.` });
+      else if (!knows) list.push({ key: 'fim', text: `Pelo que você anotou, sobram ${money(forecast)}. Ainda estou aprendendo seu jeito: anote as contas que faltam para eu acertar mais.` });
       else if (forecast < t.income * 0.1) list.push({ key: 'fim', text: `O mês fecha apertado: devem sobrar só ${money(forecast)}.` });
       else list.push({ key: 'fim', text: `O mês vai bem: devem sobrar ${money(forecast)}${toCome > 0 ? ', já contando o que você costuma gastar' : ''}.` });
       if (forecast > 0) list.push({ key: 'dia', text: daysLeft === 1 ? `Para hoje, dá para gastar até ${money(forecast)} sem apertar.` : `Para não apertar, gaste até ${money(forecast / daysLeft)} por dia até o dia ${lastDay}.` });

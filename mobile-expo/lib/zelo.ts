@@ -11,7 +11,8 @@ import { markPromoSeen, watchPromos } from './promo-watch';
 import { useAccess, useCategories, useGoals, useMonthsTxs, useRecurrences } from './queries';
 import { usePrefs } from './reminder-prefs';
 import { planReminders } from './reminders';
-import { isoToday, lastMonths, shiftMonth } from './stats';
+import { lastMonths, shiftMonth } from './stats';
+import { useToday } from './today';
 
 function useWindow(today: string) {
   const [y, m] = today.split('-').map(Number);
@@ -22,7 +23,7 @@ function useWindow(today: string) {
 
 /** Null while the data is loading. */
 export function useZelo() {
-  const today = isoToday();
+  const today = useToday();
   const txs = useWindow(today);
   const cats = useCategories();
   const goals = useGoals();
@@ -36,13 +37,15 @@ export function useZelo() {
 /** The reminders the phone should have right now. */
 export function usePlannedReminders() {
   const prefs = usePrefs();
-  const txs = useWindow(isoToday());
+  const today = useToday();
+  const txs = useWindow(today);
   const recurrences = useRecurrences();
   const access = useAccess();
   const over = useZelo()?.savings().find(x => x.over)?.name ?? null;
   const list = useMemo(
     () => (prefs && txs.data && recurrences.data && !access.isLoading ? planReminders({ txs: txs.data, recurrences: recurrences.data, access: access.data ?? null, prefs, over }) : null),
-    [prefs, txs.data, recurrences.data, access.data, access.isLoading, over],
+    // `today` rebuilds the list when the day turns.
+    [today, prefs, txs.data, recurrences.data, access.data, access.isLoading, over],
   );
   return { prefs, list };
 }

@@ -3,6 +3,7 @@ import { Linking } from 'react-native';
 import { ChevronRight, FileText, Pencil, ShieldCheck, Tags, Trash2 } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
 
+import { Face, FACES, isFace } from '@/components/app/face';
 import { Chip, ErrorBox, Field, FormCard, Notice, PrimaryButton } from '@/components/app/form';
 import { IconTile, ListItem } from '@/components/app/kit';
 import { InnerScreen } from '@/components/app/shell';
@@ -19,8 +20,6 @@ import { useProfile, useWrite } from '@/lib/queries';
 import { repo } from '@/lib/repo';
 import { CURRENCIES } from '@/lib/stats';
 
-const EMOJIS = ['😀', '😎', '🤓', '🥳', '😌', '🤠', '👩', '👨', '👵', '👴', '🦊', '🐶', '🐱', '🦁', '🐢', '🦉', '🌻', '🌵', '⚽', '🎸', '☕', '🚲', '🏖️', '🚀'];
-
 export default function ProfileScreen() {
   const profile = useProfile();
   const [nome, setNome] = useState('');
@@ -28,7 +27,7 @@ export default function ProfileScreen() {
   const [msg, setMsg] = useState<string | null>(null);
   const [more, setMore] = useState(false);
   const [picking, setPicking] = useState(false);
-  const saveEmoji = useWrite((emoji: string | null) => repo().updateProfile({ emoji }));
+  const saveFace = useWrite((emoji: string | null) => repo().updateProfile({ emoji }));
   const saveCurrency = useWrite((moeda: string) => repo().updateProfile({ moeda }));
   const save = useWrite((n: string) => repo().updateProfile({ nome: n }));
 
@@ -43,7 +42,7 @@ export default function ProfileScreen() {
 
   async function pick(emoji: string | null) {
     setError(null);
-    try { await saveEmoji.mutateAsync(emoji); setPicking(false); } catch (e) { setError((e as Error).message); }
+    try { await saveFace.mutateAsync(emoji); setPicking(false); } catch (e) { setError((e as Error).message); }
   }
 
   async function pickCurrency(code: string | null) {
@@ -57,9 +56,9 @@ export default function ProfileScreen() {
     <InnerScreen title="Perfil e configurações" fallback="/mais" loading={profile.isLoading} error={profile.error}>
       <VStack className="gap-4">
         <VStack className="items-center gap-2 py-2">
-          <Pressable accessibilityRole="button" accessibilityLabel="Trocar emoji do perfil" accessibilityState={{ expanded: picking }} onPress={() => setPicking(v => !v)} className={LINK}>
-            <Box className={`h-24 w-24 items-center justify-center rounded-full ${p?.emoji ? 'bg-secondary' : 'bg-primary'}`}>
-              {p?.emoji ? <Text className="text-5xl leading-[60px]">{p.emoji}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Trocar o rosto do perfil" accessibilityState={{ expanded: picking }} onPress={() => setPicking(v => !v)} className={LINK}>
+            <Box className={`h-24 w-24 items-center justify-center rounded-full ${isFace(p?.emoji) ? '' : 'bg-primary'}`}>
+              {isFace(p?.emoji) ? <Face id={p.emoji} size={96} />
                 : <Text className="text-3xl font-bold text-primary-foreground">{(p?.nome || '?').charAt(0).toUpperCase()}</Text>}
             </Box>
             <Box className="absolute bottom-0 right-0 h-8 w-8 items-center justify-center rounded-full border-2 border-background bg-highlight">
@@ -70,16 +69,16 @@ export default function ProfileScreen() {
           {p?.username ? <Text size="sm" className="text-muted-foreground">@{p.username}</Text> : null}
         </VStack>
         {picking ? (
-          <FormCard title="Escolha seu emoji">
-            <HStack className="flex-wrap justify-center gap-2">
-              {EMOJIS.map(e => (
-                <Pressable key={e} accessibilityRole="button" accessibilityLabel={`Usar ${e}`} accessibilityState={{ selected: p?.emoji === e }} onPress={() => pick(e)}
-                  className={`h-12 w-12 items-center justify-center rounded-2xl hover:bg-border active:bg-border ${p?.emoji === e ? 'border-2 border-highlight bg-card' : 'bg-secondary'}`}>
-                  <Text size="2xl">{e}</Text>
+          <FormCard title="Escolha seu rosto">
+            <HStack className="flex-wrap justify-center gap-3">
+              {Object.entries(FACES).map(([e, look]) => (
+                <Pressable key={e} accessibilityRole="button" accessibilityLabel={`Rosto: ${look.label}`} accessibilityState={{ selected: p?.emoji === e }} onPress={() => pick(e)}
+                  className={`h-16 w-16 items-center justify-center rounded-full border-[3px] hover:border-border active:scale-95 ${p?.emoji === e ? 'border-highlight' : 'border-transparent'}`}>
+                  <Face id={e} size={54} />
                 </Pressable>
               ))}
             </HStack>
-            {p?.emoji ? <Pressable accessibilityRole="button" onPress={() => pick(null)} className={`${LINK} items-center py-1`}><Text size="sm" bold className="text-foreground">Usar a letra do nome</Text></Pressable> : null}
+            {isFace(p?.emoji) ? <Pressable accessibilityRole="button" onPress={() => pick(null)} className={`${LINK} items-center py-1`}><Text size="sm" bold className="text-foreground">Usar a letra do nome</Text></Pressable> : null}
           </FormCard>
         ) : null}
         <FormCard title="Dados">

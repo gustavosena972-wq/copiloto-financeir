@@ -1,20 +1,34 @@
 // The month the person is looking at, shared by all tabs.
 import { useSyncExternalStore } from 'react';
 
-import { monthLabel, shiftMonth } from './stats';
+import { isoToday, monthLabel, shiftMonth } from './stats';
+import { onNewDay } from './today';
 
-const now = new Date();
-let current = { year: now.getFullYear(), month: now.getMonth() + 1 };
+const thisMonth = () => { const [year, month] = isoToday().split('-').map(Number); return { year, month }; };
+const same = (a: Month, b: Month) => a.year === b.year && a.month === b.month;
+type Month = { year: number; month: number };
+
+let real = thisMonth();
+let current = real;
 const listeners = new Set<() => void>();
 
-function set(next: typeof current) { current = next; listeners.forEach(l => l()); }
+function set(next: Month) { current = next; listeners.forEach(l => l()); }
+
+// When the month turns with the app open, whoever was on the current month goes along.
+onNewDay(() => {
+  const was = real;
+  real = thisMonth();
+  if (!same(was, real)) set(same(current, was) ? real : { ...current });
+});
 
 export function usePeriod() {
   const p = useSyncExternalStore(l => { listeners.add(l); return () => listeners.delete(l); }, () => current, () => current);
   return {
     ...p,
     label: monthLabel(p.year, p.month),
+    isNow: same(p, real),
     prev: () => set(shiftMonth(p.year, p.month, -1)),
     next: () => set(shiftMonth(p.year, p.month, 1)),
+    toNow: () => set(real),
   };
 }

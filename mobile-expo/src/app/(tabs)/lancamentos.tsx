@@ -64,8 +64,7 @@ export default function Transactions() {
       header={
         <VStack className="gap-3">
           <HStack className="items-center gap-2">
-            <MonthPill label={p.label} onPrev={p.prev} onNext={p.next} />
-            <Box className="flex-1" />
+            <Box className="min-w-0 flex-1"><MonthPill /></Box>
             <Pressable
               accessibilityLabel="Filtros"
               onPress={() => setOpen(o => !o)}

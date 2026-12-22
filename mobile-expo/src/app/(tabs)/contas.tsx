@@ -38,7 +38,7 @@ export default function AccountsTab() {
         <VStack className="gap-3">
           <SegmentedTabs options={[{ key: 'contas', label: 'Meu dinheiro' }, { key: 'cartoes', label: 'Cartões' }] as const} value={view} onChange={setView} />
           {(view === 'contas' ? banks : cards).length ? <Text size="sm" className="px-1 text-muted-foreground">{view === 'contas' ? 'Quanto você tem em cada lugar: banco, poupança ou na mão.' : 'Quanto vai vir na fatura de cada cartão de crédito.'}</Text> : null}
-          {view === 'cartoes' ? <HStack><MonthPill label={`Fatura de ${p.label.toLowerCase()}`} onPrev={p.prev} onNext={p.next} /></HStack> : null}
+          {view === 'cartoes' ? <MonthPill prefix="Fatura de" /> : null}
         </VStack>
       }
       loading={accounts.isLoading}
