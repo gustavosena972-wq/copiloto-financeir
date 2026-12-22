@@ -89,7 +89,7 @@ export default function BackupScreen() {
         </FormCard>
         <HStack className="items-center gap-2 px-1">
           <RefreshCw size={14} color="#71717a" />
-          <Text size="xs" className="flex-1 text-muted-foreground">O banco de dados também tem cópias automáticas diárias feitas pelo provedor (Supabase).</Text>
+          <Text size="xs" className="flex-1 text-muted-foreground">Também fazemos cópias de segurança periódicas e criptografadas do banco de dados.</Text>
         </HStack>
         <Notice message={msg} />
         <ErrorBox message={error} />

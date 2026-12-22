@@ -99,6 +99,8 @@ const InputField = React.forwardRef<
   return (
     <UIInput.Input
       ref={ref}
+      // The placeholder: class has no effect here, so hints looked like typed text.
+      placeholderTextColor="#7d838d"
       {...props}
       className={inputFieldStyle({
         class: className,

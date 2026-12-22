@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { CalendarDays, Landmark, Minus, Plus, Tag as TagIcon, Tags } from 'lucide-react-native';
 import React, { useEffect, useMemo, useState } from 'react';
+import { useWindowDimensions } from 'react-native';
 
 import { ChipMulti, ChipPick, DeleteButton, ErrorBox, Field, FormCard, PrimaryButton } from '@/components/app/form';
 import { IconTile, SegmentedTabs } from '@/components/app/kit';
@@ -41,6 +42,7 @@ export default function TransactionForm() {
   const accounts = useAccounts();
 
   const [kind, setKind] = useState<'despesa' | 'receita'>('despesa');
+  const { fontScale } = useWindowDimensions();
   const [amountText, setAmountText] = useState('');
   const [title, setTitle] = useState('');
   const [dateText, setDateText] = useState(formatDate(now));
@@ -102,6 +104,10 @@ export default function TransactionForm() {
 
   const statusTabs = [{ key: 'pago', label: kind === 'receita' ? 'Recebido' : 'Pago' }, { key: 'pendente', label: kind === 'receita' ? 'A receber' : 'A pagar' }] as const;
 
+  // The field is as wide as the number, so "R$" and the value stay centred together.
+  const long = amountText.length > 9;
+  const amountWidth = ([...(amountText || '0,00')].reduce((w, c) => w + (/\d/.test(c) ? 25 : 12), 0) + 12) * fontScale * (long ? 0.84 : 1);
+
   return (
     <InnerScreen
       title={editing ? 'Editar transação' : 'Nova transação'}
@@ -118,8 +124,8 @@ export default function TransactionForm() {
           <Text size="sm" className="text-muted-foreground">{kind === 'despesa' ? 'Quanto você gastou?' : 'Quanto você recebeu?'}</Text>
           <HStack className="w-full items-center justify-center gap-2">
             <Text size="2xl" bold className={tint}>R$</Text>
-            <Input className="h-16 max-w-64 flex-1 border-0 bg-transparent shadow-none">
-              <InputField value={amountText} onChangeText={setAmountText} placeholder="0,00" keyboardType="decimal-pad" aria-label="Valor" className={`text-4xl font-bold ${tint}`} />
+            <Input className="h-16 shrink border-0 bg-transparent px-0 shadow-none" style={{ width: amountWidth }}>
+              <InputField value={amountText} onChangeText={setAmountText} placeholder="0,00" keyboardType="decimal-pad" aria-label="Valor" className={`min-w-0 text-center ${long ? 'text-3xl' : 'text-4xl'} font-bold ${tint}`} />
             </Input>
           </HStack>
         </VStack>

@@ -101,16 +101,16 @@ export default function Transactions() {
         ) : null}
 
         {list.length ? (
-          <HStack className="gap-3 rounded-2xl border border-border bg-card p-4">
-            <VStack className="flex-1">
+          <HStack className="flex-wrap gap-x-4 gap-y-3 rounded-2xl border border-border bg-card p-4">
+            <VStack className="min-w-[28%] grow">
               <Text size="xs" className="text-muted-foreground">Entradas</Text>
               <Text bold className="text-success">{brl(t.income)}</Text>
             </VStack>
-            <VStack className="flex-1">
+            <VStack className="min-w-[28%] grow">
               <Text size="xs" className="text-muted-foreground">Saídas</Text>
               <Text bold className="text-foreground">{brl(t.expenses)}</Text>
             </VStack>
-            <VStack className="flex-1">
+            <VStack className="min-w-[28%] grow">
               <Text size="xs" className="text-muted-foreground">A pagar</Text>
               <Text bold className={t.toPay ? 'text-destructive' : 'text-foreground'}>{brl(t.toPay)}</Text>
             </VStack>

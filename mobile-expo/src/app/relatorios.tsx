@@ -18,7 +18,7 @@ type View = 'mensal' | 'anual' | 'categorias';
 
 function Stat({ label, value, tone }: { label: string; value: number; tone?: string }) {
   return (
-    <VStack className="flex-1 gap-0.5">
+    <VStack className="min-w-[28%] grow gap-0.5">
       <Text size="xs" className="text-muted-foreground">{label}</Text>
       <Text bold className={tone ?? 'text-foreground'} numberOfLines={1}>{brl(value)}</Text>
     </VStack>
@@ -59,7 +59,7 @@ export default function Reports() {
 
         {scope.length === 0 ? <EmptyState icon={BarChart3} title="Sem dados neste período" help="Registre transações para ver os relatórios." /> : (
           <>
-            <HStack className="gap-3 rounded-2xl border border-border bg-card p-4">
+            <HStack className="flex-wrap gap-x-4 gap-y-3 rounded-2xl border border-border bg-card p-4">
               <Stat label="Entradas" value={t.income} tone="text-success" />
               <Stat label="Saídas" value={t.expenses} />
               <Stat label="Resultado" value={t.balance} tone={t.balance < 0 ? 'text-destructive' : 'text-primary'} />
