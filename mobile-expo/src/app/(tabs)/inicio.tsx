@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { ArrowDownRight, ArrowUpRight, CalendarClock, CreditCard, PieChart } from 'lucide-react-native';
+import { useWindowDimensions } from 'react-native';
 import React, { useEffect, useMemo, useState } from 'react';
 
 import { CategoryDonut, MonthBars } from '@/components/app/charts';
@@ -30,6 +31,7 @@ import { brl, byCategory, byMonth, isoOf, lastMonths, MONTHS, monthTips, shiftMo
 type CanSpend = { total: number; perDay: number; daysLeft: number; lastDay: number };
 function Hero({ month, balance, income, expenses, spend }: { month: string; balance: number; income: number; expenses: number; spend: CanSpend | null }) {
   const narrow = useNarrow();
+  const tight = useWindowDimensions().width < 376; // no room for the arrows beside the values
   return (
     <VStack className="gap-5 overflow-hidden rounded-3xl bg-primary p-5">
       <Box className="absolute -right-10 -top-12 h-44 w-44 rounded-full bg-white/10" />
@@ -40,7 +42,7 @@ function Hero({ month, balance, income, expenses, spend }: { month: string; bala
       <HStack className="gap-3">
         {[{ l: 'Entradas', v: income, i: ArrowUpRight }, { l: 'Saídas', v: expenses, i: ArrowDownRight }].map(x => (
           <HStack key={x.l} className="flex-1 items-center gap-2 rounded-2xl bg-white/15 px-3 py-3">
-            {narrow ? null : <Box className="h-8 w-8 items-center justify-center rounded-full bg-white/20"><Icon as={x.i} size="sm" className="text-white" /></Box>}
+            {tight ? null : <Box className="h-8 w-8 items-center justify-center rounded-full bg-white/20"><Icon as={x.i} size="sm" className="text-white" /></Box>}
             <VStack className="shrink">
               <Text size="xs" className="text-white/80">{x.l}</Text>
               <Text size="sm" bold className="text-white" numberOfLines={1}>{brl(x.v)}</Text>
@@ -56,8 +58,8 @@ function Hero({ month, balance, income, expenses, spend }: { month: string; bala
           </VStack>
           {spend.total > 0 && spend.daysLeft > 1 ? (
             <VStack className={narrow ? '' : 'items-end'}>
-              <Text size="sm" className="text-white/80">Até o dia {spend.lastDay}</Text>
-              <Text bold className="leading-7 text-white">{brl(spend.perDay)} por dia</Text>
+              <Text size="sm" className="text-white/80">Por dia, até dia {spend.lastDay}</Text>
+              <Text size="xl" bold className="text-white">{brl(spend.perDay)}</Text>
             </VStack>
           ) : null}
         </HStack>
