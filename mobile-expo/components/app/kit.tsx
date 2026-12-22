@@ -71,14 +71,12 @@ export function SegmentedTabs<T extends string>({
 }
 
 /** Month switcher: one black pill with an arrow on each side of the name. Touching the name opens the whole year. */
-export function MonthPill({ prefix }: { prefix?: string }) {
+export function MonthPill() {
   const p = usePeriod();
   const today = useToday();
   const narrow = useNarrow();
   const [open, setOpen] = useState(false);
-  const name = MONTHS[p.month - 1];
-  const thisYear = Number(today.slice(0, 4));
-  const title = `${prefix ? `${prefix} ${name}` : cap(name)}${narrow || (prefix && p.year === thisYear) ? '' : ` ${p.year}`}`;
+  const title = `${cap(MONTHS[p.month - 1])}${narrow ? '' : ` ${p.year}`}`;
   const side = (label: string, icon: LucideIcon, onPress: () => void) => (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} className="h-11 w-10 items-center justify-center rounded-full hover:bg-white/15 active:bg-white/25">
       <Icon as={icon} size="md" className="text-white" />
@@ -93,7 +91,12 @@ export function MonthPill({ prefix }: { prefix?: string }) {
         </Pressable>
         {side('Próximo mês', ChevronRight, p.next)}
       </HStack>
-      {p.isNow ? (narrow ? null : <Text size="xs" className="min-w-0 shrink text-right text-foreground">{`Hoje é ${weekday(today)}, dia\u00a0${Number(today.slice(8))}`}</Text>) : (
+      {p.isNow ? (
+        <VStack className="min-w-0 shrink items-end">
+          {narrow ? null : <Text className="font-medium leading-5 text-foreground" numberOfLines={1}>Hoje é {weekday(today)}</Text>}
+          <Text className="font-medium leading-5 text-foreground">dia {Number(today.slice(8))}</Text>
+        </VStack>
+      ) : (
         <Pressable accessibilityRole="button" onPress={p.toNow} hitSlop={8} className="min-w-0 shrink hover:opacity-70 active:opacity-70"><Text size="sm" bold className="text-right text-foreground">Voltar para hoje</Text></Pressable>
       )}
       {open ? <MonthPicker onClose={() => setOpen(false)} /> : null}

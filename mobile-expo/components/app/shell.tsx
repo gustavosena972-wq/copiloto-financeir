@@ -57,9 +57,10 @@ export function TabScreen({ tab, profile = true, title, badge, header, fab, ...b
   latest.current = fab;
   const label = fab?.label;
   const word = fab?.word;
+  const icon = fab?.icon;
   React.useEffect(() => {
-    addActions.set({ ...addActions.get(), [tab]: label && word ? { label, word, onPress: () => latest.current?.onPress() } : undefined });
-  }, [tab, label, word]);
+    addActions.set({ ...addActions.get(), [tab]: label && word ? { label, word, icon, onPress: () => latest.current?.onPress() } : undefined });
+  }, [tab, label, word, icon]);
   const face = useProfile().data?.emoji;
   return (
     <SafeAreaView style={{ flex: 1 }} edges={['top']} className="bg-background">

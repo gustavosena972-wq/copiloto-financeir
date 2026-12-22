@@ -38,13 +38,13 @@ export default function AccountsTab() {
         <VStack className="gap-3">
           <SegmentedTabs options={[{ key: 'contas', label: 'Meu dinheiro' }, { key: 'cartoes', label: 'Cartões' }] as const} value={view} onChange={setView} />
           {(view === 'contas' ? banks : cards).length ? <Text size="sm" className="px-1 text-muted-foreground">{view === 'contas' ? 'Quanto você tem em cada lugar: banco, poupança ou na mão.' : 'Quanto vai vir na fatura de cada cartão de crédito.'}</Text> : null}
-          {view === 'cartoes' ? <MonthPill prefix="Fatura de" /> : null}
+          {view === 'cartoes' ? <MonthPill /> : null}
         </VStack>
       }
       loading={accounts.isLoading}
       error={accounts.error}
       onRefresh={() => Promise.all([accounts.refetch(), balances.refetch(), month.refetch()])}
-      fab={{ label: view === 'contas' ? 'Adicionar conta' : 'Adicionar cartão', word: view === 'contas' ? 'Conta' : 'Cartão', onPress: () => router.push({ pathname: '/conta-form', params: { tipo: view === 'contas' ? 'conta' : 'cartao' } } as never) }}
+      fab={{ label: view === 'contas' ? 'Adicionar conta' : 'Adicionar cartão', word: view === 'contas' ? 'Conta' : 'Cartão', icon: view === 'contas' ? Landmark : CreditCard, onPress: () => router.push({ pathname: '/conta-form', params: { tipo: view === 'contas' ? 'conta' : 'cartao' } } as never) }}
     >
       {view === 'contas' ? (
         <VStack className="gap-6">

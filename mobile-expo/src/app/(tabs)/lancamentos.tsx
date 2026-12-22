@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { ChevronUp, ReceiptText, Search, SlidersHorizontal, X } from 'lucide-react-native';
+import { ReceiptText, Search, SlidersHorizontal, X } from 'lucide-react-native';
 import React, { useEffect, useMemo, useState } from 'react';
+import { useWindowDimensions } from 'react-native';
 
 import { ChipPick } from '@/components/app/form';
 import { EmptyState, MonthPill, SegmentedTabs } from '@/components/app/kit';
@@ -18,7 +19,7 @@ import { VStack } from '@/components/ui/vstack';
 import { usePeriod } from '@/lib/period';
 import { useAccounts, useCategories, useMonthTxs, useTags, useWrite } from '@/lib/queries';
 import { repo } from '@/lib/repo';
-import { brl, cap, filterTxs, groupByDay, totals, TxFilter } from '@/lib/stats';
+import { brl, cap, filterTxs, groupByDay, MONTHS, totals, TxFilter } from '@/lib/stats';
 
 const KINDS = [
   { key: 'todos', label: 'Todos' },
@@ -37,6 +38,7 @@ export default function Transactions() {
   const accounts = useAccounts();
   const [kind, setKind] = useState<TxFilter>('todos');
   const [search, setSearch] = useState('');
+  const narrow = useWindowDimensions().width < 340;
   const pay = useWrite((id: string) => repo().setPaid([id], true));
 
   // "Ver todas" on the first tab opens this one already filtered.
@@ -71,22 +73,23 @@ export default function Transactions() {
       loading={txs.isLoading}
       error={txs.error}
       onRefresh={() => txs.refetch()}
-      fab={{ label: 'Anotar gasto ou entrada', word: 'Anotar', onPress: () => router.push('/transacao') }}
+      fab={{ label: 'Anotar gasto ou entrada', word: 'Transação', icon: ReceiptText, onPress: () => router.push('/transacao') }}
     >
       <VStack className="gap-6">
-        <Pressable accessibilityRole="button" accessibilityLabel="Buscar ou filtrar" accessibilityState={{ expanded: open }} onPress={() => setOpen(o => !o)}
-          className={`h-12 flex-row items-center gap-3 rounded-full border bg-card px-4 hover:bg-secondary active:bg-secondary ${open || extra || search ? 'border-primary' : 'border-border'}`}>
-          <Icon as={Search} size="md" className="text-foreground" />
-          <Text className="min-w-0 flex-1 text-foreground" numberOfLines={1}>{extra || search ? `Filtrando${search ? `: ${search}` : ''}` : 'Buscar ou filtrar'}</Text>
-          <Icon as={open ? ChevronUp : SlidersHorizontal} size="md" className="text-foreground" />
-        </Pressable>
+        <HStack className="items-center gap-2">
+          <Input className="h-12 min-w-0 flex-1 rounded-full bg-card">
+            <InputSlot className="shrink-0 pl-1"><Icon as={Search} size="md" className="text-foreground" /></InputSlot>
+            <InputField className="w-auto min-w-0 flex-1 px-0" value={search} onChangeText={setSearch} placeholder={narrow ? 'Buscar' : `Buscar em ${MONTHS[p.month - 1]}`} returnKeyType="search" autoCorrect={false} aria-label="Buscar" />
+            {search ? <InputSlot className="shrink-0 p-1" onPress={() => setSearch('')} accessibilityLabel="Limpar busca"><Icon as={X} size="md" className="text-foreground" /></InputSlot> : null}
+          </Input>
+          <Pressable accessibilityRole="button" accessibilityLabel="Filtrar" accessibilityState={{ expanded: open }} onPress={() => setOpen(o => !o)}
+            className={`h-12 flex-row items-center gap-2 rounded-full border px-4 ${open || extra ? 'border-primary bg-primary' : 'border-border bg-card hover:bg-secondary active:bg-secondary'}`}>
+            <Icon as={SlidersHorizontal} size="sm" className={open || extra ? 'text-white' : 'text-foreground'} />
+            <Text size="sm" bold className={open || extra ? 'text-white' : 'text-foreground'}>{extra ? `Filtros: ${extra}` : 'Filtrar'}</Text>
+          </Pressable>
+        </HStack>
         {open ? (
           <VStack className="gap-4 rounded-2xl border border-border bg-card p-5">
-            <Input className="h-11 rounded-xl">
-              <InputSlot className="pl-3"><Icon as={Search} size="sm" className="text-muted-foreground" /></InputSlot>
-              <InputField value={search} onChangeText={setSearch} placeholder="Buscar pela descrição" aria-label="Buscar" />
-              {search ? <InputSlot className="pr-3" onPress={() => setSearch('')}><Icon as={X} size="sm" className="text-muted-foreground" /></InputSlot> : null}
-            </Input>
             <VStack className="gap-2">
               <Text size="xs" bold className="uppercase tracking-wider text-muted-foreground">Categoria</Text>
               <ChipPick options={(cats.data ?? []).map(c => ({ key: c.id, label: c.nome }))} value={categoryId} onChange={setCategoryId} />
@@ -137,8 +140,8 @@ export default function Transactions() {
           <EmptyState
             icon={ReceiptText}
             buddy="oi"
-            title={kind === 'apagar' && !(extra || search) ? 'Nada a pagar neste mês' : (txs.data ?? []).length ? 'Nada com esses filtros' : 'Nenhuma transação neste mês'}
-            help={kind === 'apagar' && !(extra || search) ? 'Gastos anotados como “A pagar” aparecem aqui.' : (txs.data ?? []).length ? 'Troque ou limpe os filtros para ver as outras.' : 'Toque em + para anotar um gasto ou uma entrada.'}
+            title={kind === 'apagar' && !(extra || search) ? 'Nada a pagar neste mês' : (txs.data ?? []).length ? (search ? `Nada com “${search.trim()}”` : 'Nada com esses filtros') : 'Nenhuma transação neste mês'}
+            help={kind === 'apagar' && !(extra || search) ? 'Gastos anotados como “A pagar” aparecem aqui.' : (txs.data ?? []).length ? (search ? `A busca olha só ${MONTHS[p.month - 1]}. Troque o mês lá em cima para procurar em outro.` : 'Troque ou limpe os filtros para ver as outras.') : 'Toque em + para anotar um gasto ou uma entrada.'}
           />
         ) : groups.map(g => (
           <VStack key={g.date ?? 'sem-data'} className="gap-2">

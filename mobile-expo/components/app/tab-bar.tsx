@@ -3,7 +3,7 @@
 // opens each tab it passes over.
 import type { MaterialTopTabBarProps } from 'expo-router/js-top-tabs';
 import { Ellipsis, Home, List, LucideIcon, Plus, Target, WalletCards } from 'lucide-react-native';
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, LayoutChangeEvent, PanResponder, PanResponderGestureState, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -26,8 +26,8 @@ const INSET = 4; // space inside the bar, before the first tab
 const PILL = 46;
 const MAX = 520; // on wide screens the bar stops growing and stays centred
 
-/** `word` is written under the +, so it says what it does in this tab. */
-export type AddAction = { label: string; word: string; onPress: () => void };
+/** `icon` and `word` show what the + adds in this tab. */
+export type AddAction = { label: string; word: string; icon?: LucideIcon; onPress: () => void };
 /** What + does in each tab; every tab fills in its own (see TabScreen). */
 export const addActions = signal<Partial<Record<TabKey, AddAction>>>({});
 
@@ -36,6 +36,34 @@ function Pill({ left, x, scale = 1, hidden }: { left: number; x: Shift; scale?: 
   return (
     <Animated.View style={{ position: 'absolute', top: 8, left, width: PILL, height: 30, pointerEvents: 'none', transform: [{ translateX: x }, { scale }] }}>
       <View className={`h-full w-full rounded-full bg-white ${hidden ? 'opacity-0' : ''}`} />
+    </Animated.View>
+  );
+}
+
+/** Draws what it adds in the open tab. When that changes the button gives a small jump, so the change is seen. */
+function AddButton({ add }: { add: AddAction }) {
+  const jump = useRef(new Animated.Value(1)).current;
+  const shown = useRef(add.word);
+  useEffect(() => {
+    if (shown.current === add.word) return;
+    shown.current = add.word;
+    jump.setValue(0.7);
+    Animated.spring(jump, { toValue: 1, friction: 4, tension: 140, useNativeDriver: true }).start();
+  }, [add.word, jump]);
+  return (
+    <Animated.View style={{ transform: [{ scale: jump }] }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={add.label} onPress={add.onPress}
+        className="h-16 w-16 items-center justify-center gap-0.5 rounded-full bg-highlight shadow-lg hover:bg-primary active:scale-95 active:bg-primary">
+        {add.icon ? (
+          <View>
+            <Icon as={add.icon} size="lg" className="text-highlight-foreground" />
+            <View className="absolute -right-2.5 -top-1.5 h-4 w-4 items-center justify-center rounded-full bg-white">
+              <Icon as={Plus} size="2xs" className="text-highlight" />
+            </View>
+          </View>
+        ) : <Icon as={Plus} size="xl" className="text-highlight-foreground" />}
+        <Text numberOfLines={1} maxFontSizeMultiplier={1.1} className="text-[10px] font-semibold leading-[13px] tracking-normal text-highlight-foreground">{add.word}</Text>
+      </Pressable>
     </Animated.View>
   );
 }
@@ -113,11 +141,7 @@ export function BottomNav({ state, position, navigateToTab }: MaterialTopTabBarP
           })}
         </View>
         {add ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={add.label} onPress={add.onPress}
-            className="h-16 w-16 items-center justify-center gap-0.5 rounded-full bg-highlight shadow-lg hover:bg-primary active:scale-95 active:bg-primary">
-            <Icon as={Plus} size="lg" className="text-highlight-foreground" />
-            <Text numberOfLines={1} maxFontSizeMultiplier={1.1} className="text-[11px] font-semibold leading-[13px] text-highlight-foreground">{add.word}</Text>
-          </Pressable>
+          <AddButton add={add} />
         ) : null}
       </View>
     </SafeAreaView>

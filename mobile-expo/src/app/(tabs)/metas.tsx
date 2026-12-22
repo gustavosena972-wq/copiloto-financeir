@@ -45,7 +45,7 @@ export default function GoalsTab() {
       loading={goals.isLoading}
       error={goals.error}
       onRefresh={() => goals.refetch()}
-      fab={{ label: 'Nova meta', word: 'Meta', onPress: () => router.push('/meta') }}
+      fab={{ label: 'Nova meta', word: 'Meta', icon: Target, onPress: () => router.push('/meta') }}
     >
       <VStack className="gap-6">
         {list.length ? (
