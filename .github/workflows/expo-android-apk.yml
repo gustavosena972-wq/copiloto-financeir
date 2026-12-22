@@ -53,9 +53,12 @@ jobs:
       - name: Fetch the build plugins (the Gradle site is down now and then)
         working-directory: mobile-expo/android
         run: |
-          for wait in 30 90 180 300 0; do
-            ./gradlew help --no-daemon -q && exit 0
+          # Gradle remembers a "not found" for 24 hours, so every new try has to refresh.
+          ./gradlew help --no-daemon -q && exit 0
+          for wait in 20 45 90 180 300; do
             sleep "$wait"
+            curl -sSL -m 20 -o /dev/null -w 'plugins.gradle.org: %{http_code}\n' https://plugins.gradle.org/m2/org/gradle/toolchains/foojay-resolver/1.0.0/foojay-resolver-1.0.0.pom || true
+            ./gradlew help --no-daemon -q --refresh-dependencies && exit 0
           done
           exit 1
 
