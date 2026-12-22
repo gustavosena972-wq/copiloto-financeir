@@ -1,14 +1,19 @@
 import { router } from 'expo-router';
 import React, { useState } from 'react';
+import { Linking } from 'react-native';
 
 import { RecoveryCode } from '@/components/app/auth-parts';
 import { ErrorBox, Field, FormCard, Notice, PrimaryButton } from '@/components/app/form';
 import { InnerScreen } from '@/components/app/shell';
+import { LINK } from '@/components/app/touch';
+import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { recoverPassword } from '@/lib/auth';
+import { supportUrl } from '@/lib/config';
 
 export default function RecoverScreen() {
+  const help = supportUrl();
   const [usuario, setUsuario] = useState('');
   const [codigo, setCodigo] = useState('');
   const [senha, setSenha] = useState('');
@@ -54,7 +59,13 @@ export default function RecoverScreen() {
           <Field label="Confirmar nova senha" value={confirmar} onChangeText={setConfirmar} placeholder="Repita a senha" secureTextEntry textContentType="newPassword" />
         </FormCard>
         <ErrorBox message={error} />
-        <Text size="xs" className="text-center text-muted-foreground">Perdeu o código? Fale com o suporte pelo e-mail que aparece na Play Store.</Text>
+        {help ? (
+          <Pressable accessibilityRole="link" onPress={() => { void Linking.openURL(help); }} className={`${LINK} items-center py-2`}>
+            <Text size="sm" bold className="text-primary">Perdeu o código? Fale com a gente</Text>
+          </Pressable>
+        ) : (
+          <Text size="xs" className="text-center text-muted-foreground">Perdeu o código? Fale com o suporte pelo e-mail que aparece na Play Store.</Text>
+        )}
       </VStack>
     </InnerScreen>
   );

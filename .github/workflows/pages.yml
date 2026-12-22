@@ -8,6 +8,7 @@ on:
       - "privacidade.html"
       - "termos.html"
       - "excluir-conta.html"
+      - "admin.html"
       - "marca/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
@@ -34,10 +35,16 @@ jobs:
       - name: Configure Pages
         uses: actions/configure-pages@v5
 
+      - name: Collect only the pages of the site
+        run: |
+          mkdir _site
+          cp index.html privacidade.html termos.html excluir-conta.html admin.html _site/
+          cp -r marca _site/
+
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: _site
 
       - name: Deploy to GitHub Pages
         id: deployment

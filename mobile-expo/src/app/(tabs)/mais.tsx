@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import {
-  BarChart3, ChevronRight, CloudUpload, Crown, LogOut, Repeat, UserRound, Users, Bell } from 'lucide-react-native';
+  BarChart3, ChevronRight, CloudUpload, Crown, LogOut, Repeat, UserRound, Users, Bell, MessageCircle } from 'lucide-react-native';
 import React from 'react';
+import { Linking } from 'react-native';
 
 import { IconTile, ListItem } from '@/components/app/kit';
 import { TabScreen } from '@/components/app/shell';
@@ -11,7 +12,7 @@ import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
-import { APP_NAME } from '@/lib/config';
+import { APP_NAME, supportUrl } from '@/lib/config';
 import { signOut } from '@/lib/auth';
 import { isDemo } from '@/lib/mode';
 import { queryClient } from '@/lib/queries';
@@ -38,6 +39,8 @@ const GROUPS: { title: string; items: Item[] }[] = [
 ];
 
 export default function MoreTab() {
+  const help = supportUrl();
+
   async function logout() {
     await signOut(() => queryClient.clear());
     router.replace('/');
@@ -64,6 +67,17 @@ export default function MoreTab() {
             </Box>
           </VStack>
         ))}
+        {help ? (
+          <VStack className="gap-2">
+            <Text size="xs" bold className="px-1 uppercase tracking-wider text-muted-foreground">Ajuda</Text>
+            <Box className="rounded-2xl border border-border bg-card px-5">
+              <Pressable accessibilityRole="link" onPress={() => { void Linking.openURL(help); }} className={ROW}>
+                <ListItem media={<IconTile icon={MessageCircle} tone="brand" />} title="Fale com a gente" description="Tire suas dúvidas pelo WhatsApp"
+                  trailing={<Icon as={ChevronRight} size="md" className="text-muted-foreground" />} />
+              </Pressable>
+            </Box>
+          </VStack>
+        ) : null}
         <Pressable accessibilityRole="button" onPress={logout} className="flex-row items-center justify-center gap-2 rounded-2xl border border-border bg-card hover:bg-secondary active:bg-secondary py-4">
           <Icon as={LogOut} size="md" className="text-destructive" />
           <Text bold className="text-destructive">{isDemo() ? 'Sair da demonstração' : 'Sair da conta'}</Text>

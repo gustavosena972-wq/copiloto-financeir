@@ -178,6 +178,24 @@ Deno.serve(async (req: Request) => {
       if (existsError) return json({ error: "Não foi possível validar o usuário. Tente novamente." }, 503);
       if (exists) return json({ error: "Esse nome de usuário já está em uso. Escolha outro." }, 409);
 
+      // Robots: few new accounts per network, plus a ceiling for the whole app. The ceiling is only
+      // counted after the network limit passes, so one address alone cannot use it up.
+      const signupLimits: [string, number][] = [
+        ...(ip ? [["signup-ip:" + await hash(ip), 10] as [string, number]] : []),
+        ["signup-total:" + await hash("todas as redes"), 200],
+      ];
+      for (const [bucket, max] of signupLimits) {
+        const { data: allowed, error: limitError } = await admin.rpc("consume_auth_rate_limit", {
+          p_bucket_key: bucket,
+          p_max_attempts: max,
+          p_window_seconds: 3600,
+        });
+        if (limitError) return json({ error: "Não foi possível criar a conta agora. Tente novamente." }, 503);
+        if (allowed !== true) {
+          return json({ error: "Muitas contas novas foram criadas agora há pouco. Espere uma hora e tente de novo." }, 429);
+        }
+      }
+
       const authEmail = `${username}.${crypto.randomUUID().slice(0, 8)}@login.invalid`;
       const { data: created, error: createError } = await admin.auth.admin.createUser({
         email: authEmail,
