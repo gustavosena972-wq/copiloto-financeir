@@ -163,8 +163,9 @@ Deno.serve(async (req: Request) => {
     const url = Deno.env.get("SUPABASE_URL");
     const anon = Deno.env.get("SUPABASE_ANON_KEY");
     const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    const packageName = Deno.env.get("GOOGLE_PLAY_PACKAGE_NAME");
-    if (!url || !anon || !service || !packageName) {
+    // Public name of the app, not a secret. The setting only overrides it.
+    const packageName = Deno.env.get("GOOGLE_PLAY_PACKAGE_NAME") || "br.com.copiloto.financeiro";
+    if (!url || !anon || !service) {
       return json({ error: "Integração Google Play ainda não configurada no servidor." }, 503);
     }
 
