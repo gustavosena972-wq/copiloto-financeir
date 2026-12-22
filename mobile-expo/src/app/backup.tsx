@@ -1,4 +1,5 @@
-import { Cloud, Download, RefreshCw, Upload } from 'lucide-react-native';
+import { router } from 'expo-router';
+import { Cloud, Download, FileUp, RefreshCw, Upload } from 'lucide-react-native';
 import React, { useState } from 'react';
 
 import { ErrorBox, FormCard, Notice, PrimaryButton } from '@/components/app/form';
@@ -53,8 +54,18 @@ export default function BackupScreen() {
   }
 
   return (
-    <InnerScreen title="Backup e sincronização" fallback="/mais">
+    <InnerScreen title="Seus dados" fallback="/mais">
       <VStack className="gap-4">
+        <FormCard>
+          <HStack className="items-center gap-3">
+            <IconTile icon={FileUp} tone="brand" size="lg" />
+            <VStack className="flex-1">
+              <Text bold className="text-foreground">Importar extrato</Text>
+              <Text size="sm" className="text-muted-foreground">Traga as transações do banco em arquivo OFX ou CSV.</Text>
+            </VStack>
+          </HStack>
+          <PrimaryButton label="Importar extrato" onPress={() => router.push('/importar')} />
+        </FormCard>
         <FormCard>
           <HStack className="items-center gap-3">
             <IconTile icon={Cloud} tone="in" size="lg" />
@@ -75,7 +86,7 @@ export default function BackupScreen() {
               <Text size="sm" className="text-muted-foreground">Baixe um arquivo JSON com transações, categorias, contas, metas e orçamentos. É seu direito pela LGPD.</Text>
             </VStack>
           </HStack>
-          <PrimaryButton label="Gerar backup" onPress={exportAll} busy={busy === 'export'} />
+          <PrimaryButton variant="outline" label="Gerar backup" onPress={exportAll} busy={busy === 'export'} />
         </FormCard>
         <FormCard>
           <HStack className="items-center gap-3">

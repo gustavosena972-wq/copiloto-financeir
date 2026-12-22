@@ -78,7 +78,7 @@ export default function BudgetScreen() {
             </HStack>
             {l.planned ? <Bar ratio={l.ratio} tone="auto" /> : null}
           </VStack>
-        )) : <EmptyState icon={Wallet} title="Nenhuma categoria de despesa" help="Crie categorias em Mais › Categorias e tags." />}
+        )) : <EmptyState icon={Wallet} title="Nenhuma categoria de despesa" help="Crie categorias em Mais › Perfil › Categorias e tags." />}
       </VStack>
     </InnerScreen>
   );

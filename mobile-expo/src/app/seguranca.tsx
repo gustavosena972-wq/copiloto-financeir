@@ -53,7 +53,7 @@ export default function SecurityScreen() {
   }
 
   return (
-    <InnerScreen title="Segurança" fallback="/mais" loading={!status && !error}>
+    <InnerScreen title="Segurança" fallback="/perfil" loading={!status && !error}>
       <VStack className="gap-4 pt-2">
         <FormCard>
           <HStack className="items-center gap-3">

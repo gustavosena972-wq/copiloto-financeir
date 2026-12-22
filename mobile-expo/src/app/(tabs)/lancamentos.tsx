@@ -46,7 +46,6 @@ export default function Transactions() {
 
   return (
     <TabScreen
-      tab="lancamentos"
       title="Transações"
       header={
         <VStack className="gap-3">
@@ -100,7 +99,7 @@ export default function Transactions() {
           </VStack>
         ) : null}
 
-        {list.length ? (
+        {list.length && (extra || search) ? (
           <HStack className="flex-wrap gap-x-4 gap-y-3 rounded-2xl border border-border bg-card p-4">
             <VStack className="min-w-[28%] grow">
               <Text size="xs" className="text-muted-foreground">Entradas</Text>

@@ -52,7 +52,7 @@ export default function GoalScreen() {
     catch (e) { setError((e as Error).message); }
   }
   async function del() {
-    try { await remove.mutateAsync(undefined); router.replace('/metas'); } catch (e) { setError((e as Error).message); }
+    try { await remove.mutateAsync(undefined); router.dismissTo('/metas'); } catch (e) { setError((e as Error).message); }
   }
 
   const monthly = g ? perMonth(g.alvo, g.atual, g.prazo) : null;

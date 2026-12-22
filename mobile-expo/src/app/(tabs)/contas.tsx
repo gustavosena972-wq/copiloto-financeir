@@ -32,7 +32,6 @@ export default function AccountsTab() {
 
   return (
     <TabScreen
-      tab="contas"
       title={view === 'contas' ? 'Contas' : 'Cartões'}
       header={
         <VStack className="gap-3">

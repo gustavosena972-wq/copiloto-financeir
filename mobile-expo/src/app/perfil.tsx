@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { Linking } from 'react-native';
 import { signOut } from '@/lib/auth';
 import { queryClient } from '@/lib/queries';
-import { ChevronRight, FileText, ShieldCheck } from 'lucide-react-native';
+import { ChevronRight, FileText, ShieldCheck, Tags } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
 
 import { DeleteButton, ErrorBox, Field, FormCard, Notice, PrimaryButton } from '@/components/app/form';
@@ -42,6 +42,7 @@ export default function ProfileScreen() {
     try {
       await repo().deleteMyAccount();
       await signOut(() => queryClient.clear());
+      if (router.canDismiss()) router.dismissAll();
       router.replace('/');
     } catch (e) { setError((e as Error).message); setRemoving(false); }
   }
@@ -66,8 +67,11 @@ export default function ProfileScreen() {
         <Notice message={msg} />
         <ErrorBox message={error} />
         <Box className="rounded-2xl border border-border bg-card px-4">
-          <Pressable onPress={() => router.push('/seguranca')}>
-            <ListItem media={<IconTile icon={ShieldCheck} tone="brand" />} title="Segurança" description="Verificação em duas etapas" trailing={<Icon as={ChevronRight} size="md" className="text-muted-foreground" />} />
+          <Pressable accessibilityRole="button" onPress={() => router.push('/categorias')}>
+            <ListItem media={<IconTile icon={Tags} tone="brand" />} title="Categorias e tags" description="Organize suas transações" trailing={<Icon as={ChevronRight} size="md" className="text-muted-foreground" />} />
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/seguranca')}>
+            <ListItem divider media={<IconTile icon={ShieldCheck} tone="brand" />} title="Segurança" description="Verificação em duas etapas" trailing={<Icon as={ChevronRight} size="md" className="text-muted-foreground" />} />
           </Pressable>
           <Pressable accessibilityRole="link" onPress={() => Linking.openURL(`${SITE_URL}/privacidade.html`)}>
             <ListItem divider media={<IconTile icon={FileText} tone="neutral" />} title="Política de privacidade" description="Como seus dados são tratados (LGPD)" trailing={<Icon as={ChevronRight} size="md" className="text-muted-foreground" />} />
@@ -80,7 +84,7 @@ export default function ProfileScreen() {
           </Pressable>
         </Box>
         <FormCard title="Excluir minha conta">
-          <Text size="sm" className="text-muted-foreground">Apaga para sempre a sua conta e todos os dados da família. Não dá para desfazer. Se mais pessoas usam esta família, remova o acesso delas antes. Faça um backup primeiro, em Mais → Backup.</Text>
+          <Text size="sm" className="text-muted-foreground">Apaga para sempre a sua conta e todos os dados da família. Não dá para desfazer. Se mais pessoas usam esta família, remova o acesso delas antes. Faça um backup primeiro, em Mais → Seus dados.</Text>
           <Field label="Para confirmar, digite EXCLUIR" value={confirm} onChangeText={setConfirm} autoCapitalize="characters" autoCorrect={false} />
           <DeleteButton label="Excluir minha conta" confirm="Toque de novo para excluir de vez" busy={removing} onConfirm={removeAccount} />
         </FormCard>

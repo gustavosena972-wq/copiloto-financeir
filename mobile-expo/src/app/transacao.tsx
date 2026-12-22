@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
-import { CalendarDays, Landmark, Minus, Plus, Tag as TagIcon, Tags } from 'lucide-react-native';
+import { CalendarDays, ChevronDown, ChevronUp, Landmark, Minus, Plus, Tag as TagIcon, Tags } from 'lucide-react-native';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
 
@@ -52,6 +52,7 @@ export default function TransactionForm() {
   const [status, setStatus] = useState<'pago' | 'pendente'>('pago');
   const [installments, setInstallments] = useState(1);
   const [note, setNote] = useState('');
+  const [more, setMore] = useState(false); // installments, tags and note stay folded until needed
   const [error, setError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(!editing);
 
@@ -66,6 +67,7 @@ export default function TransactionForm() {
     setTagIds(existing.tagIds);
     setStatus(existing.status === 'pago' ? 'pago' : 'pendente');
     setNote(existing.note ?? '');
+    setMore(!!existing.note || existing.tagIds.length > 0);
     setLoaded(true);
   }, [existing, loaded]);
 
@@ -151,7 +153,7 @@ export default function TransactionForm() {
           <Label icon={TagIcon}>Categoria</Label>
           {visibleCats.length
             ? <ChipPick options={visibleCats.map(c => ({ key: c.id, label: c.nome }))} value={categoryId} onChange={setCategoryId} />
-            : <Text size="sm" className="text-muted-foreground">Nenhuma categoria. Crie em Mais › Categorias e tags.</Text>}
+            : <Text size="sm" className="text-muted-foreground">Nenhuma categoria. Crie em Mais › Perfil › Categorias e tags.</Text>}
           {(accounts.data ?? []).length ? (
             <>
               <Label icon={Landmark}>{kind === 'despesa' ? 'Pago com' : 'Recebido em'}</Label>
@@ -159,14 +161,19 @@ export default function TransactionForm() {
             </>
           ) : null}
           {isCard ? <Text size="xs" className="text-muted-foreground">Compra no cartão fica “A pagar” e entra na fatura.</Text> : null}
-          {(tags.data ?? []).length ? (
-            <>
-              <Label icon={Tags}>Tags</Label>
-              <ChipMulti options={(tags.data ?? []).map(t => ({ key: t.id, label: `#${t.nome}` }))} value={tagIds} onChange={setTagIds} />
-            </>
-          ) : null}
         </FormCard>
 
+        {existing?.installment ? (
+          <Text size="sm" className="px-1 text-muted-foreground">Parcela {existing.installment.n} de {existing.installment.total}. A alteração vale só para esta parcela.</Text>
+        ) : null}
+
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: more }} onPress={() => setMore(m => !m)}
+          className="flex-row items-center justify-center gap-2 rounded-full py-3 hover:bg-secondary active:bg-secondary">
+          <Text size="sm" bold className="text-foreground">{more ? 'Menos opções' : kind === 'despesa' && !editing ? 'Parcelar, tags e observação' : 'Tags e observação'}</Text>
+          <Icon as={more ? ChevronUp : ChevronDown} size="sm" className="text-foreground" />
+        </Pressable>
+        {more ? (
+          <VStack className="gap-4">
         {kind === 'despesa' && !editing ? (
           <HStack className="items-center gap-3 rounded-2xl border border-border bg-card p-4">
             <IconTile icon={CalendarDays} tone="brand" />
@@ -187,13 +194,17 @@ export default function TransactionForm() {
             </HStack>
           </HStack>
         ) : null}
-        {existing?.installment ? (
-          <Text size="sm" className="px-1 text-muted-foreground">Parcela {existing.installment.n} de {existing.installment.total}. A alteração vale só para esta parcela.</Text>
+            <FormCard>
+          {(tags.data ?? []).length ? (
+            <>
+              <Label icon={Tags}>Tags</Label>
+              <ChipMulti options={(tags.data ?? []).map(t => ({ key: t.id, label: `#${t.nome}` }))} value={tagIds} onChange={setTagIds} />
+            </>
+          ) : null}
+              <Field label="Observação (opcional)" value={note} onChangeText={setNote} placeholder="Algo para lembrar depois" maxLength={500} />
+            </FormCard>
+          </VStack>
         ) : null}
-
-        <FormCard>
-          <Field label="Observação (opcional)" value={note} onChangeText={setNote} placeholder="Algo para lembrar depois" maxLength={500} />
-        </FormCard>
 
         <ErrorBox message={error} />
         {editing ? <DeleteButton label="Excluir transação" onConfirm={del} busy={remove.isPending} /> : null}

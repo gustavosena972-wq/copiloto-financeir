@@ -1,7 +1,7 @@
 import { BarChart3 } from 'lucide-react-native';
 import React, { useState } from 'react';
 
-import { CategoryDonut, MonthBars, RankBars } from '@/components/app/charts';
+import { MonthBars, RankBars } from '@/components/app/charts';
 import { EmptyState, MonthPill, Section, SegmentedTabs } from '@/components/app/kit';
 import { InnerScreen } from '@/components/app/shell';
 import { HStack } from '@/components/ui/hstack';
@@ -14,7 +14,7 @@ import { usePeriod } from '@/lib/period';
 import { useCategories, useYearTxs } from '@/lib/queries';
 import { brl, byCategory, byMonth, cap, MONTHS, totals } from '@/lib/stats';
 
-type View = 'mensal' | 'anual' | 'categorias';
+type View = 'mensal' | 'anual';
 
 function Stat({ label, value, tone }: { label: string; value: number; tone?: string }) {
   return (
@@ -37,7 +37,7 @@ export default function Reports() {
   const month = all.filter(t => t.month === p.month);
   const scope = view === 'anual' ? all : month;
   const t = totals(scope);
-  const slices = byCategory(scope, cats.data ?? [], view === 'categorias' ? 8 : 5);
+  const slices = byCategory(scope, cats.data ?? [], 8);
   const months = Array.from({ length: 12 }, (_, k) => ({ year: shownYear, month: k + 1 }));
   const bars = byMonth(all, months);
   const best = bars.filter(b => b.income || b.expenses).sort((a, b) => (b.income - b.expenses) - (a.income - a.expenses))[0];
@@ -46,7 +46,7 @@ export default function Reports() {
   return (
     <InnerScreen title="Relatórios" fallback="/mais" loading={txs.isLoading || cats.isLoading} error={txs.error} onRefresh={() => txs.refetch()}>
       <VStack className="gap-5">
-        <SegmentedTabs options={[{ key: 'mensal', label: 'Mensal' }, { key: 'anual', label: 'Anual' }, { key: 'categorias', label: 'Categorias' }] as const} value={view} onChange={setView} />
+        <SegmentedTabs options={[{ key: 'mensal', label: 'Mês' }, { key: 'anual', label: 'Ano' }] as const} value={view} onChange={setView} />
         <HStack>
           {view === 'anual' ? (
             <HStack className="items-center rounded-full border border-border bg-card">
@@ -81,23 +81,8 @@ export default function Reports() {
               </>
             ) : null}
 
-            {view === 'mensal' ? (
-              <>
-                <Section title="Gastos por categoria"><CategoryDonut slices={slices} total={t.expenses} /></Section>
-                <Section title="Indicadores">
-                  <HStack className="justify-between"><Text size="sm" className="text-muted-foreground">Quanto da renda foi gasto</Text><Text size="sm" bold className="text-foreground">{t.income ? Math.round((t.expenses / t.income) * 100) : 0}%</Text></HStack>
-                  <HStack className="justify-between"><Text size="sm" className="text-muted-foreground">Ainda a pagar</Text><Text size="sm" bold className="text-foreground">{brl(t.toPay)}</Text></HStack>
-                  <HStack className="justify-between"><Text size="sm" className="text-muted-foreground">Número de transações</Text><Text size="sm" bold className="text-foreground">{scope.length}</Text></HStack>
-                </Section>
-              </>
-            ) : null}
-
-            {view === 'categorias' ? (
-              <>
-                <Section title={`Despesas de ${p.label.toLowerCase()}`}>{slices.length ? <RankBars slices={slices} /> : <Text size="sm" className="text-muted-foreground">Sem despesas.</Text>}</Section>
-                <Section title="Receitas por categoria">{incomeByCat.length ? <RankBars slices={incomeByCat} /> : <Text size="sm" className="text-muted-foreground">Sem receitas.</Text>}</Section>
-              </>
-            ) : null}
+            <Section title="Para onde foi o dinheiro">{slices.length ? <RankBars slices={slices} /> : <Text size="sm" className="text-muted-foreground">Sem despesas.</Text>}</Section>
+            <Section title="De onde veio">{incomeByCat.length ? <RankBars slices={incomeByCat} /> : <Text size="sm" className="text-muted-foreground">Sem receitas.</Text>}</Section>
           </>
         )}
       </VStack>

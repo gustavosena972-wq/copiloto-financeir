@@ -66,7 +66,7 @@ export default function ImportScreen() {
   const inc = chosen.filter(i => i.tipo === 'receita').reduce((a, i) => a + i.valor, 0);
 
   return (
-    <InnerScreen title="Importar extrato" fallback="/mais"
+    <InnerScreen title="Importar extrato" fallback="/backup"
       footer={items.length ? <PrimaryButton label={`Importar ${chosen.length} ${chosen.length === 1 ? 'transação' : 'transações'}`} onPress={confirm} busy={save.isPending} /> : undefined}>
       <VStack className="gap-4">
         {!items.length ? (
@@ -85,7 +85,7 @@ export default function ImportScreen() {
               </Pressable>
             </FormCard>
             <Notice message={done} />
-            {done ? <PrimaryButton variant="outline" label="Ver transações" onPress={() => router.replace('/lancamentos')} /> : null}
+            {done ? <PrimaryButton variant="outline" label="Ver transações" onPress={() => router.dismissTo('/lancamentos')} /> : null}
           </>
         ) : (
           <>

@@ -52,7 +52,7 @@ export default function AccountForm() {
     } catch (e) { setError((e as Error).message); }
   }
   async function del() {
-    try { await remove.mutateAsync(params.id!); router.replace('/contas'); } catch (e) { setError((e as Error).message); }
+    try { await remove.mutateAsync(params.id!); router.dismissTo('/contas'); } catch (e) { setError((e as Error).message); }
   }
 
   return (

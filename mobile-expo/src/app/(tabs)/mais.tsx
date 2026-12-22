@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import {
-  BarChart3, ChevronRight, CloudUpload, Crown, FileUp, LogOut, Repeat, ShieldCheck, Tags, UserRound, Users, Wallet,
+  BarChart3, ChevronRight, CloudUpload, Crown, LogOut, Repeat, UserRound, Users, Wallet,
 } from 'lucide-react-native';
 import React from 'react';
 
@@ -21,26 +21,18 @@ const GROUPS: { title: string; items: Item[] }[] = [
   {
     title: 'Planejamento',
     items: [
-      { icon: BarChart3, title: 'Relatórios', help: 'Mensal, anual e por categoria', route: '/relatorios' },
+      { icon: BarChart3, title: 'Relatórios', help: 'Como foi o mês e o ano', route: '/relatorios' },
       { icon: Wallet, title: 'Orçamento mensal', help: 'Quanto gastar em cada categoria', route: '/orcamento' },
       { icon: Repeat, title: 'Recorrências', help: 'Assinaturas e contas fixas', route: '/recorrencias' },
-      { icon: Tags, title: 'Categorias e tags', help: 'Organize suas transações', route: '/categorias' },
-    ],
-  },
-  {
-    title: 'Dados',
-    items: [
-      { icon: FileUp, title: 'Importar extrato', help: 'Arquivos OFX ou CSV do banco', route: '/importar' },
-      { icon: CloudUpload, title: 'Backup e sincronização', help: 'Exporte uma cópia dos seus dados', route: '/backup' },
     ],
   },
   {
     title: 'Conta',
     items: [
-      { icon: Crown, title: 'Planos', help: 'Seu acesso e como continuar', route: '/planos' },
+      { icon: UserRound, title: 'Perfil e configurações', help: 'Seu nome, categorias e segurança', route: '/perfil' },
       { icon: Users, title: 'Família', help: 'Convide quem divide as contas', route: '/familia' },
-      { icon: UserRound, title: 'Perfil e configurações', help: 'Seu nome e preferências', route: '/perfil' },
-      { icon: ShieldCheck, title: 'Segurança', help: 'Verificação em duas etapas', route: '/seguranca' },
+      { icon: Crown, title: 'Planos', help: 'Seu acesso e como continuar', route: '/planos' },
+      { icon: CloudUpload, title: 'Seus dados', help: 'Importar extrato e fazer backup', route: '/backup' },
     ],
   },
 ];
@@ -52,7 +44,7 @@ export default function MoreTab() {
   }
 
   return (
-    <TabScreen tab="mais" title="Mais">
+    <TabScreen profile={false} title="Mais">
       <VStack className="gap-5">
         {isDemo() ? (
           <Box className="rounded-2xl bg-secondary px-4 py-3">

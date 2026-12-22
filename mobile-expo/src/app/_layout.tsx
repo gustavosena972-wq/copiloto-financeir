@@ -11,8 +11,6 @@ import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { queryClient } from '@/lib/queries';
 
-const TABS = ['inicio', 'lancamentos', 'contas', 'metas', 'mais'];
-
 /** Shown instead of a blank screen when something breaks while drawing a page. */
 export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
   return (
@@ -32,7 +30,7 @@ export default function RootLayout() {
       <GluestackUIProvider mode="light">
         <StatusBar style="dark" />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: 'rgb(250,250,250)' } }}>
-          {TABS.map(name => <Stack.Screen key={name} name={name} options={{ animation: 'none' }} />)}
+          <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
           <Stack.Screen name="transacao" options={{ presentation: 'modal' }} />
         </Stack>
       </GluestackUIProvider>

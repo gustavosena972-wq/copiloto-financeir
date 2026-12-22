@@ -21,7 +21,6 @@ export default function GoalsTab() {
 
   return (
     <TabScreen
-      tab="metas"
       title="Metas"
       loading={goals.isLoading}
       error={goals.error}

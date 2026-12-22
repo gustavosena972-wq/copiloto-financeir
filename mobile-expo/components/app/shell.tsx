@@ -1,6 +1,5 @@
-// Screen frames: the five main tabs with the bottom bar, and inner screens
-// with a back button. Navigation between tabs replaces the screen, so the
-// back gesture never walks through old tabs.
+// Screen frames: the five main tabs (the bar is in src/app/(tabs)/_layout.tsx)
+// and inner screens with a back button.
 import { router } from 'expo-router';
 import { ChevronLeft, Plus, UserRound } from 'lucide-react-native';
 import React from 'react';
@@ -8,7 +7,6 @@ import { RefreshControl, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AccessBanner } from '@/components/app/access-banner';
-import { BottomNav, SwipePage, type TabKey, useCameFrom } from '@/components/app/tab-bar';
 import { useTouch } from '@/components/app/touch';
 import { Box } from '@/components/ui/box';
 import { Fab, FabIcon } from '@/components/ui/fab';
@@ -48,24 +46,23 @@ function AddButton({ label, onPress }: { label: string; onPress: () => void }) {
   const { lit, handlers } = useTouch();
   return (
     <Fab size="lg" placement="bottom right" accessibilityLabel={label} onPress={onPress} {...handlers}
-      className={`bottom-24 rounded-2xl shadow-lg active:scale-[0.97] web:transition-all web:duration-150 ${lit ? 'bg-primary hover:bg-primary active:bg-primary' : 'bg-highlight'}`}>
+      className={`bottom-5 rounded-2xl shadow-lg active:scale-[0.97] web:transition-all web:duration-150 ${lit ? 'bg-primary hover:bg-primary active:bg-primary' : 'bg-highlight'}`}>
       <FabIcon as={Plus} className={lit ? 'text-primary-foreground' : 'text-highlight-foreground'} />
     </Fab>
   );
 }
 
-/** One of the five main tabs: title, profile shortcut, optional header extra, bottom bar, optional + button. */
-export function TabScreen({ tab, title, badge, header, fab, ...body }: Body & {
-  tab: TabKey; title: string; badge?: React.ReactNode; header?: React.ReactNode; fab?: { label: string; onPress: () => void };
+/** One of the five main tabs: title, profile shortcut, optional header extra, optional + button. */
+export function TabScreen({ profile = true, title, badge, header, fab, ...body }: Body & {
+  profile?: boolean; title: string; badge?: React.ReactNode; header?: React.ReactNode; fab?: { label: string; onPress: () => void };
 }) {
-  const from = useCameFrom(tab);
   return (
     <SafeAreaView style={{ flex: 1 }} edges={['top']} className="bg-background">
       <VStack className="shrink-0 gap-3 px-4 pb-3 pt-3">
         <HStack className="items-center gap-2">
           <Heading size="3xl" className="flex-1 text-foreground" numberOfLines={1}>{title}</Heading>
           {badge}
-          {tab !== 'mais' ? (
+          {profile ? (
             <Pressable accessibilityRole="button" accessibilityLabel="Meu perfil" onPress={() => router.push('/perfil')}
               className="h-11 w-11 items-center justify-center rounded-full border border-border bg-card hover:bg-secondary active:bg-secondary">
               <Icon as={UserRound} size="md" className="text-foreground" />
@@ -75,16 +72,15 @@ export function TabScreen({ tab, title, badge, header, fab, ...body }: Body & {
         {header}
       </VStack>
       <AccessBanner />
-      <SwipePage tab={tab} from={from}><Content {...body} bottomPad={fab ? 120 : 32} /></SwipePage>
+      <Content {...body} bottomPad={fab ? 120 : 32} />
       {fab ? (
         <AddButton {...fab} />
       ) : null}
-      <BottomNav active={tab} from={from} />
     </SafeAreaView>
   );
 }
 
-export const goBack = (fallback = '/inicio') => (router.canGoBack() ? router.back() : router.replace(fallback as never));
+export const goBack = (fallback = '/inicio') => (router.canGoBack() ? router.back() : router.dismissTo(fallback as never));
 
 /** An inner screen: back arrow, title, optional right action and optional sticky footer. */
 export function InnerScreen({ title, right, footer, fallback, ...body }: Body & {

@@ -76,7 +76,7 @@ export default function CategoriesAndTags() {
 
   const listCats = (cats.data ?? []).filter(c => c.tipo === view);
   return (
-    <InnerScreen title="Categorias e tags" fallback="/mais" loading={cats.isLoading}>
+    <InnerScreen title="Categorias e tags" fallback="/perfil" loading={cats.isLoading}>
       <VStack className="gap-5">
         <SegmentedTabs options={[{ key: 'despesa', label: 'Despesas' }, { key: 'receita', label: 'Receitas' }, { key: 'tags', label: 'Tags' }] as const} value={view} onChange={setView} />
         <Text size="sm" className="text-muted-foreground">

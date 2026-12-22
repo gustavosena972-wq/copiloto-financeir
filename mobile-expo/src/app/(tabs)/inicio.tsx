@@ -72,7 +72,6 @@ export default function Dashboard() {
 
   return (
     <TabScreen
-      tab="inicio"
       title="Resumo"
       badge={trial ? (
         <Pressable accessibilityRole="button" accessibilityLabel={`Teste grátis, ${trial} ${trial === 1 ? 'dia restante' : 'dias restantes'}. Ver planos`}
@@ -97,7 +96,7 @@ export default function Dashboard() {
           {slices.length ? <CategoryDonut slices={slices} total={t.expenses} /> : <EmptyState icon={PieChart} title="Sem gastos neste mês" help="Os gastos aparecem aqui por categoria." />}
         </Section>
 
-        <Section title="Próximas contas" action="Ver todas" onAction={() => router.replace('/lancamentos')}>
+        <Section title="Próximas contas" action="Ver todas" onAction={() => router.navigate('/lancamentos')}>
           {upcoming.length ? upcoming.map((b, k) => {
             const late = effectiveStatus(b) === 'atrasado';
             return (
@@ -128,7 +127,7 @@ export default function Dashboard() {
         </Section>
 
         {goal ? (
-          <Pressable onPress={() => router.replace('/metas')}>
+          <Pressable onPress={() => router.navigate('/metas')}>
             <Section title="Meta mais perto">
               <HStack className="justify-between">
                 <Text className="text-foreground">{goal.nome}</Text>
