@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
 
 import { ChipPick } from '@/components/app/form';
-import { EmptyState, MonthPill, SegmentedTabs } from '@/components/app/kit';
+import { EmptyState, MonthPill, SegmentedTabs, Today } from '@/components/app/kit';
 import { TabScreen } from '@/components/app/shell';
 import { toastUndo } from '@/components/app/toast';
 import { TxRow } from '@/components/app/tx-row';
@@ -64,6 +64,7 @@ export default function Transactions() {
   return (
     <TabScreen tab="lancamentos"
       title="Transações"
+      under={<Today />}
       header={
         <VStack className="gap-3">
           <MonthPill />

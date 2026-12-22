@@ -6,7 +6,7 @@ import { CategoryDonut, MonthBars } from '@/components/app/charts';
 import { useNarrow } from '@/components/app/grid';
 import { Buddy } from '@/components/app/buddy';
 import { Bar, PrimaryButton } from '@/components/app/form';
-import { EmptyState, IconTile, ListItem, MonthPill, Section } from '@/components/app/kit';
+import { EmptyState, IconTile, ListItem, MonthPill, RowPill, Today, Section } from '@/components/app/kit';
 import { TabScreen } from '@/components/app/shell';
 import { ROW, CARD, LINK } from '@/components/app/touch';
 import { Box } from '@/components/ui/box';
@@ -198,13 +198,10 @@ export default function Dashboard() {
   return (
     <TabScreen tab="inicio"
       title="Resumo"
-      badge={trial ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={`Teste grátis, ${trial} ${trial === 1 ? 'dia restante' : 'dias restantes'}. Ver planos`}
-          onPress={() => router.push('/planos')} hitSlop={8} className="rounded-full bg-secondary px-3 py-1.5 hover:bg-border active:bg-border">
-          <Text size="xs" className="text-secondary-foreground">{trial} {trial === 1 ? 'dia grátis' : 'dias grátis'}</Text>
-        </Pressable>
-      ) : undefined}
-      header={<MonthPill />}
+      under={<Today />}
+      header={<MonthPill right={trial ? (
+        <RowPill text={`${trial} ${trial === 1 ? 'dia grátis' : 'dias grátis'}`} short={`${trial} ${trial === 1 ? 'dia' : 'dias'}`} label={`Teste grátis, ${trial} ${trial === 1 ? 'dia restante' : 'dias restantes'}. Ver planos`} onPress={() => router.push('/planos')} />
+      ) : null} />}
       loading={txs.isLoading || cats.isLoading}
       error={txs.error}
       onRefresh={() => txs.refetch()}

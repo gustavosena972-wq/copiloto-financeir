@@ -70,10 +70,28 @@ export function SegmentedTabs<T extends string>({
   );
 }
 
-/** Month switcher: one black pill with an arrow on each side of the name. Touching the name opens the whole year. */
-export function MonthPill() {
-  const p = usePeriod();
+/** The day under the title of a tab. */
+export function Today() {
   const today = useToday();
+  const day = Number(today.slice(8));
+  const text = useNarrow() ? `${cap(weekday(today))}, dia ${day}` : `Hoje é ${weekday(today)}, ${day} de ${MONTHS[Number(today.slice(5, 7)) - 1]}`;
+  return <Text className="font-medium text-foreground" numberOfLines={1}>{text}</Text>;
+}
+
+/** A light pill as tall as the month one, for the right side of its row. `short` is for very narrow phones. */
+export function RowPill({ text, short, label, onPress }: { text: string; short?: string; label?: string; onPress: () => void }) {
+  const narrow = useNarrow();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label ?? text} onPress={onPress} className="h-11 min-w-0 shrink justify-center rounded-full border border-border bg-card px-4 hover:bg-secondary active:bg-secondary">
+      <Text size="sm" bold className="text-foreground" maxFontSizeMultiplier={1.2} numberOfLines={1}>{narrow ? short ?? text : text}</Text>
+    </Pressable>
+  );
+}
+
+/** Month switcher: one black pill with an arrow on each side of the name. Touching the name opens the whole year.
+ *  In another month the right side takes the person back to today; otherwise it shows `right`. */
+export function MonthPill({ right }: { right?: React.ReactNode }) {
+  const p = usePeriod();
   const narrow = useNarrow();
   const [open, setOpen] = useState(false);
   const title = `${cap(MONTHS[p.month - 1])}${narrow ? '' : ` ${p.year}`}`;
@@ -91,14 +109,7 @@ export function MonthPill() {
         </Pressable>
         {side('Próximo mês', ChevronRight, p.next)}
       </HStack>
-      {p.isNow ? (
-        <VStack className="min-w-0 shrink items-end">
-          {narrow ? null : <Text className="font-medium leading-5 text-foreground" numberOfLines={1}>Hoje é {weekday(today)}</Text>}
-          <Text className="font-medium leading-5 text-foreground">dia {Number(today.slice(8))}</Text>
-        </VStack>
-      ) : (
-        <Pressable accessibilityRole="button" onPress={p.toNow} hitSlop={8} className="min-w-0 shrink hover:opacity-70 active:opacity-70"><Text size="sm" bold className="text-right text-foreground">Voltar para hoje</Text></Pressable>
-      )}
+      {p.isNow ? right : <RowPill text="Ir para hoje" short="Hoje" label="Ir para hoje" onPress={p.toNow} />}
       {open ? <MonthPicker onClose={() => setOpen(false)} /> : null}
     </HStack>
   );

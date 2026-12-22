@@ -48,8 +48,8 @@ function Content({ loading, error, onRefresh, children, bottomPad, top }: Body &
 }
 
 /** One of the five main tabs: title, profile shortcut, optional header extra, and what + does here. */
-export function TabScreen({ tab, profile = true, title, badge, header, fab, ...body }: Body & {
-  tab: TabKey; profile?: boolean; title: string; badge?: React.ReactNode; header?: React.ReactNode; fab?: AddAction;
+export function TabScreen({ tab, profile = true, title, under, header, fab, ...body }: Body & {
+  tab: TabKey; profile?: boolean; title: string; under?: React.ReactNode; header?: React.ReactNode; fab?: AddAction;
 }) {
   // The bar is outside the screen, so each tab tells it what + does here.
   const gutter = useGutter();
@@ -66,8 +66,10 @@ export function TabScreen({ tab, profile = true, title, badge, header, fab, ...b
     <SafeAreaView style={{ flex: 1 }} edges={['top']} className="bg-background">
       <VStack className="shrink-0 gap-4 pb-4 pt-3" style={{ ...COLUMN, paddingLeft: gutter, paddingRight: gutter }}>
         <HStack className="items-center gap-2">
-          <Heading size={gutter < 20 ? 'xl' : '3xl'} className="min-w-0 flex-1 text-foreground" numberOfLines={1}>{title}</Heading>
-          {badge}
+          <VStack className="min-w-0 flex-1 gap-0.5">
+            <Heading size={gutter < 20 ? 'xl' : '3xl'} className="text-foreground" numberOfLines={1}>{title}</Heading>
+            {under}
+          </VStack>
           {profile ? (
             <Pressable accessibilityRole="button" accessibilityLabel="Meu perfil" onPress={() => router.push('/perfil')}
               className="h-11 w-11 items-center justify-center rounded-full border border-border bg-card hover:bg-secondary active:bg-secondary">
