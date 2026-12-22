@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import {
-  BarChart3, ChevronRight, CloudUpload, Crown, LogOut, Repeat, UserRound, Users, Wallet,
+  BarChart3, ChevronRight, CloudUpload, Crown, LogOut, Repeat, UserRound, Users,
 } from 'lucide-react-native';
 import React from 'react';
 
@@ -16,20 +16,19 @@ import { signOut } from '@/lib/auth';
 import { isDemo } from '@/lib/mode';
 import { queryClient } from '@/lib/queries';
 
-type Item = { icon: typeof Wallet; title: string; help: string; route: string };
+type Item = { icon: typeof Crown; title: string; help: string; route: string };
 const GROUPS: { title: string; items: Item[] }[] = [
   {
     title: 'Seu dinheiro',
     items: [
       { icon: Repeat, title: 'Contas fixas', help: 'O que se repete todo mês', route: '/recorrencias' },
-      { icon: Wallet, title: 'Orçamento mensal', help: 'Até quanto você quer gastar', route: '/orcamento' },
-      { icon: BarChart3, title: 'Relatórios', help: 'Como foi o mês e o ano', route: '/relatorios' },
+      { icon: BarChart3, title: 'Relatórios', help: 'Para onde foi o dinheiro no mês e no ano', route: '/relatorios' },
     ],
   },
   {
     title: 'Você e a família',
     items: [
-      { icon: UserRound, title: 'Perfil e configurações', help: 'Nome, emoji, categorias e segurança', route: '/perfil' },
+      { icon: UserRound, title: 'Perfil e configurações', help: 'Nome, emoji, moeda e segurança', route: '/perfil' },
       { icon: Users, title: 'Família', help: 'Convide quem divide as contas', route: '/familia' },
       { icon: Crown, title: 'Planos', help: 'Seu acesso e os preços', route: '/planos' },
       { icon: CloudUpload, title: 'Seus dados', help: 'Importar extrato e fazer backup', route: '/backup' },

@@ -4,7 +4,7 @@ Copie cada campo para o Play Console. As imagens estão nesta pasta.
 
 ## Presença na loja → Página principal
 - **Nome:** Zelo: finanças da família
-- **Descrição curta (até 80):** Organize contas, cartões, metas e o orçamento da família em um só lugar.
+- **Descrição curta (até 80):** Anote o que entra e o que sai, veja o mês e junte para suas metas em família.
 - **Ícone:** `icone-512.png`
 - **Imagem de destaque:** `destaque-1024x500.png`
 - **Capturas de tela de telefone:** todos os arquivos de `capturas/`
@@ -13,7 +13,7 @@ Copie cada campo para o Play Console. As imagens estão nesta pasta.
 ### Descrição completa
 Saiba para onde vai o dinheiro da família e o que ainda falta pagar neste mês.
 
-O Zelo reúne contas, cartões, metas e orçamento em telas simples.
+O Zelo reúne entradas, gastos, cartões e metas em telas simples.
 
 NO DIA A DIA
 • Resumo do mês com saldo, entradas, saídas e gráficos
@@ -21,18 +21,19 @@ NO DIA A DIA
 • Compras parceladas e contas que se repetem todo mês
 • Transferências entre contas
 
-CONTAS E CARTÕES
+CARTEIRA E CARTÕES
 • Saldo de cada conta
 • Fatura pelo dia de fechamento, com limite disponível
 
 PLANEJAMENTO
-• Orçamento por categoria
-• Metas com valor guardado e prazo
+• Quanto falta pagar e quanto deve sobrar no mês
+• Metas com prazo e quanto guardar por mês
 • Relatórios do mês, do ano e por categoria
 
 SEUS DADOS
 • Importação de extrato em OFX e CSV
 • Backup dos dados quando quiser
+• Real, dólar, euro e outras moedas (sem conversão)
 • Verificação em duas etapas opcional
 • Exclusão da conta dentro do aplicativo
 

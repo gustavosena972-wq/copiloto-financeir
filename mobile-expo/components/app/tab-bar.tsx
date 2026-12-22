@@ -2,7 +2,7 @@
 // The white pill follows the page while it is dragged, and sliding a finger along the bar
 // opens each tab it passes over.
 import type { MaterialTopTabBarProps } from 'expo-router/js-top-tabs';
-import { Ellipsis, Home, Landmark, List, LucideIcon, Plus, Target } from 'lucide-react-native';
+import { Ellipsis, Home, List, LucideIcon, Plus, Target, WalletCards } from 'lucide-react-native';
 import React, { useMemo, useRef, useState } from 'react';
 import { Animated, LayoutChangeEvent, PanResponder, PanResponderGestureState, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -16,7 +16,7 @@ export type TabKey = 'inicio' | 'lancamentos' | 'contas' | 'metas' | 'mais';
 export const TABS: { key: TabKey; label: string; icon: LucideIcon }[] = [
   { key: 'inicio', label: 'Início', icon: Home },
   { key: 'lancamentos', label: 'Transações', icon: List },
-  { key: 'contas', label: 'Contas', icon: Landmark },
+  { key: 'contas', label: 'Carteira', icon: WalletCards },
   { key: 'metas', label: 'Metas', icon: Target },
   { key: 'mais', label: 'Mais', icon: Ellipsis },
 ];
@@ -24,6 +24,7 @@ const LAST = TABS.length - 1;
 const EDGE = 10; // space between the screen edge and the bar
 const INSET = 4; // space inside the bar, before the first tab
 const PILL = 46;
+const MAX = 520; // on wide screens the bar stops growing and stays centred
 
 export type AddAction = { label: string; onPress: () => void };
 /** What + does in each tab; every tab fills in its own (see TabScreen). */
@@ -44,6 +45,7 @@ export function BottomNav({ state, position, navigateToTab }: MaterialTopTabBarP
   const [over, setOver] = useState<number | null>(null); // tab under the finger while it slides on the bar
   const finger = useRef(new Animated.Value(0)).current;
   const slot = width ? (width - INSET * 2) / TABS.length : 0;
+  const bar = useRef<React.ComponentRef<typeof View>>(null);
   const add = addActions.use()[TABS[me].key];
 
   // The responder is created once per layout, so it reads the current values from here.
@@ -52,7 +54,8 @@ export function BottomNav({ state, position, navigateToTab }: MaterialTopTabBarP
 
   const pan = useMemo(() => {
     let last = 0;
-    const at = (g: PanResponderGestureState) => Math.max(0, Math.min(LAST, (g.x0 + g.dx - EDGE - INSET) / slot - 0.5));
+    let start = 0; // left edge of the bar on the screen
+    const at = (g: PanResponderGestureState) => Math.max(0, Math.min(LAST, (g.x0 + g.dx - start - INSET) / slot - 0.5));
     const settle = () => Animated.timing(finger, { toValue: last * slot, duration: 160, useNativeDriver: false }).start(() => setOver(null));
     const move = (g: PanResponderGestureState) => {
       const p = at(g);
@@ -61,6 +64,7 @@ export function BottomNav({ state, position, navigateToTab }: MaterialTopTabBarP
       if (k !== last) { last = k; setOver(k); live.current.go(k); }
     };
     return PanResponder.create({
+      onStartShouldSetPanResponderCapture: () => { bar.current?.measureInWindow(x => { start = x; }); return false; },
       onMoveShouldSetPanResponderCapture: (_, g) => slot > 0 && Math.abs(g.dx) > 8,
       onPanResponderGrant: (_, g) => { last = live.current.me; finger.stopAnimation(); finger.setValue(at(g) * slot); setOver(last); },
       onPanResponderMove: (_, g) => move(g),
@@ -71,9 +75,10 @@ export function BottomNav({ state, position, navigateToTab }: MaterialTopTabBarP
 
   const left = INSET + (slot - PILL) / 2;
   return (
-    <SafeAreaView edges={['bottom']} className="bg-background">
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: EDGE, paddingTop: 6, paddingBottom: 10 }}>
+    <SafeAreaView edges={['bottom', 'left', 'right']} className="bg-background">
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, width: '100%', maxWidth: MAX, alignSelf: 'center', paddingHorizontal: EDGE, paddingTop: 6, paddingBottom: 10 }}>
         <View
+          ref={bar}
           accessibilityRole="tablist"
           onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}
           className="flex-1 flex-row rounded-[32px] bg-primary shadow-lg"
@@ -101,7 +106,7 @@ export function BottomNav({ state, position, navigateToTab }: MaterialTopTabBarP
                 <View style={{ height: 30, alignItems: 'center', justifyContent: 'center' }}>
                   <Icon as={t.icon} size="md" className={on ? 'text-primary' : 'text-white/70'} />
                 </View>
-                <Text numberOfLines={1} maxFontSizeMultiplier={1.1} className={`leading-[15px] ${slot < 50 ? 'text-[8px]' : slot < 56 ? 'text-[9px]' : 'text-[10px]'} ${on ? 'font-semibold text-white' : 'text-white/70'}`}>{t.label}</Text>
+                <Text numberOfLines={1} maxFontSizeMultiplier={1.1} className={`leading-[15px] ${slot < 42 ? 'text-[7px]' : slot < 50 ? 'text-[8px]' : slot < 56 ? 'text-[9px]' : 'text-[10px]'} ${on ? 'font-semibold text-white' : 'text-white/70'}`}>{t.label}</Text>
               </Pressable>
             );
           })}

@@ -1,8 +1,9 @@
 // Sample data kept in memory, so the demo can be used end to end:
 // create, edit and delete work, and nothing leaves the device.
 import {
-  Access, Account, AccountInput, Budget, Category, Goal, GoalInput, ImportItem, Member, Profile, Recurrence, RecurrenceInput, Repo, Tag, Tx, TransferInput, TxInput,
+  Access, Account, AccountInput, Category, Goal, GoalInput, ImportItem, Member, Profile, Recurrence, RecurrenceInput, Repo, Tag, Tx, TransferInput, TxInput,
 } from './types';
+import { setCurrency } from './stats';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const iso = (y: number, m: number, d: number) => {
@@ -36,13 +37,13 @@ const tags: Tag[] = [{ id: 't1', nome: 'Família' }, { id: 't2', nome: 'Viagem' 
 const accounts: Account[] = [
   { id: 'a1', nome: 'Conta corrente', tipo: 'conta', saldoInicial: 2400, limite: null, diaFechamento: null, diaVencimento: null, ativa: true },
   { id: 'a2', nome: 'Poupança', tipo: 'investimento', saldoInicial: 8000, limite: null, diaFechamento: null, diaVencimento: null, ativa: true },
-  { id: 'a3', nome: 'Carteira', tipo: 'dinheiro', saldoInicial: 2100, limite: null, diaFechamento: null, diaVencimento: null, ativa: true },
+  { id: 'a3', nome: 'Dinheiro na mão', tipo: 'dinheiro', saldoInicial: 2100, limite: null, diaFechamento: null, diaVencimento: null, ativa: true },
   { id: 'k1', nome: 'Cartão principal', tipo: 'cartao', saldoInicial: 0, limite: 5000, diaFechamento: 3, diaVencimento: 10, ativa: true },
   { id: 'k2', nome: 'Cartão reserva', tipo: 'cartao', saldoInicial: 0, limite: 2500, diaFechamento: 20, diaVencimento: 27, ativa: true },
 ];
 const goals: Goal[] = [
   { id: 'g1', nome: 'Reserva de emergência', tipo: 'reserva_emergencia', alvo: 15000, atual: 9200, prazo: iso(TY + 1, 6, 30) },
-  { id: 'g2', nome: 'Viagem de férias', tipo: 'sonho', alvo: 6000, atual: 1850, prazo: iso(TY + 1, 1, 15) },
+  { id: 'g2', nome: 'Viagem de férias', tipo: 'sonho', alvo: 6000, atual: 1850, prazo: iso(shift(TY, TM, 8).y, shift(TY, TM, 8).m, 1) },
   { id: 'g3', nome: 'Trocar o notebook', tipo: 'economia', alvo: 4500, atual: 4100, prazo: null },
 ];
 const recurrences: Recurrence[] = [
@@ -52,7 +53,6 @@ const recurrences: Recurrence[] = [
   { id: 'r4', descricao: 'Salário', tipo: 'receita', valor: 6500, categoryId: 'c7', accountId: 'a1', frequencia: 'mensal', diaMes: 5, dataInicio: iso(TY - 1, 1, 5), ativa: true },
   { id: 'r5', descricao: 'Seguro do carro', tipo: 'despesa', valor: 1320, categoryId: 'c3', accountId: 'a1', frequencia: 'anual', diaMes: 12, dataInicio: iso(TY - 1, 3, 12), ativa: false },
 ];
-const budgets = new Map<string, number>(); // key `${y}-${m}-${categoryId}`
 const profile: Profile = { nome: 'Visitante', emoji: null, username: 'demonstracao', moeda: 'BRL', trialDaysLeft: 5 };
 
 const txs: Tx[] = [];
@@ -90,14 +90,10 @@ for (let back = 5; back >= 0; back--) {
   const overdue = Math.max(1, TD - 3);
   add(TY, TM, overdue, 'despesa', 'Conta de luz', 212.4, 'c1', 'a1', { status: 'pendente', paidAt: null });
 }
-for (const c of ['c1', 'c2', 'c3', 'c4', 'c5', 'c6']) {
-  const plan: Record<string, number> = { c1: 2600, c2: 1300, c3: 600, c4: 250, c5: 300, c6: 80 };
-  budgets.set(`${TY}-${TM}-${c}`, plan[c]);
-}
 
 // The sample is saved once, so each visit to the demo starts the same way.
 const lists: unknown[][] = [categories, tags, accounts, goals, recurrences, txs];
-const sample = JSON.stringify([...lists, [...budgets], profile]);
+const sample = JSON.stringify([...lists, profile]);
 let isSample = true;
 
 export const demoIsSample = () => isSample;
@@ -105,9 +101,8 @@ export const demoIsSample = () => isSample;
 export function resetDemo() {
   const saved = JSON.parse(sample) as unknown[][];
   lists.forEach((l, k) => l.splice(0, l.length, ...saved[k]));
-  budgets.clear();
-  for (const [key, v] of saved[lists.length] as [string, number][]) budgets.set(key, v);
-  Object.assign(profile, saved[lists.length + 1]);
+  Object.assign(profile, saved[lists.length]);
+  setCurrency(profile.moeda);
   isSample = true;
 }
 
@@ -115,7 +110,6 @@ export function resetDemo() {
 export function clearDemo() {
   resetDemo();
   for (const l of [tags, accounts, goals, recurrences, txs]) l.length = 0;
-  budgets.clear();
   isSample = false;
 }
 
@@ -130,7 +124,7 @@ function addMonths(isoDate: string, n: number) {
 
 export const demoRepo: Repo = {
   profile: () => wait(profile),
-  async updateProfile(p) { Object.assign(profile, p); },
+  async updateProfile(p) { Object.assign(profile, p); setCurrency(profile.moeda); },
   access: () => wait<Access>({ state: 'trial', plan: null, until: null, daysLeft: 5, role: 'dono', userId: 'demo', familyId: 'demo', memberCount: 1, memberLimit: 1 }),
   members: () => wait<Member[]>([{ id: 'm1', nome: profile.nome, papel: 'dono' }]),
   async createInvite() { return 'DEMO-4821'; },
@@ -212,23 +206,10 @@ export const demoRepo: Repo = {
   goals: () => wait(goals),
   async saveGoal(g: GoalInput) {
     if (g.id) { const cur = goals.find(x => x.id === g.id); if (cur) Object.assign(cur, g); return; }
-    goals.push({ ...g, id: id('g'), atual: 0 });
+    goals.push({ id: id('g'), nome: g.nome, tipo: g.tipo, alvo: g.alvo, prazo: g.prazo, atual: g.guardado ?? 0 });
   },
   async deposit(goalId, valor) { const g = goals.find(x => x.id === goalId); if (g) g.atual = Math.round((g.atual + valor) * 100) / 100; },
   async deleteGoal(gid) { const k = goals.findIndex(g => g.id === gid); if (k >= 0) goals.splice(k, 1); },
-
-  async budgets(y, m) {
-    const out: Budget[] = [];
-    for (const [key, planned] of budgets) {
-      const [ky, km, cid] = key.split('-');
-      if (Number(ky) === y && Number(km) === m) out.push({ categoryId: cid, planned });
-    }
-    return wait(out);
-  },
-  async setBudget(y, m, cid, planned) {
-    const key = `${y}-${m}-${cid}`;
-    if (planned > 0) budgets.set(key, planned); else budgets.delete(key);
-  },
 
   recurrences: () => wait(recurrences),
   async saveRecurrence(r: RecurrenceInput) {

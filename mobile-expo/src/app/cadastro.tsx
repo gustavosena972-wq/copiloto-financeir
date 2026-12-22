@@ -70,7 +70,7 @@ export default function SignUpScreen() {
               <ErrorBox message={familyError} />
               <Field label="Código do convite" value={convite} onChangeText={setConvite} autoCapitalize="characters" autoCorrect={false} />
               {convite.trim() ? <PrimaryButton label="Entrar com o código" onPress={() => link(convite)} busy={busy} /> : null}
-              <PrimaryButton variant="outline" label="Criar meu próprio orçamento" onPress={() => { setConvite(''); link(''); }} busy={busy} />
+              <PrimaryButton variant="outline" label="Usar só para mim" onPress={() => { setConvite(''); link(''); }} busy={busy} />
             </FormCard>
           ) : null}
         </VStack>

@@ -11,6 +11,7 @@ import { VStack } from '@/components/ui/vstack';
 import { formatDate } from '@/lib/create-rules';
 import { useAccounts, useMonthTxs, useWrite } from '@/lib/queries';
 import { repo } from '@/lib/repo';
+import { inMoney } from '@/lib/stats';
 import { check, transferSchema } from '@/lib/schemas';
 import type { TransferInput } from '@/lib/types';
 
@@ -73,7 +74,7 @@ export default function TransferForm() {
           <ChipPick options={to.map(a => ({ key: a.id, label: a.nome }))} value={toId} onChange={setTo} allowNone={false} />
         </FormCard>
         <FormCard>
-          <Field label="Valor (R$)" value={amount} onChangeText={setAmount} placeholder="0,00" keyboardType="decimal-pad" />
+          <Field label={inMoney('Valor')} value={amount} onChangeText={setAmount} placeholder="0,00" keyboardType="decimal-pad" />
           <Field label="Data" value={date} onChangeText={setDate} placeholder="dd/mm/aaaa" keyboardType="numbers-and-punctuation" />
           <Field label="Observação (opcional)" value={note} onChangeText={setNote} maxLength={500} />
         </FormCard>

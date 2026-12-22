@@ -14,7 +14,7 @@ export type Category = { id: string; nome: string; tipo: string };
 
 /** Parses Brazilian money input: "1.234,56", "1234,5", "R$ 89", "89.90". Returns NaN when invalid. */
 export function parseMoney(text: string): number {
-  let t = text.replace(/[R$\s]/g, '');
+  let t = text.replace(/R\$|US\$|CA\$|JP¥|[$€£¥]|\b(ARS|CLP|UYU|PYG|CHF)\b|\s/g, '');
   if (!t) return NaN;
   if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
   else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');

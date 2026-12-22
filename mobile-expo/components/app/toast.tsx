@@ -31,7 +31,7 @@ export function ToastHost() {
     <Animated.View accessibilityLiveRegion="polite" accessibilityRole="alert"
       style={{ position: 'absolute', bottom: bottom + 96, left: 16, right: 16, alignItems: 'center', pointerEvents: 'none', opacity: show, transform: [{ translateY: show.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) }] }}>
       <HStack className="items-center gap-3 rounded-full border border-border bg-card py-2 pl-3 pr-5 shadow-lg">
-        <Buddy size={44} mood="feliz" />
+        <Buddy size={44} mood="feliz" still />
         <Text bold className="shrink text-foreground">{t.text}</Text>
       </HStack>
     </Animated.View>

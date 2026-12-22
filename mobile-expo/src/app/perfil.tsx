@@ -1,13 +1,12 @@
 import { router } from 'expo-router';
 import { Linking } from 'react-native';
-import { signOut } from '@/lib/auth';
-import { queryClient } from '@/lib/queries';
-import { ChevronRight, FileText, Pencil, ShieldCheck, Tags } from 'lucide-react-native';
+import { ChevronRight, FileText, Pencil, ShieldCheck, Tags, Trash2 } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
 
-import { DeleteButton, ErrorBox, Field, FormCard, Notice, PrimaryButton } from '@/components/app/form';
+import { Chip, ErrorBox, Field, FormCard, Notice, PrimaryButton } from '@/components/app/form';
 import { IconTile, ListItem } from '@/components/app/kit';
 import { InnerScreen } from '@/components/app/shell';
+import { toast } from '@/components/app/toast';
 import { Box } from '@/components/ui/box';
 import { HStack } from '@/components/ui/hstack';
 import { Icon } from '@/components/ui/icon';
@@ -17,6 +16,7 @@ import { VStack } from '@/components/ui/vstack';
 import { SITE_URL } from '@/lib/config';
 import { useProfile, useWrite } from '@/lib/queries';
 import { repo } from '@/lib/repo';
+import { CURRENCIES } from '@/lib/stats';
 
 const EMOJIS = ['😀', '😎', '🤓', '🥳', '😌', '🤠', '👩', '👨', '👵', '👴', '🦊', '🐶', '🐱', '🦁', '🐢', '🦉', '🌻', '🌵', '⚽', '🎸', '☕', '🚲', '🏖️', '🚀'];
 
@@ -25,10 +25,10 @@ export default function ProfileScreen() {
   const [nome, setNome] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
-  const [confirm, setConfirm] = useState('');
-  const [removing, setRemoving] = useState(false);
+  const [more, setMore] = useState(false);
   const [picking, setPicking] = useState(false);
   const saveEmoji = useWrite((emoji: string | null) => repo().updateProfile({ emoji }));
+  const saveCurrency = useWrite((moeda: string) => repo().updateProfile({ moeda }));
   const save = useWrite((n: string) => repo().updateProfile({ nome: n }));
 
   useEffect(() => { if (profile.data) setNome(profile.data.nome); }, [profile.data]);
@@ -45,16 +45,10 @@ export default function ProfileScreen() {
     try { await saveEmoji.mutateAsync(emoji); setPicking(false); } catch (e) { setError((e as Error).message); }
   }
 
-  async function removeAccount() {
-    setError(null); setMsg(null);
-    if (confirm.trim().toUpperCase() !== 'EXCLUIR') { setError('Digite EXCLUIR para confirmar.'); return; }
-    setRemoving(true);
-    try {
-      await repo().deleteMyAccount();
-      await signOut(() => queryClient.clear());
-      if (router.canDismiss()) router.dismissAll();
-      router.replace('/');
-    } catch (e) { setError((e as Error).message); setRemoving(false); }
+  async function pickCurrency(code: string | null) {
+    if (!code || code === profile.data?.moeda) return;
+    setError(null);
+    try { await saveCurrency.mutateAsync(code); toast(`Moeda: ${CURRENCIES.find(c => c.code === code)?.name}`); } catch (e) { setError((e as Error).message); }
   }
 
   const p = profile.data;
@@ -90,11 +84,19 @@ export default function ProfileScreen() {
         <FormCard title="Dados">
           <Field label="Nome" value={nome} onChangeText={setNome} maxLength={80} />
           {p?.username ? <Field label="Usuário de login" value={p.username} editable={false} help="O usuário não pode ser trocado." /> : null}
-          <Field label="Moeda" value={p?.moeda === 'BRL' ? 'Real (R$)' : p?.moeda ?? ''} editable={false} />
           <PrimaryButton label="Salvar" onPress={submit} busy={save.isPending} />
         </FormCard>
         <Notice message={msg} />
         <ErrorBox message={error} />
+        <FormCard title="Moeda">
+          <HStack className="flex-wrap gap-2">
+            {CURRENCIES.filter((c, k) => k < 3 || more || c.code === p?.moeda).map(c => (
+              <Chip key={c.code} label={`${c.name} (${c.symbol})`} on={(p?.moeda ?? 'BRL') === c.code} onPress={() => pickCurrency(c.code)} />
+            ))}
+            {more ? null : <Chip label="Outras" on={false} onPress={() => setMore(true)} />}
+          </HStack>
+          <Text size="sm" className="text-muted-foreground">Muda o símbolo no app todo, só para você. Os valores não são convertidos.</Text>
+        </FormCard>
         <Box className="rounded-2xl border border-border bg-card px-4">
           <Pressable accessibilityRole="button" onPress={() => router.push('/categorias')}>
             <ListItem media={<IconTile icon={Tags} tone="brand" />} title="Categorias e tags" description="Organize suas transações" trailing={<Icon as={ChevronRight} size="md" className="text-muted-foreground" />} />
@@ -112,11 +114,9 @@ export default function ProfileScreen() {
             <ListItem divider media={<IconTile icon={FileText} tone="neutral" />} title="Licenças" description="Bibliotecas de código aberto usadas no app" trailing={<Icon as={ChevronRight} size="md" className="text-muted-foreground" />} />
           </Pressable>
         </Box>
-        <FormCard title="Excluir minha conta">
-          <Text size="sm" className="text-muted-foreground">Apaga para sempre a sua conta e todos os dados da família. Não dá para desfazer. Se mais pessoas usam esta família, remova o acesso delas antes. Faça um backup primeiro, em Mais → Seus dados.</Text>
-          <Field label="Para confirmar, digite EXCLUIR" value={confirm} onChangeText={setConfirm} autoCapitalize="characters" autoCorrect={false} />
-          <DeleteButton label="Excluir minha conta" confirm="Toque de novo para excluir de vez" busy={removing} onConfirm={removeAccount} />
-        </FormCard>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/excluir-conta' as never)} className="rounded-2xl border border-border bg-card px-4 active:bg-secondary">
+          <ListItem media={<IconTile icon={Trash2} tone="out" />} title="Excluir minha conta" description="Veja o que será apagado antes de decidir" trailing={<Icon as={ChevronRight} size="md" className="text-muted-foreground" />} />
+        </Pressable>
       </VStack>
     </InnerScreen>
   );

@@ -1,9 +1,11 @@
 // TanStack Query hooks: cached reads, and writes that refresh every screen.
-import { QueryClient, useMutation, useQuery } from '@tanstack/react-query';
+import { QueryClient, useMutation, useQuery as useTanstackQuery, type UseQueryOptions } from '@tanstack/react-query';
+import { useSyncExternalStore } from 'react';
 
 import { isDemo } from './mode';
 import { repo } from './repo';
 import { demoIsSample } from './repo-demo';
+import { getCurrency, onCurrency } from './stats';
 
 export const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1 }, mutations: { retry: 0 } },
@@ -11,6 +13,12 @@ export const queryClient = new QueryClient({
 
 // The mode is part of every key, so demo data and real data never mix in the cache.
 const k = (...parts: unknown[]) => [isDemo() ? 'demo' : 'live', ...parts];
+
+// Every screen with data also redraws when the person changes the currency.
+function useQuery<T>(options: UseQueryOptions<T>) {
+  useSyncExternalStore(onCurrency, getCurrency, getCurrency);
+  return useTanstackQuery(options);
+}
 
 export const useProfile = () => useQuery({ queryKey: k('profile'), queryFn: () => repo().profile() });
 export const useAccess = () => useQuery({ queryKey: k('access'), queryFn: () => repo().access() });
@@ -22,7 +30,6 @@ export const useTags = () => useQuery({ queryKey: k('tags'), queryFn: () => repo
 export const useAccounts = () => useQuery({ queryKey: k('accounts'), queryFn: () => repo().accounts() });
 export const useBalances = () => useQuery({ queryKey: k('balances'), queryFn: () => repo().balances() });
 export const useGoals = () => useQuery({ queryKey: k('goals'), queryFn: () => repo().goals() });
-export const useBudgets = (y: number, m: number) => useQuery({ queryKey: k('budgets', y, m), queryFn: () => repo().budgets(y, m) });
 export const useRecurrences = () => useQuery({ queryKey: k('recurrences'), queryFn: () => repo().recurrences() });
 
 /** True while the demo still shows the sample data. */

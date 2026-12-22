@@ -7,6 +7,9 @@ test('parseMoney aceita formatos brasileiros', () => {
   assert.equal(parseMoney('1.234,56'), 1234.56);
   assert.equal(parseMoney('1234,5'), 1234.5);
   assert.equal(parseMoney('R$ 89'), 89);
+  assert.equal(parseMoney('US$ 1.234,56'), 1234.56);
+  assert.equal(parseMoney('€ 12,5'), 12.5);
+  assert.ok(Number.isNaN(parseMoney('1,234.56')));
   assert.equal(parseMoney('89.90'), 89.9);
   assert.equal(parseMoney('1.000'), 1000);
   assert.ok(Number.isNaN(parseMoney('')));

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { ArrowDownRight, ArrowUpRight, CalendarClock, PieChart } from 'lucide-react-native';
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 
 import { CategoryDonut, MonthBars } from '@/components/app/charts';
 import { Buddy } from '@/components/app/buddy';
@@ -17,8 +17,8 @@ import { VStack } from '@/components/ui/vstack';
 import { recoverOnOpen } from '@/lib/billing';
 import { isDemo } from '@/lib/mode';
 import { usePeriod } from '@/lib/period';
-import { queryClient, useAccess, useBudgets, useCategories, useGoals, useMonthsTxs, useProfile } from '@/lib/queries';
-import { brl, budgetLines, byCategory, byMonth, effectiveStatus, isoOf, lastMonths, MONTHS, shortDate, totals } from '@/lib/stats';
+import { queryClient, useAccess, useCategories, useGoals, useMonthsTxs, useProfile } from '@/lib/queries';
+import { brl, byCategory, byMonth, effectiveStatus, isoOf, lastMonths, MONTHS, monthTips, shiftMonth, shortDate, totals, type MonthTip } from '@/lib/stats';
 
 function Hero({ month, balance, income, expenses }: { month: string; balance: number; income: number; expenses: number }) {
   return (
@@ -37,6 +37,32 @@ function Hero({ month, balance, income, expenses }: { month: string; balance: nu
               <Text size="sm" bold className="text-white" numberOfLines={1}>{brl(x.v)}</Text>
             </VStack>
           </HStack>
+        ))}
+      </HStack>
+    </VStack>
+  );
+}
+
+/** How the month is going, told by the character. Each tap on it brings the next tip. */
+function MonthCard({ tips, toPay, toReceive }: { tips: MonthTip[]; toPay: number; toReceive: number }) {
+  const [n, setN] = useState(0);
+  const next = () => setN(k => k + 1);
+  return (
+    <VStack className="gap-4 rounded-2xl border border-border bg-card p-4">
+      <Heading size="sm" className="text-foreground">Como vai o mês</Heading>
+      <HStack className="items-center gap-3">
+        <Buddy size={84} mood="moeda" quiet onPoke={next} />
+        <Pressable accessibilityRole="button" accessibilityHint="Mostra a próxima dica" onPress={next} className="min-h-[72px] min-w-0 flex-1 justify-center rounded-2xl bg-secondary px-4 py-3 active:bg-border">
+          <Text className="text-foreground">{tips[n % tips.length].text}</Text>
+          {tips.length > 1 ? <HStack className="mt-2 gap-1.5">{tips.map((t, k) => <Box key={t.key} className={`h-1.5 rounded-full ${k === n % tips.length ? 'w-4 bg-highlight' : 'w-1.5 bg-primary/20'}`} />)}</HStack> : null}
+        </Pressable>
+      </HStack>
+      <HStack className="gap-3 border-t border-border pt-3">
+        {[{ l: 'Falta receber', v: toReceive }, { l: 'Falta pagar', v: toPay }].map(x => (
+          <VStack key={x.l} className="min-w-0 flex-1">
+            <Text size="sm" className="text-muted-foreground">{x.l}</Text>
+            <Text bold size="lg" className="text-foreground" numberOfLines={1}>{brl(x.v)}</Text>
+          </VStack>
         ))}
       </HStack>
     </VStack>
@@ -65,7 +91,6 @@ export default function Dashboard() {
   const months = useMemo(() => lastMonths(p.year, p.month, 6), [p.year, p.month]);
   const txs = useMonthsTxs(months);
   const cats = useCategories();
-  const budgets = useBudgets(p.year, p.month);
   const goals = useGoals();
   const profile = useProfile();
   const userId = useAccess().data?.userId;
@@ -79,12 +104,13 @@ export default function Dashboard() {
   const t = totals(month);
   const slices = byCategory(month, cats.data ?? [], 4);
   const bars = byMonth(txs.data ?? [], months);
-  const lines = budgetLines(month, cats.data ?? [], budgets.data ?? []).filter(l => l.planned > 0).slice(0, 3);
   const limit = isoOf(new Date(Date.now() + 7 * 864e5));
   const upcoming = month
     .filter(x => x.kind === 'despesa' && x.status !== 'pago' && x.date && x.date <= limit)
     .sort((a, b) => String(a.date).localeCompare(String(b.date)))
     .slice(0, 4);
+  const before = shiftMonth(p.year, p.month, -1);
+  const tips = monthTips(month, (txs.data ?? []).filter(x => x.year === before.year && x.month === before.month), cats.data ?? [], p);
   const goal = (goals.data ?? []).slice().sort((a, b) => b.atual / b.alvo - a.atual / a.alvo)[0];
   // Until there is one entry and one expense, the first steps take the place of the charts.
   const has = (kind: string) => !!txs.data?.some(x => x.kind === kind);
@@ -111,13 +137,7 @@ export default function Dashboard() {
 
         {step ? <FirstStep step={step} /> : (
           <>
-            <Section title="Últimos 6 meses">
-              <MonthBars data={bars} />
-            </Section>
-
-            <Section title="Para onde foi o dinheiro" action="Relatórios" onAction={() => router.push('/relatorios')}>
-              {slices.length ? <CategoryDonut slices={slices} total={t.expenses} /> : <EmptyState icon={PieChart} title="Sem gastos neste mês" help="Os gastos aparecem aqui por categoria." />}
-            </Section>
+            <MonthCard tips={tips} toPay={t.toPay} toReceive={t.toReceive} />
 
             {upcoming.length ? (
               <Section title="Contas a pagar" action="Ver todas" onAction={() => router.navigate({ pathname: '/lancamentos', params: { ver: 'apagar' } })}>
@@ -138,21 +158,13 @@ export default function Dashboard() {
               </Section>
             ) : null}
 
-            {lines.length ? (
-              <Section title="Orçamento do mês" action="Ver tudo" onAction={() => router.push('/orcamento')}>
-                {lines.map(l => (
-                  <VStack key={l.category.id} className="gap-1.5">
-                    <HStack className="justify-between">
-                      <Text size="sm" className="text-foreground">{l.category.nome}</Text>
-                      <Text size="sm" className={l.left < 0 ? 'font-semibold text-destructive' : 'text-muted-foreground'}>
-                        {l.left >= 0 ? `Resta ${brl(l.left)}` : `Passou ${brl(-l.left)}`}
-                      </Text>
-                    </HStack>
-                    <Bar ratio={l.ratio} tone="auto" />
-                  </VStack>
-                ))}
-              </Section>
-            ) : null}
+            <Section title="Últimos 6 meses">
+              <MonthBars data={bars} />
+            </Section>
+
+            <Section title="Para onde foi o dinheiro" action="Relatórios" onAction={() => router.push('/relatorios')}>
+              {slices.length ? <CategoryDonut slices={slices} total={t.expenses} /> : <EmptyState icon={PieChart} title="Sem gastos neste mês" help="Os gastos aparecem aqui por categoria." />}
+            </Section>
           </>
         )}
 

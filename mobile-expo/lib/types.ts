@@ -55,9 +55,7 @@ export type AccountInput = Omit<Account, 'id'> & { id?: string };
 
 export type GoalType = 'economia' | 'reserva_emergencia' | 'sonho';
 export type Goal = { id: string; nome: string; tipo: GoalType; alvo: number; atual: number; prazo: string | null };
-export type GoalInput = Omit<Goal, 'id' | 'atual'> & { id?: string };
-
-export type Budget = { categoryId: string; planned: number };
+export type GoalInput = Omit<Goal, 'id' | 'atual'> & { id?: string; guardado?: number };
 
 export type Frequency = 'mensal' | 'bimestral' | 'trimestral' | 'semestral' | 'anual';
 export type Recurrence = {
@@ -95,7 +93,7 @@ export type ImportItem = { tipo: 'receita' | 'despesa'; descricao: string; valor
 
 export interface Repo {
   profile(): Promise<Profile>;
-  updateProfile(p: { nome?: string; emoji?: string | null }): Promise<void>;
+  updateProfile(p: { nome?: string; emoji?: string | null; moeda?: string }): Promise<void>;
   access(): Promise<Access>;
   members(): Promise<Member[]>;
   createInvite(role: 'editor' | 'leitor'): Promise<string>;
@@ -129,8 +127,6 @@ export interface Repo {
   deposit(goalId: string, valor: number): Promise<void>;
   deleteGoal(id: string): Promise<void>;
 
-  budgets(year: number, month: number): Promise<Budget[]>;
-  setBudget(year: number, month: number, categoryId: string, planned: number): Promise<void>;
 
   recurrences(): Promise<Recurrence[]>;
   saveRecurrence(r: RecurrenceInput): Promise<void>;

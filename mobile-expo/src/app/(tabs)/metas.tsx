@@ -10,8 +10,8 @@ import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { useGoals } from '@/lib/queries';
-import { brl } from '@/lib/stats';
-import { GOAL_ICON, GOAL_LABEL, perMonth } from '@/components/app/goals';
+import { brl, MONTHS } from '@/lib/stats';
+import { goalIcon, perMonth } from '@/components/app/goals';
 
 export default function GoalsTab() {
   const goals = useGoals();
@@ -49,11 +49,11 @@ export default function GoalsTab() {
             <Pressable key={g.id} onPress={() => router.push({ pathname: '/meta', params: { id: g.id } } as never)}>
               <VStack className="gap-3 rounded-2xl border border-border bg-card p-4">
                 <HStack className="items-center gap-3">
-                  <IconTile icon={GOAL_ICON[g.tipo]} tone={done ? 'in' : 'brand'} />
+                  <IconTile icon={goalIcon(g.nome, g.tipo)} tone={done ? 'in' : 'brand'} />
                   <VStack className="flex-1">
                     <Text bold className="text-foreground">{g.nome}</Text>
                     <Text size="xs" className="text-muted-foreground">
-                      {GOAL_LABEL[g.tipo]}{g.prazo ? ` · até ${g.prazo.slice(8, 10)}/${g.prazo.slice(5, 7)}/${g.prazo.slice(0, 4)}` : ''}
+                      {g.prazo ? `Até ${MONTHS[Number(g.prazo.slice(5, 7)) - 1]} de ${g.prazo.slice(0, 4)}` : 'Sem prazo'}
                     </Text>
                   </VStack>
                   <Text bold className={done ? 'text-success' : 'text-primary'}>{Math.round(ratio * 100)}%</Text>
@@ -61,13 +61,13 @@ export default function GoalsTab() {
                 <Bar ratio={ratio} />
                 <HStack className="flex-wrap justify-between gap-x-3">
                   <Text size="sm" className="text-foreground">{brl(g.atual)} <Text size="sm" className="text-muted-foreground">de {brl(g.alvo)}</Text></Text>
-                  {done ? <Text size="sm" bold className="text-success">Concluída</Text>
+                  {done ? <Text size="sm" bold className="text-success">Alcançada</Text>
                     : monthly ? <Text size="sm" className="text-muted-foreground">guarde {brl(monthly)}/mês</Text> : null}
                 </HStack>
               </VStack>
             </Pressable>
           );
-        }) : <EmptyState icon={Target} buddy="moeda" title="Nenhuma meta ainda" help="Crie uma meta, como uma reserva de emergência ou uma viagem, e registre quanto guarda." />}
+        }) : <EmptyState icon={Target} buddy="moeda" title="O que você quer realizar?" help="Uma viagem, um carro, uma reserva. Toque em +, diga quanto precisa e até quando. O Zelo mostra quanto guardar por mês." />}
       </VStack>
     </TabScreen>
   );

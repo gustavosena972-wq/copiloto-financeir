@@ -12,7 +12,7 @@ import { usePeriod } from '@/lib/period';
 import { useAccounts, useCategories, useRecurrences, useWrite } from '@/lib/queries';
 import { repo } from '@/lib/repo';
 import { check, recurrenceSchema } from '@/lib/schemas';
-import { brl, isoToday } from '@/lib/stats';
+import { brl, isoToday, inMoney } from '@/lib/stats';
 import type { Frequency, Recurrence, RecurrenceInput } from '@/lib/types';
 
 const FREQ: Record<Frequency, string> = { mensal: 'Todo mês', bimestral: 'A cada 2 meses', trimestral: 'A cada 3 meses', semestral: 'A cada 6 meses', anual: 'Todo ano' };
@@ -75,7 +75,7 @@ export default function Recurrences() {
           <FormCard>
             <Field label="Descrição" value={descricao} onChangeText={setDescricao} placeholder="Ex.: Aluguel, Netflix, Salário" maxLength={160} />
             <HStack className="gap-3">
-              <VStack className="flex-1"><Field label="Valor (R$)" value={valor} onChangeText={setValor} placeholder="0,00" keyboardType="decimal-pad" /></VStack>
+              <VStack className="flex-1"><Field label={inMoney('Valor')} value={valor} onChangeText={setValor} placeholder="0,00" keyboardType="decimal-pad" /></VStack>
               <VStack className="w-28"><Field label="Dia do mês" value={dia} onChangeText={setDia} keyboardType="number-pad" maxLength={2} /></VStack>
             </HStack>
             <VStack className="gap-2">

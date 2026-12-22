@@ -1,6 +1,6 @@
 // Pure calculations for the dashboard and reports. No imports at runtime, so
 // they run in Node tests as they are.
-import type { Account, Budget, Category, Tx } from './types';
+import type { Account, Category, Tx } from './types';
 
 export const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 export const MONTHS_SHORT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
@@ -8,7 +8,30 @@ export const MONTHS_SHORT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'a
 export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export const monthLabel = (y: number, m: number) => `${cap(MONTHS[m - 1])} de ${y}`;
 
-export const brl = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+export const CURRENCIES = [
+  { code: 'BRL', name: 'Real', symbol: 'R$' }, { code: 'USD', name: 'Dólar', symbol: 'US$' }, { code: 'EUR', name: 'Euro', symbol: '€' },
+  { code: 'GBP', name: 'Libra', symbol: '£' }, { code: 'JPY', name: 'Iene', symbol: 'JP¥' }, { code: 'ARS', name: 'Peso argentino', symbol: 'ARS' },
+  { code: 'CLP', name: 'Peso chileno', symbol: 'CLP' }, { code: 'UYU', name: 'Peso uruguaio', symbol: 'UYU' }, { code: 'PYG', name: 'Guarani', symbol: 'PYG' },
+  { code: 'CAD', name: 'Dólar canadense', symbol: 'CA$' }, { code: 'CHF', name: 'Franco suíço', symbol: 'CHF' },
+] as const;
+let currency: (typeof CURRENCIES)[number] = CURRENCIES[0];
+const currencyListeners = new Set<() => void>();
+/** The currency the person chose. It only changes the symbol: amounts are never converted. */
+export const getCurrency = () => currency;
+export const onCurrency = (f: () => void) => { currencyListeners.add(f); return () => { currencyListeners.delete(f); }; };
+export function setCurrency(code: string | null | undefined) {
+  const next = CURRENCIES.find(c => c.code === code) ?? CURRENCIES[0];
+  if (next === currency) return;
+  currency = next;
+  currencyListeners.forEach(f => f());
+}
+/** "Valor" → "Valor (R$)", with the chosen currency. */
+export const inMoney = (label: string) => `${label} (${currency.symbol})`;
+
+/** An amount in the chosen currency. */
+export const brl = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: currency.code });
+/** Always in reais: the price of the plans. */
+export const reais = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
 export const pad = (n: number) => String(n).padStart(2, '0');
 export const isoOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -76,18 +99,26 @@ export function byMonth(items: Tx[], months: { year: number; month: number }[]):
 export const lastMonths = (y: number, m: number, n: number) =>
   Array.from({ length: n }, (_, k) => shiftMonth(y, m, k - n + 1));
 
-export type BudgetLine = { category: Category; planned: number; spent: number; left: number; ratio: number };
+export type MonthTip = { key: string; text: string };
 
-export function budgetLines(items: Tx[], cats: Category[], budgets: Budget[]): BudgetLine[] {
-  const planned = new Map(budgets.map(b => [b.categoryId, b.planned]));
-  return cats
-    .filter(c => c.tipo === 'despesa')
-    .map(c => {
-      const spent = items.filter(t => t.kind === 'despesa' && t.categoryId === c.id).reduce((a, t) => a + t.amount, 0);
-      const p = planned.get(c.id) ?? 0;
-      return { category: c, planned: p, spent, left: p - spent, ratio: p > 0 ? spent / p : 0 };
-    })
-    .sort((a, b) => (b.planned > 0 ? 1 : 0) - (a.planned > 0 ? 1 : 0) || b.spent - a.spent);
+/** What is worth knowing about the month, most useful first. */
+export function monthTips(items: Tx[], before: Tx[], cats: Category[], month: { year: number; month: number }, today = isoToday()): MonthTip[] {
+  const t = totals(items);
+  const tips: MonthTip[] = [];
+  const late = items.filter(x => effectiveStatus(x, today) === 'atrasado');
+  if (late.length) tips.push({ key: 'atrasado', text: `${late.length === 1 ? 'Tem 1 conta atrasada' : `Tem ${late.length} contas atrasadas`}: ${brl(late.reduce((a, x) => a + x.amount, 0))}.` });
+  if (t.toPay > 0) tips.push({ key: 'pagar', text: `Ainda falta pagar ${brl(t.toPay)} neste mês.` });
+  if (t.balance >= 0) tips.push({ key: 'sobra', text: t.balance > 0 ? `Pelo que você anotou, sobram ${brl(t.balance)}.` : 'Pelo que você anotou, entra e sai o mesmo valor.' });
+  else tips.push({ key: 'falta', text: `Pelo que você anotou, faltam ${brl(-t.balance)} para fechar o mês.` });
+  // In the current month only the same days are compared, or the past would always look worse.
+  const now = today.slice(0, 7) === `${month.year}-${pad(month.month)}`;
+  const day = today.slice(8, 10);
+  const upTo = (list: Tx[]) => list.filter(x => x.kind === 'despesa' && (!now || !x.date || x.date.slice(8, 10) <= day)).reduce((a, x) => a + x.amount, 0);
+  const [a, b] = [upTo(items), upTo(before)];
+  if (a > 0 && b > 0 && Math.abs(a - b) >= 1) tips.push({ key: 'comparar', text: `${now ? `Até o dia ${Number(day)}, você` : 'Você'} gastou ${brl(Math.abs(a - b))} ${a < b ? 'a menos' : 'a mais'} que no mês anterior.` });
+  const top = byCategory(items, cats, 1)[0];
+  if (top?.id) tips.push({ key: 'maior', text: `Seu maior gasto é ${top.name}: ${brl(top.amount)}.` });
+  return tips;
 }
 
 const clampDay = (y: number, m: number, d: number) => `${y}-${pad(m)}-${pad(Math.min(d, new Date(y, m, 0).getDate()))}`;

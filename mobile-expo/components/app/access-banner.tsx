@@ -1,28 +1,45 @@
-// Warns when the free trial is over. The server is what blocks edits; this
-// only tells the person why and how to continue.
+// Tells the person when the free trial or the plan ended, or is about to end.
+// The server is what blocks edits; this only explains why and how to continue.
 import { router } from 'expo-router';
-import { Lock } from 'lucide-react-native';
 import React from 'react';
 
+import { Buddy } from '@/components/app/buddy';
+import { PrimaryButton } from '@/components/app/form';
+import { Heading } from '@/components/ui/heading';
 import { HStack } from '@/components/ui/hstack';
-import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import { accessNotice } from '@/lib/access-notice';
 import { useAccess } from '@/lib/queries';
 
-export function AccessBanner() {
+/** `big` is the home version, with the character; the other tabs show one line. */
+export function AccessBanner({ big }: { big?: boolean }) {
   const access = useAccess();
-  if (access.data?.state !== 'ended') return null;
-  return (
-    <Pressable accessibilityRole="button" onPress={() => router.push('/planos')} className="mx-4 mb-2 rounded-2xl border border-border bg-secondary p-3">
-      <HStack className="items-center gap-3">
-        <Icon as={Lock} size="md" className="text-primary" />
-        <VStack className="flex-1">
-          <Text size="sm" bold className="text-foreground">Seu teste grátis terminou</Text>
-          <Text size="xs" className="text-muted-foreground">Você continua vendo tudo, mas só edita com um plano. Toque para escolher.</Text>
+  const n = access.data ? accessNotice(access.data) : null;
+  if (!n || (!big && !n.ended)) return null;
+  const open = () => router.push('/planos');
+
+  if (big && n.ended) {
+    return (
+      <VStack className="mb-5 items-center gap-4 rounded-2xl border border-border bg-card px-5 py-6">
+        <Buddy size={104} mood="moeda" />
+        <VStack className="items-center gap-1">
+          <Heading size="lg" className="text-center text-foreground">{n.title}</Heading>
+          <Text className="text-center text-muted-foreground">{n.help}</Text>
         </VStack>
-      </HStack>
+        {n.action ? <HStack className="w-full"><VStack className="flex-1"><PrimaryButton label={n.action} onPress={open} /></VStack></HStack> : null}
+      </VStack>
+    );
+  }
+  return (
+    <Pressable accessibilityRole="button" disabled={!n.action} onPress={open}
+      className={`flex-row items-center gap-3 rounded-2xl border border-border bg-card p-3 active:bg-secondary ${big ? 'mb-5' : 'mx-4 mb-2'}`}>
+      <Buddy size={44} mood="moeda" still />
+      <VStack className="flex-1">
+        <Text size="sm" bold className="text-foreground">{n.title}</Text>
+        <Text size="sm" className="text-muted-foreground">{big ? n.help : n.action ? 'Toque para ver os planos.' : n.help}</Text>
+      </VStack>
     </Pressable>
   );
 }

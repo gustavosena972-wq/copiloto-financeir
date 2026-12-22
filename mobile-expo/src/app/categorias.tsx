@@ -82,7 +82,7 @@ export default function CategoriesAndTags() {
         <Text size="sm" className="text-muted-foreground">
           {view === 'tags'
             ? 'Tags marcam transações de qualquer categoria, como #viagem ou #reforma, para você filtrar depois.'
-            : 'Categorias agrupam as transações nos gráficos, relatórios e no orçamento.'}
+            : 'Categorias agrupam as transações nos gráficos e relatórios.'}
         </Text>
         <HStack className="items-center gap-2">
           <Input className="h-12 flex-1 rounded-xl bg-card">

@@ -10,6 +10,7 @@ import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { useAccounts, useWrite } from '@/lib/queries';
 import { repo } from '@/lib/repo';
+import { inMoney } from '@/lib/stats';
 import { accountSchema, check } from '@/lib/schemas';
 import type { AccountInput, AccountType } from '@/lib/types';
 
@@ -76,14 +77,14 @@ export default function AccountForm() {
           <Field label="Nome" value={nome} onChangeText={setNome} placeholder={card ? 'Ex.: Cartão do banco' : 'Ex.: Conta do banco'} maxLength={60} />
           {card ? (
             <>
-              <Field label="Limite (R$)" value={limite} onChangeText={setLimite} placeholder="0,00" keyboardType="decimal-pad" />
+              <Field label={inMoney('Limite')} value={limite} onChangeText={setLimite} placeholder="0,00" keyboardType="decimal-pad" />
               <HStack className="gap-3">
                 <VStack className="flex-1"><Field label="Dia que fecha" value={fecha} onChangeText={setFecha} placeholder="Ex.: 3" keyboardType="number-pad" maxLength={2} /></VStack>
                 <VStack className="flex-1"><Field label="Dia que vence" value={vence} onChangeText={setVence} placeholder="Ex.: 10" keyboardType="number-pad" maxLength={2} /></VStack>
               </HStack>
             </>
           ) : (
-            <Field label="Saldo inicial (R$)" value={saldo} onChangeText={setSaldo} placeholder="0,00" keyboardType="numbers-and-punctuation"
+            <Field label={inMoney('Saldo inicial')} value={saldo} onChangeText={setSaldo} placeholder="0,00" keyboardType="numbers-and-punctuation"
               help="Quanto tinha quando você começou a usar o app. Use - para saldo negativo." />
           )}
         </FormCard>

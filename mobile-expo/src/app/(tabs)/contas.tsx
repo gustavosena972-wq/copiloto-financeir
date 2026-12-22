@@ -32,11 +32,11 @@ export default function AccountsTab() {
 
   return (
     <TabScreen tab="contas"
-      title={view === 'contas' ? 'Contas' : 'Cartões'}
+      title="Carteira"
       header={
         <VStack className="gap-3">
-          <SegmentedTabs options={[{ key: 'contas', label: 'Contas' }, { key: 'cartoes', label: 'Cartões' }] as const} value={view} onChange={setView} />
-          {(view === 'contas' ? banks : cards).length ? <Text size="sm" className="px-1 text-muted-foreground">{view === 'contas' ? 'O saldo muda com o que você anota.' : 'O que você anota no cartão soma na fatura.'}</Text> : null}
+          <SegmentedTabs options={[{ key: 'contas', label: 'Meu dinheiro' }, { key: 'cartoes', label: 'Cartões' }] as const} value={view} onChange={setView} />
+          {(view === 'contas' ? banks : cards).length ? <Text size="sm" className="px-1 text-muted-foreground">{view === 'contas' ? 'Quanto você tem em cada lugar: banco, poupança ou na mão.' : 'Quanto vai vir na fatura de cada cartão de crédito.'}</Text> : null}
           {view === 'cartoes' ? <HStack><MonthPill label={`Fatura de ${p.label.toLowerCase()}`} onPrev={p.prev} onNext={p.next} /></HStack> : null}
         </VStack>
       }
@@ -49,7 +49,7 @@ export default function AccountsTab() {
         <VStack className="gap-5">
           {banks.length ? (
             <VStack className="gap-1 rounded-3xl bg-primary p-5">
-              <Text size="sm" className="text-white/80">Saldo somado das contas</Text>
+              <Text size="sm" className="text-white/80">Você tem ao todo</Text>
               <Text className="text-3xl font-bold text-white">{brl(total)}</Text>
               <Text size="xs" className="text-white/70">Conta só o que já foi pago ou recebido.</Text>
             </VStack>
@@ -68,11 +68,11 @@ export default function AccountsTab() {
                 </Pressable>
               ))}
             </Box>
-          ) : <EmptyState icon={Landmark} buddy="moeda" title="Onde está seu dinheiro?" help="Toque em + e dê um nome, como Banco ou Carteira, e diga quanto tem lá. É opcional e o Zelo não acessa seu banco." />}
+          ) : <EmptyState icon={Landmark} buddy="moeda" title="Onde está seu dinheiro?" help="Anote quanto você tem no banco, na poupança ou na mão. Quando anotar um gasto ou uma entrada, o valor se atualiza. É opcional, e o Zelo não acessa seu banco." />}
           {banks.length > 1 ? (
             <Pressable accessibilityRole="button" onPress={() => router.push('/transferencia')} className="flex-row items-center justify-center gap-2 rounded-2xl border border-border bg-card hover:bg-secondary active:bg-secondary py-3">
               <Icon as={ArrowLeftRight} size="md" className="text-primary" />
-              <Text bold className="text-primary">Transferir entre contas</Text>
+              <Text bold className="text-primary">Passar dinheiro de um lugar para outro</Text>
             </Pressable>
           ) : null}
         </VStack>
@@ -110,7 +110,7 @@ export default function AccountsTab() {
                 </VStack>
               </Pressable>
             );
-          }) : <EmptyState icon={CreditCard} buddy="moeda" title="Nenhum cartão ainda" help="Se você usa cartão de crédito, toque em + e dê um nome a ele. Ao anotar uma compra, escolha o cartão e ela entra na fatura. É opcional." />}
+          }) : <EmptyState icon={CreditCard} buddy="moeda" title="Nenhum cartão ainda" help="Usa cartão de crédito? Toque em + e dê um nome a ele. Cada compra que você anotar nele soma na fatura, e você sabe quanto vai pagar. É opcional." />}
         </VStack>
       )}
     </TabScreen>

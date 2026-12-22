@@ -1,8 +1,9 @@
 // Reads and writes the signed-in family's data in Supabase. Row Level Security
 // on every table keeps each family's data private; nothing here bypasses it.
+import { setCurrency } from './stats';
 import { supabase } from './supabase';
 import {
-  Access, Account, AccountInput, Budget, Category, Goal, GoalInput, ImportItem, Kind, Member, PlanKey, Profile, Recurrence, RecurrenceInput, Repo, Status, Tag, TransferInput, Tx, TxInput,
+  Access, Account, AccountInput, Category, Goal, GoalInput, ImportItem, Kind, Member, PlanKey, Profile, Recurrence, RecurrenceInput, Repo, Status, Tag, TransferInput, Tx, TxInput,
 } from './types';
 
 type Fam = { familyId: string; userId: string; username: string | null; emoji: string | null; createdAt: string; accessUntil: string | null };
@@ -20,8 +21,12 @@ async function loadFam(): Promise<Fam> {
   const { data: u } = await supabase.auth.getUser();
   const user = u.user;
   if (!user) throw new Error('Sessão expirada. Entre novamente.');
-  const { data: member, error } = await supabase
-    .from('membros').select('familia_id,familias(acesso_ate)').eq('usuario_id', user.id).maybeSingle();
+  // The currency comes first, so no amount ever shows with the wrong symbol.
+  const [{ data: member, error }, { data: perfil }] = await Promise.all([
+    supabase.from('membros').select('familia_id,familias(acesso_ate)').eq('usuario_id', user.id).maybeSingle(),
+    supabase.from('perfis').select('moeda').eq('id', user.id).maybeSingle(),
+  ]);
+  setCurrency(perfil?.moeda as string | undefined);
   if (error) throw error;
   if (!member) throw new Error('Sua conta ainda não está ligada a uma família. Abra Mais → Família para concluir.');
   const fam = member.familias as { acesso_ate?: string | null } | null;
@@ -36,7 +41,7 @@ function fam(): Promise<Fam> {
 function friendly(e: { message?: string } | null | undefined): Error {
   const msg = e?.message ?? '';
   if (/row-level security|permission|42501|policy|sem permiss/i.test(msg)) {
-    return new Error('Sua conta não pode alterar dados agora. Se o teste grátis terminou, assine para voltar a editar.');
+    return new Error('Sua conta não pode alterar dados agora. Se o teste grátis terminou, renove em Mais → Planos para voltar a anotar.');
   }
   if (/mês fechado/i.test(msg)) return new Error('Este mês está fechado. Reabra o mês para alterar.');
   return new Error(msg || 'Não foi possível concluir. Tente novamente.');
@@ -175,9 +180,10 @@ export const supabaseRepo: Repo = {
     if (r.error) throw new Error(r.error.message || 'Não foi possível excluir a conta.');
     resetFamilyCache();
   },
-  async updateProfile({ nome, emoji }) {
+  async updateProfile({ nome, emoji, moeda }) {
     const f = await fam();
     if (nome !== undefined) check(await supabase.from('perfis').update({ nome }).eq('id', f.userId));
+    if (moeda !== undefined) { check(await supabase.from('perfis').update({ moeda }).eq('id', f.userId)); setCurrency(moeda); }
     if (emoji !== undefined) {
       // Kept with the login, so it follows the person to any device.
       const { error } = await supabase.auth.updateUser({ data: { emoji } });
@@ -296,7 +302,7 @@ export const supabaseRepo: Repo = {
     const f = await fam();
     const row = { familia_id: f.familyId, nome: g.nome, tipo: g.tipo, valor_alvo: g.alvo, prazo: g.prazo };
     if (g.id) check(await supabase.from('metas').update(row).eq('id', g.id));
-    else check(await supabase.from('metas').insert(row));
+    else check(await supabase.from('metas').insert({ ...row, valor_atual: g.guardado ?? 0 }));
   },
   async deposit(goalId, valor) {
     const f = await fam();
@@ -304,25 +310,6 @@ export const supabaseRepo: Repo = {
     check(await supabase.from('aportes_meta').insert({ familia_id: f.familyId, meta_id: goalId, valor, data: todayIso() }));
   },
   async deleteGoal(gid) { check(await supabase.from('metas').delete().eq('id', gid)); },
-
-  async budgets(y, m): Promise<Budget[]> {
-    const f = await fam();
-    const ids = [...(await monthIds(f.familyId, y, m)).keys()];
-    if (!ids.length) return [];
-    const rows = check(await supabase.from('orcamentos').select('categoria_id,valor_planejado').eq('mes_id', ids[0])) ?? [];
-    return rows.map(r => ({ categoryId: r.categoria_id, planned: Number(r.valor_planejado) }));
-  },
-  async setBudget(y, m, categoryId, planned) {
-    const f = await fam();
-    const mesId = await ensureMonth(f.familyId, y, m);
-    const existing = check(await supabase.from('orcamentos').select('id').eq('mes_id', mesId).eq('categoria_id', categoryId).maybeSingle());
-    if (planned <= 0) {
-      if (existing) check(await supabase.from('orcamentos').delete().eq('id', existing.id));
-      return;
-    }
-    if (existing) check(await supabase.from('orcamentos').update({ valor_planejado: planned }).eq('id', existing.id));
-    else check(await supabase.from('orcamentos').insert({ familia_id: f.familyId, mes_id: mesId, categoria_id: categoryId, valor_planejado: planned }));
-  },
 
   async recurrences(): Promise<Recurrence[]> {
     const f = await fam();

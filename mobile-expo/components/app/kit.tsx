@@ -1,7 +1,7 @@
-// Small building blocks shared by the app screens, styled after shadcn/ui
-// (tabs, items, cards) and built on gluestack-ui components.
+// Small building blocks shared by the app screens, built on gluestack-ui components.
 import { ChevronLeft, ChevronRight, LucideIcon } from 'lucide-react-native';
-import React from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, Easing, PanResponder, View } from 'react-native';
 
 import { Buddy, type Mood } from '@/components/app/buddy';
 import { Box } from '@/components/ui/box';
@@ -12,7 +12,7 @@ import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 
-/** shadcn-style tabs: muted track, active option raised in white. */
+/** Same look as the bottom bar: black, with a white pill that slides to the chosen option (tap or slide the finger). */
 export function SegmentedTabs<T extends string>({
   options, value, onChange, tone,
 }: {
@@ -21,25 +21,47 @@ export function SegmentedTabs<T extends string>({
   onChange: (key: T) => void;
   tone?: (key: T) => string; // text color class for the active option
 }) {
+  const [width, setWidth] = useState(0);
+  const box = useRef<React.ComponentRef<typeof View>>(null);
+  const index = Math.max(0, options.findIndex(o => o.key === value));
+  const slot = width ? (width - 8) / options.length : 0;
+  const x = useRef(new Animated.Value(0)).current;
+  const placed = useRef(false);
+  useEffect(() => {
+    if (!slot) return;
+    if (!placed.current) { placed.current = true; x.setValue(index * slot); return; }
+    Animated.timing(x, { toValue: index * slot, duration: 180, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+  }, [index, slot, x]);
+
+  const live = useRef({ index, pick: (_: number) => {} });
+  live.current = { index, pick: k => onChange(options[k].key) };
+  const count = options.length;
+  const pan = useMemo(() => {
+    let left = 0;
+    return PanResponder.create({
+      onStartShouldSetPanResponderCapture: () => { box.current?.measureInWindow(v => { left = v; }); return false; },
+      onMoveShouldSetPanResponderCapture: (_, g) => slot > 0 && Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy),
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderMove: (_, g) => {
+        const k = Math.max(0, Math.min(count - 1, Math.floor((g.x0 + g.dx - left - 4) / slot)));
+        if (k !== live.current.index) live.current.pick(k);
+      },
+    });
+  }, [slot, count]);
+
   return (
-    <HStack accessibilityRole="tablist" className="rounded-xl bg-muted p-1">
+    <View ref={box} accessibilityRole="tablist" onLayout={e => setWidth(e.nativeEvent.layout.width)} className="h-12 flex-row rounded-full bg-primary p-1" {...pan.panHandlers}>
+      {slot ? <Animated.View style={{ position: 'absolute', top: 4, bottom: 4, left: 4, width: slot, borderRadius: 999, backgroundColor: '#fff', pointerEvents: 'none', transform: [{ translateX: x }] }} /> : null}
       {options.map(o => {
         const on = o.key === value;
         return (
-          <Pressable
-            key={o.key}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: on }}
-            onPress={() => onChange(o.key)}
-            className={`flex-1 items-center rounded-lg px-2 py-2 ${on ? 'bg-card shadow-sm' : ''}`}
-          >
-            <Text size="sm" className={on ? `font-semibold ${tone ? tone(o.key) : 'text-foreground'}` : 'text-muted-foreground'}>
-              {o.label}
-            </Text>
+          <Pressable key={o.key} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onChange(o.key)}
+            className="min-w-0 flex-1 items-center justify-center rounded-full">
+            <Text size="sm" numberOfLines={1} maxFontSizeMultiplier={1.2} className={on ? `font-semibold ${tone ? tone(o.key) : 'text-primary'}` : 'text-white/75'}>{o.label}</Text>
           </Pressable>
         );
       })}
-    </HStack>
+    </View>
   );
 }
 

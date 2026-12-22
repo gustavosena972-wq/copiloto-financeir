@@ -51,7 +51,7 @@ export default function FamilyScreen() {
   return (
     <InnerScreen title="Família" fallback="/mais" loading={members.isLoading} error={noFamily ? null : members.error}>
       <VStack className="gap-4">
-        {!noFamily ? <FormCard title="Quem usa este orçamento">
+        {!noFamily ? <FormCard title="Quem está na família">
           <Box>
             {(members.data ?? []).map((m, k) => (
               <ListItem key={m.id} divider={k > 0} media={<IconTile icon={Users} tone="brand" />} title={m.nome} description={ROLE[m.papel] ?? m.papel} />
@@ -78,10 +78,10 @@ export default function FamilyScreen() {
 
         {noFamily ? (
           <FormCard title="Escolha sua família">
-            <Text size="sm" className="text-muted-foreground">Digite o código que você recebeu ou comece um orçamento só seu.</Text>
+            <Text size="sm" className="text-muted-foreground">Digite o código que você recebeu ou use só para você.</Text>
             <Field label="Código do convite" value={join} onChangeText={setJoin} autoCapitalize="characters" autoCorrect={false} />
             <PrimaryButton label="Entrar com o código" onPress={() => (join.trim() ? link(join) : setError('Digite o código do convite.'))} busy={linking} />
-            <PrimaryButton variant="outline" label="Criar meu próprio orçamento" onPress={() => link('')} busy={linking} />
+            <PrimaryButton variant="outline" label="Usar só para mim" onPress={() => link('')} busy={linking} />
           </FormCard>
         ) : null}
         <Notice message={msg} />

@@ -17,7 +17,7 @@ import { formatDate, parseMoney } from '@/lib/create-rules';
 import { useAccounts, useCategories, useMonthTxs, useTags, useWrite } from '@/lib/queries';
 import { repo } from '@/lib/repo';
 import { check, txSchema } from '@/lib/schemas';
-import { brl } from '@/lib/stats';
+import { brl, getCurrency } from '@/lib/stats';
 import type { TxInput } from '@/lib/types';
 
 const isoToBr = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
@@ -125,7 +125,7 @@ export default function TransactionForm() {
           <VStack className="gap-1">
             <Text size="sm" className="font-medium text-foreground">Valor</Text>
             <HStack className="items-center gap-2 border-b border-border">
-              <Text size="2xl" bold className="text-foreground">R$</Text>
+              <Text size="2xl" bold className="text-foreground">{getCurrency().symbol}</Text>
               <Input className="h-16 flex-1 border-0 bg-transparent px-0 shadow-none">
                 <InputField value={amountText} onChangeText={setAmountText} placeholder="0,00" keyboardType="decimal-pad" aria-label="Valor" className={`min-w-0 px-0 ${amountText.length > 9 ? 'text-3xl' : 'text-4xl'} font-bold text-foreground`} />
               </Input>
@@ -146,7 +146,7 @@ export default function TransactionForm() {
           </VStack>
           <VStack className="gap-2">
             <Text size="sm" className="font-medium text-foreground">{kind === 'despesa' ? 'Já pagou?' : 'Já recebeu?'}</Text>
-            <SegmentedTabs options={statusTabs} value={status} onChange={setStatus} />
+            <ChipPick allowNone={false} options={[...statusTabs]} value={status} onChange={v => v && setStatus(v)} />
           </VStack>
         </FormCard>
 
