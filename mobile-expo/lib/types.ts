@@ -35,6 +35,16 @@ export type TxInput = {
   tagIds: string[];
   installments: number;
   note: string | null;
+  /** Expense shared in equal parts; null takes the split off. */
+  split: Split | null;
+};
+
+export type Split = { paidBy: string; among: string[] };
+/** Everything the family split, to work out who owes whom. */
+export type SharedSpend = {
+  people: { id: string; nome: string }[];
+  spends: { paidBy: string; date: string | null; paid: boolean; parts: { id: string; amount: number }[] }[];
+  payments: { from: string; to: string; amount: number }[];
 };
 
 export type TransferInput = { fromId: string; toId: string; amount: number; date: string; title: string; note: string | null };
@@ -120,6 +130,10 @@ export interface Repo {
   /** Resolves to a function that puts the entry back as it was. */
   deleteTx(id: string): Promise<() => Promise<void>>;
   setPaid(ids: string[], paid: boolean): Promise<void>;
+  split(txId: string): Promise<Split | null>;
+  shared(): Promise<SharedSpend>;
+  /** Someone paid back another person. */
+  settle(from: string, to: string, amount: number): Promise<void>;
 
   categories(): Promise<Category[]>;
   createCategory(nome: string, tipo: 'receita' | 'despesa'): Promise<void>;

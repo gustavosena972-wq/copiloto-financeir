@@ -29,6 +29,7 @@
       "expo-router",
       "expo-sharing",
       "expo-iap",
+      ["expo-secure-store", { "faceIDPermission": false }],
       ["expo-notifications", { "icon": "./assets/notification.png", "color": "#1d63d8", "enableRemoteNotifications": false }]
     ],
     "scheme": "copiloto"

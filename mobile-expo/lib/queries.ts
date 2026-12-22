@@ -30,6 +30,8 @@ async function readTxs(load: () => Promise<Tx[]>) {
 export const useProfile = () => useQuery({ queryKey: k('profile'), queryFn: () => repo().profile() });
 export const useAccess = () => useQuery({ queryKey: k('access'), queryFn: () => repo().access() });
 export const useMembers = () => useQuery({ queryKey: k('members'), queryFn: () => repo().members() });
+export const useSplit = (txId: string | undefined) => useQuery({ queryKey: k('split', txId ?? ''), queryFn: () => (txId ? repo().split(txId) : null) });
+export const useShared = () => useQuery({ queryKey: k('shared'), queryFn: () => repo().shared() });
 export const useMonthTxs = (y: number, m: number) => useQuery({ queryKey: k('month', y, m), queryFn: () => readTxs(() => repo().month(y, m)) });
 export const useYearTxs = (y: number) => useQuery({ queryKey: k('year', y), queryFn: () => readTxs(() => repo().year(y)) });
 export const useCategories = () => useQuery({ queryKey: k('categories'), queryFn: () => repo().categories() });

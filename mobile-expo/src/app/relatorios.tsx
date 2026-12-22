@@ -11,8 +11,8 @@ import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { usePeriod } from '@/lib/period';
-import { useCategories, useYearTxs } from '@/lib/queries';
-import { brl, byCategory, byMonth, cap, MONTHS, totals } from '@/lib/stats';
+import { useCategories, useMonthsTxs, useYearTxs } from '@/lib/queries';
+import { brl, byCategory, byMonth, cap, compareMonths, lastMonths, MONTHS, totals } from '@/lib/stats';
 
 type View = 'mensal' | 'anual';
 
@@ -37,6 +37,9 @@ export default function Reports() {
   const month = all.filter(t => t.month === p.month);
   const scope = view === 'anual' ? all : month;
   const t = totals(scope);
+  const two = useMonthsTxs(lastMonths(p.year, p.month, 2));
+  const change = compareMonths(two.data ?? [], cats.data ?? [], p.year, p.month);
+  const diff = change.now - change.before;
   const slices = byCategory(scope, cats.data ?? [], 8);
   const months = Array.from({ length: 12 }, (_, k) => ({ year: shownYear, month: k + 1 }));
   const bars = byMonth(all, months);
@@ -79,6 +82,29 @@ export default function Reports() {
                   {best ? <Text size="xs" className="text-muted-foreground">Melhor mês: {MONTHS[best.month - 1]}, sobraram {brl(best.income - best.expenses)}.</Text> : null}
                 </Section>
               </>
+            ) : null}
+
+            {view === 'mensal' && change.before > 0 ? (
+              <Section title={`Comparado com ${MONTHS[(p.month + 10) % 12]}`}>
+                <VStack className="gap-1">
+                  <Text bold className="text-foreground">{Math.abs(diff) < 0.01 ? 'Você gastou o mesmo.' : `Você gastou ${brl(Math.abs(diff))} a ${diff > 0 ? 'mais' : 'menos'}.`}</Text>
+                  {change.day ? <Text size="sm" className="text-muted-foreground">Contando até o dia {change.day} de cada mês.</Text> : null}
+                </VStack>
+                <VStack>
+                  {change.list.slice(0, 5).map((c, k) => {
+                    const d = c.now - c.before;
+                    return (
+                      <HStack key={c.id ?? 'sem'} className={`items-center gap-3 py-2 ${k ? 'border-t border-border' : ''}`}>
+                        <VStack className="min-w-0 flex-1">
+                          <Text size="sm" className="font-medium text-foreground" numberOfLines={1}>{c.name}</Text>
+                          <Text size="xs" className="text-muted-foreground">{brl(c.before)} antes, {brl(c.now)} agora</Text>
+                        </VStack>
+                        <Text size="sm" bold className={d > 0 ? 'text-destructive' : 'text-success'}>{d > 0 ? '+ ' : '− '}{brl(Math.abs(d))}</Text>
+                      </HStack>
+                    );
+                  })}
+                </VStack>
+              </Section>
             ) : null}
 
             <Section title="Para onde foi o dinheiro">{slices.length ? <RankBars slices={slices} /> : <Text size="sm" className="text-muted-foreground">Sem despesas.</Text>}</Section>

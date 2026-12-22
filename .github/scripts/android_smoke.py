@@ -1,0 +1,100 @@
+"""Installs the test APK on an emulator, signs in with a throwaway account, restarts the app and checks the login.
+
+The account is created before and deleted after, always. Usage: android_smoke.py app.apk config.ts
+"""
+import json, re, secrets, subprocess, sys, time, urllib.request
+import xml.etree.ElementTree as ET
+
+APK, CONFIG = sys.argv[1:3]
+PKG = 'br.com.copiloto.financeiro.beta'
+config = open(CONFIG).read()
+URL = re.search(r'https://[a-z]+\.supabase\.co', config)[0]
+KEY = re.search(r'sb_publishable_[\w-]+', config)[0]
+LEGAL = 'termos-v5+privacidade-v4'
+
+
+def api(path, body, token=None):
+    headers = {'apikey': KEY, 'Content-Type': 'application/json', 'User-Agent': 'app-smoke-test'}
+    if token:
+        headers['Authorization'] = 'Bearer ' + token
+    with urllib.request.urlopen(urllib.request.Request(URL + path, json.dumps(body).encode(), headers), timeout=30) as r:
+        text = r.read().decode()
+    return json.loads(text) if text else None
+
+
+def adb(*args, check=True):
+    return subprocess.run(['adb', *args], capture_output=True, text=True, check=check, timeout=120).stdout
+
+
+def nodes():
+    adb('shell', 'uiautomator', 'dump', '/sdcard/ui.xml', check=False)
+    xml = adb('exec-out', 'cat', '/sdcard/ui.xml', check=False)
+    try:
+        return [n.attrib for n in ET.fromstring(xml).iter('node')]
+    except ET.ParseError:
+        return []
+
+
+def find(label, seconds=60, cls=''):
+    end = time.time() + seconds
+    while True:
+        seen = nodes()
+        hits = [n for n in seen if label in (n['text'], n['content-desc']) and cls in n['class']]
+        if hits:
+            return hits[-1]
+        if time.time() > end:
+            raise SystemExit(f'nao apareceu: {label}. Na tela: ' + ' | '.join(t for n in seen if (t := n['text'] or n['content-desc'])))
+        time.sleep(1)
+
+
+def tap(node):
+    x1, y1, x2, y2 = map(int, re.findall(r'\d+', node['bounds']))
+    adb('shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
+    time.sleep(1)
+
+
+def launch():
+    adb('shell', 'monkey', '-p', PKG, '-c', 'android.intent.category.LAUNCHER', '1')
+
+
+def shot(name):
+    with open(name + '.png', 'wb') as f:
+        f.write(subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True, timeout=60).stdout)
+
+
+def stored():
+    db = f'/data/data/{PKG}/databases/RKStorage'
+    return adb('shell', f'cat {db} {db}-wal {db}-journal 2>/dev/null | strings', check=False)
+
+
+user, password = 'teste-zelo-' + secrets.token_hex(4), 'Zz9' + secrets.token_hex(12)
+account = api('/functions/v1/autenticacao-usuario', {
+    'action': 'signup', 'username': user, 'password': password, 'name': 'Teste Lúcia',
+    'acceptedTerms': True, 'acceptedAdult': True, 'legalVersion': LEGAL})
+token = account['session']['access_token']
+try:
+    api('/rest/v1/rpc/criar_familia', {'p_nome': 'Teste'}, token)
+    adb('root'); adb('wait-for-device')
+    adb('install', '-r', APK)
+    adb('logcat', '-c', check=False)
+    launch()
+    find('Entrar', 120); shot('1-entrar')
+    tap(find('Usuário', cls='EditText')); adb('shell', 'input', 'text', user)
+    tap(find('Senha', cls='EditText')); adb('shell', 'input', 'text', password)
+    adb('shell', 'input', 'keyevent', '111')  # hides the keyboard
+    tap(find('Entrar'))
+    find('Início', 60); shot('2-entrou'); print('OK entrou')
+    saved = stored()
+    assert 'zelo1:' in saved, 'o login nao foi criptografado'
+    assert 'refresh_token' not in saved, 'o login ficou legivel'
+    print('OK login criptografado')
+    adb('shell', 'am', 'force-stop', PKG); time.sleep(2); launch()
+    find('Início', 90); shot('3-reabriu'); print('OK continuou dentro depois de fechar')
+    tap(find('Mais')); find('Relatórios'); shot('4-mais'); print('OK abriu outra aba')
+finally:
+    shot('fim')
+    api('/rest/v1/rpc/excluir_minha_conta', {}, token)
+    print('conta de teste apagada')
+    crash = adb('logcat', '-d', '-b', 'crash', check=False)
+    if PKG in crash:
+        print(crash[-4000:]); raise SystemExit('o app fechou sozinho')

@@ -98,7 +98,7 @@ export function InnerScreen({ title, right, footer, fallback, ...body }: Body & 
         {right}
       </HStack>
       <Content {...body} bottomPad={32} />
-      {footer ? <Box className="border-t border-border bg-card"><Box className="py-3" style={{ ...COLUMN, paddingLeft: gutter, paddingRight: gutter }}>{footer}</Box></Box> : null}
+      {footer ? <Box className="shrink-0 border-t border-border bg-card"><Box className="py-3" style={{ ...COLUMN, paddingLeft: gutter, paddingRight: gutter }}>{footer}</Box></Box> : null}
     </SafeAreaView>
   );
 }

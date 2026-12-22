@@ -89,6 +89,31 @@ export function byCategory(items: Tx[], cats: Category[], top = 5): Slice[] {
   return slices;
 }
 
+export type CategoryChange = { id: string | null; name: string; now: number; before: number };
+/** Each category's expenses next to the month before. In the current month both count only up to today's day. */
+export function compareMonths(items: Tx[], cats: Category[], y: number, m: number, today = isoToday()) {
+  const prev = shiftMonth(y, m, -1);
+  const [ty, tm, td] = today.split('-').map(Number);
+  const day = ty === y && tm === m ? td : null;
+  const spent = (yy: number, mm: number) => {
+    const out = new Map<string | null, number>();
+    for (const t of items) {
+      if (t.kind !== 'despesa' || t.year !== yy || t.month !== mm) continue;
+      if (day && t.date && Number(t.date.slice(8, 10)) > day) continue;
+      out.set(t.categoryId, (out.get(t.categoryId) ?? 0) + t.amount);
+    }
+    return out;
+  };
+  const a = spent(y, m); const b = spent(prev.year, prev.month);
+  const name = new Map(cats.map(c => [c.id, c.nome]));
+  const list: CategoryChange[] = [...new Set([...a.keys(), ...b.keys()])]
+    .map(id => ({ id, name: (id && name.get(id)) || 'Sem categoria', now: a.get(id) ?? 0, before: b.get(id) ?? 0 }))
+    .filter(c => Math.abs(c.now - c.before) >= 0.01)
+    .sort((x, z) => Math.abs(z.now - z.before) - Math.abs(x.now - x.before));
+  const total = (s: Map<string | null, number>) => [...s.values()].reduce((x, v) => x + v, 0);
+  return { day, list, now: total(a), before: total(b) };
+}
+
 export type MonthBar = { year: number; month: number; label: string; income: number; expenses: number };
 
 /** Income and expenses per month for a list of entries spanning several months. */

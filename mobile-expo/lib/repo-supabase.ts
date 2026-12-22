@@ -1,9 +1,10 @@
 // Reads and writes the signed-in family's data in Supabase. Row Level Security
 // on every table keeps each family's data private; nothing here bypasses it.
+import { equalParts } from './split';
 import { setCurrency } from './stats';
 import { supabase } from './supabase';
 import {
-  Access, Account, AccountInput, Category, Goal, GoalInput, ImportItem, Kind, Member, PlanKey, Profile, Recurrence, RecurrenceInput, Repo, Status, Tag, TransferInput, Tx, TxInput,
+  Access, Account, AccountInput, Category, Goal, GoalInput, ImportItem, Kind, Member, PlanKey, Profile, Recurrence, RecurrenceInput, Repo, SharedSpend, Split, Status, Tag, TransferInput, Tx, TxInput,
 } from './types';
 
 type Fam = { familyId: string; userId: string; username: string | null; emoji: string | null; createdAt: string; accessUntil: string | null };
@@ -117,6 +118,17 @@ async function setTags(familyId: string, txId: string, tagIds: string[]) {
   }
 }
 
+async function setSplit(familyId: string, entries: { id: string; valor: number | string }[], split: Split | null) {
+  const ids = entries.map(e => e.id);
+  const old = check(await supabase.from('lancamento_divisoes').delete().in('lancamento_id', ids).select('id')) ?? [];
+  if (!split && !old.length) return; // never split: whoever is marked on it stays
+  check(await supabase.from('lancamentos').update({ membro_id: split?.paidBy ?? null }).in('id', ids));
+  if (split) {
+    check(await supabase.from('lancamento_divisoes').insert(entries.flatMap(e => equalParts(Number(e.valor), split.among)
+      .map(p => ({ familia_id: familyId, lancamento_id: e.id, membro_id: p.id, valor: p.amount })))));
+  }
+}
+
 const todayIso = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -219,7 +231,8 @@ export const supabaseRepo: Repo = {
       });
       if (r.error) throw friendly(r.error);
       // The function does not take the account, note or tags: fill them in on every installment.
-      const parts = check(await supabase.from('lancamentos').update({ conta_id: i.accountId, observacao: i.note }).eq('grupo_parcelas', r.data as string).select('id')) ?? [];
+      const parts = check(await supabase.from('lancamentos').update({ conta_id: i.accountId, observacao: i.note }).eq('grupo_parcelas', r.data as string).select('id,valor')) ?? [];
+      if (i.split) await setSplit(f.familyId, parts, i.split);
       if (i.tagIds.length) for (const p of parts) await setTags(f.familyId, p.id, i.tagIds);
       return;
     }
@@ -228,7 +241,8 @@ export const supabaseRepo: Repo = {
       familia_id: f.familyId, mes_id: mesId, descricao: i.title, valor: i.amount, tipo: i.kind, status: i.status,
       data_vencimento: i.date, data_pagamento: i.status === 'pago' ? todayIso() : null, categoria_id: i.categoryId,
       conta_id: i.accountId, observacao: i.note, criado_por: f.userId,
-    }).select('id').single());
+    }).select('id,valor').single());
+    if (i.split && row) await setSplit(f.familyId, [row], i.split);
     if (i.tagIds.length && row) await setTags(f.familyId, row.id, i.tagIds);
   },
   async updateTx(txId, i) {
@@ -241,6 +255,7 @@ export const supabaseRepo: Repo = {
       data_pagamento: i.status === 'pago' ? (current?.data_pagamento ?? todayIso()) : null, categoria_id: i.categoryId,
       conta_id: i.accountId, observacao: i.note,
     }).eq('id', txId));
+    await setSplit(f.familyId, [{ id: txId, valor: i.amount }], i.kind === 'despesa' ? i.split : null);
     await setTags(f.familyId, txId, i.tagIds);
   },
   async saveTransfer(i: TransferInput, txId?: string) {
@@ -257,15 +272,48 @@ export const supabaseRepo: Repo = {
     // The whole row is kept in memory, so undoing brings back the same entry (installment, tags, who wrote it).
     const row = check(await supabase.from('lancamentos').select('*').eq('id', txId).single());
     const links = check(await supabase.from('lancamento_tags').select('*').eq('lancamento_id', txId)) ?? [];
+    const parts = check(await supabase.from('lancamento_divisoes').select('*').eq('lancamento_id', txId)) ?? [];
     check(await supabase.from('lancamentos').delete().eq('id', txId));
     return async () => {
       check(await supabase.from('lancamentos').insert(row));
       if (links.length) check(await supabase.from('lancamento_tags').insert(links));
+      if (parts.length) check(await supabase.from('lancamento_divisoes').insert(parts));
     };
   },
   async setPaid(ids, paid) {
     if (!ids.length) return;
     check(await supabase.from('lancamentos').update({ status: paid ? 'pago' : 'pendente', data_pagamento: paid ? todayIso() : null }).in('id', ids));
+  },
+
+  async split(txId): Promise<Split | null> {
+    const row = check(await supabase.from('lancamentos').select('membro_id,lancamento_divisoes(membro_id)').eq('id', txId).maybeSingle());
+    const parts = (row?.lancamento_divisoes ?? []) as { membro_id: string }[];
+    return row?.membro_id && parts.length ? { paidBy: row.membro_id, among: parts.map(p => p.membro_id) } : null;
+  },
+  async shared(): Promise<SharedSpend> {
+    const f = await fam();
+    type Row = { valor: number | string; membro_id: string; status: string; data_vencimento: string | null; conta_id: string | null; lancamento_divisoes: { membro_id: string; valor: number | string }[] };
+    const [people, mine, rows, paid] = await Promise.all([
+      // Someone who left may still have something to settle.
+      supabase.from('membros').select('id,nome').eq('familia_id', f.familyId),
+      supabase.from('contas_cartoes').select('id').eq('familia_id', f.familyId).not('particular_de', 'is', null),
+      allRows<Row>((a, b) => supabase.from('lancamentos').select('id,valor,membro_id,status,data_vencimento,conta_id,lancamento_divisoes!inner(membro_id,valor)')
+        .eq('familia_id', f.familyId).eq('tipo', 'despesa').not('membro_id', 'is', null).order('id').range(a, b)),
+      allRows<{ de_membro: string; para_membro: string; valor: number | string }>((a, b) =>
+        supabase.from('acertos').select('id,de_membro,para_membro,valor').eq('familia_id', f.familyId).order('id').range(a, b)),
+    ]);
+    const hidden = new Set((check(mine) ?? []).map(c => c.id as string)); // the others cannot see these, so they do not count
+    return {
+      people: (check(people) ?? []).map(p => ({ id: p.id as string, nome: (p.nome as string) || 'Sem nome' })),
+      spends: rows.filter(r => !r.conta_id || !hidden.has(r.conta_id)).map(r => ({
+        paidBy: r.membro_id, date: r.data_vencimento, paid: r.status === 'pago', parts: r.lancamento_divisoes.map(p => ({ id: p.membro_id, amount: Number(p.valor) })),
+      })),
+      payments: paid.map(p => ({ from: p.de_membro, to: p.para_membro, amount: Number(p.valor) })),
+    };
+  },
+  async settle(from, to, amount) {
+    const f = await fam();
+    check(await supabase.from('acertos').insert({ familia_id: f.familyId, de_membro: from, para_membro: to, valor: amount, data: todayIso() }));
   },
 
   async categories(): Promise<Category[]> {
