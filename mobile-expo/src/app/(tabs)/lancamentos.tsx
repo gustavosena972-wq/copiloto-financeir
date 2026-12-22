@@ -73,7 +73,6 @@ export default function Transactions() {
       loading={txs.isLoading}
       error={txs.error}
       onRefresh={() => txs.refetch()}
-      fab={{ label: 'Anotar gasto ou entrada', word: 'Transação', icon: ReceiptText, onPress: () => router.push('/transacao') }}
     >
       <VStack className="gap-6">
         <HStack className="items-center gap-2">
@@ -141,7 +140,7 @@ export default function Transactions() {
             icon={ReceiptText}
             buddy="oi"
             title={kind === 'apagar' && !(extra || search) ? 'Nada a pagar neste mês' : (txs.data ?? []).length ? (search ? `Nada com “${search.trim()}”` : 'Nada com esses filtros') : 'Nenhuma transação neste mês'}
-            help={kind === 'apagar' && !(extra || search) ? 'Gastos anotados como “A pagar” aparecem aqui.' : (txs.data ?? []).length ? (search ? `A busca olha só ${MONTHS[p.month - 1]}. Troque o mês lá em cima para procurar em outro.` : 'Troque ou limpe os filtros para ver as outras.') : 'Toque em + para anotar um gasto ou uma entrada.'}
+            help={kind === 'apagar' && !(extra || search) ? 'Gastos anotados como “A pagar” aparecem aqui.' : (txs.data ?? []).length ? (search ? `A busca olha só ${MONTHS[p.month - 1]}. Troque o mês lá em cima para procurar em outro.` : 'Troque ou limpe os filtros para ver as outras.') : 'Para anotar um gasto ou uma entrada, vá em Início e toque em Anotar.'}
           />
         ) : groups.map(g => (
           <VStack key={g.date ?? 'sem-data'} className="gap-2">
