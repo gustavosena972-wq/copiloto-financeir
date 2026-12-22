@@ -11,6 +11,9 @@ export const SITE_URL = 'https://gustavosena972-wq.github.io/copiloto-financeir'
 export const LEGAL_VERSION = 'termos-v4+privacidade-v3';
 
 /** Support on WhatsApp: country code + area code + number, digits only. Empty hides every "Fale com a gente". */
-export const SUPPORT_WHATSAPP: string = '';
+export const SUPPORT_WHATSAPP: string = '5531999975835';
 export const supportUrl = () =>
   SUPPORT_WHATSAPP ? `https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent(`Oi! Preciso de ajuda com o ${APP_NAME}.`)}` : null;
+
+/** Offers stay off, and out of the settings, until the `promocoes` table exists on the server. See loja/PROMOCOES.md. */
+export const OFFERS_READY: boolean = false;

@@ -12,6 +12,7 @@ import { askPermission, canNotify, notifyPermission, type PermissionState } from
 import { savePrefs } from '@/lib/reminder-prefs';
 import type { ReminderPrefs } from '@/lib/reminders';
 import { dayLabel, isoOf } from '@/lib/stats';
+import { OFFERS_READY } from '@/lib/config';
 import { usePlannedReminders } from '@/lib/zelo';
 
 const KINDS: { key: 'contas' | 'conferir' | 'mes' | 'plano' | 'promo'; title: string; help: string }[] = [
@@ -66,7 +67,7 @@ export default function RemindersScreen() {
           {on ? (
             <>
               <FormCard title="O que avisar">
-                {KINDS.map((k, i) => (
+                {KINDS.filter(k => OFFERS_READY || k.key !== 'promo').map((k, i) => (
                   <HStack key={k.key} className={`items-center gap-3 ${i ? 'border-t border-border pt-4' : ''}`}>
                     <VStack className="min-w-0 flex-1">
                       <Text className="text-foreground">{k.title}</Text>
