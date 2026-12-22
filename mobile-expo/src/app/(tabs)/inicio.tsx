@@ -194,10 +194,11 @@ export default function Dashboard() {
   const has = (kind: string) => !!txs.data?.some(x => x.kind === kind);
   const step = has('despesa') ? null : has('receita') ? 'despesa' as const : 'receita' as const;
   const trial = profile.data?.trialDaysLeft;
+  const firstName = profile.data?.nome?.trim().split(/\s+/)[0];
 
   return (
     <TabScreen tab="inicio"
-      title="Resumo"
+      title={firstName ? `Oi, ${firstName}` : 'Oi!'}
       under={<Today />}
       header={<MonthPill right={trial ? (
         <RowPill text={`${trial} ${trial === 1 ? 'dia grátis' : 'dias grátis'}`} short={`${trial} ${trial === 1 ? 'dia' : 'dias'}`} label={`Teste grátis, ${trial} ${trial === 1 ? 'dia restante' : 'dias restantes'}. Ver planos`} onPress={() => router.push('/planos')} />

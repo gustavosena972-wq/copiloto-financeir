@@ -73,8 +73,7 @@ export function SegmentedTabs<T extends string>({
 /** The day under the title of a tab. */
 export function Today() {
   const today = useToday();
-  const day = Number(today.slice(8));
-  const text = useNarrow() ? `${cap(weekday(today))}, dia ${day}` : `Hoje é ${weekday(today)}, ${day} de ${MONTHS[Number(today.slice(5, 7)) - 1]}`;
+  const text = `Hoje é ${weekday(today)}, dia ${Number(today.slice(8))}`;
   return <Text className="font-medium text-foreground" numberOfLines={1}>{text}</Text>;
 }
 

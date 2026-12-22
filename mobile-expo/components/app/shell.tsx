@@ -65,17 +65,17 @@ export function TabScreen({ tab, profile = true, title, under, header, fab, ...b
   return (
     <SafeAreaView style={{ flex: 1 }} edges={['top']} className="bg-background">
       <VStack className="shrink-0 gap-4 pb-4 pt-3" style={{ ...COLUMN, paddingLeft: gutter, paddingRight: gutter }}>
-        <HStack className="items-center gap-2">
-          <VStack className="min-w-0 flex-1 gap-0.5">
-            <Heading size={gutter < 20 ? 'xl' : '3xl'} className="text-foreground" numberOfLines={1}>{title}</Heading>
-            {under}
-          </VStack>
+        <HStack className="min-h-[44px] items-center gap-3">
           {profile ? (
             <Pressable accessibilityRole="button" accessibilityLabel="Meu perfil" onPress={() => router.push('/perfil')}
               className="h-11 w-11 items-center justify-center rounded-full border border-border bg-card hover:bg-secondary active:bg-secondary">
               {isFace(face) ? <Face id={face} size={42} /> : <Icon as={UserRound} size="md" className="text-foreground" />}
             </Pressable>
           ) : null}
+          <VStack className="min-w-0 flex-1">
+            <Heading size={gutter < 20 ? 'lg' : 'xl'} className="text-foreground" numberOfLines={1}>{title}</Heading>
+            {under}
+          </VStack>
         </HStack>
         {header}
       </VStack>
