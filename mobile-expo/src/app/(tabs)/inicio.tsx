@@ -25,7 +25,7 @@ import type { Tip } from '@/lib/advisor';
 import { toast } from '@/components/app/toast';
 import { usePromo, useZelo } from '@/lib/zelo';
 import { queryClient, useAccess, useCategories, useGoals, useMonthsTxs, useProfile } from '@/lib/queries';
-import { brl, byCategory, byMonth, isoOf, lastMonths, MONTHS, monthTips, shiftMonth, shortDate, toPayList, totals } from '@/lib/stats';
+import { brl, byCategory, byMonth, isoOf, lastMonths, MONTHS, monthTips, shiftMonth, shortDate, type ToPay, toPayList, totals } from '@/lib/stats';
 
 type CanSpend = { total: number; perDay: number; daysLeft: number; lastDay: number };
 function Hero({ month, balance, income, expenses, spend }: { month: string; balance: number; income: number; expenses: number; spend: CanSpend | null }) {
@@ -66,32 +66,63 @@ function Hero({ month, balance, income, expenses, spend }: { month: string; bala
   );
 }
 
-/** How the month is going, told by the character. Each tap brings the next line; the button only shows when there is something to solve. */
-function MonthCard({ tips, toPay, toReceive }: { tips: Tip[]; toPay: number; toReceive: number }) {
+/** The character talks on its own, outside any card. Each tap brings the next line. */
+function ZeloSays({ tips }: { tips: Tip[] }) {
   const narrow = useNarrow();
   const [n, setN] = useState(0);
   const next = () => setN(k => k + 1);
   const tip = tips[n % tips.length];
+  const go = tip.go && !BILL_TIPS.includes(tip.key) ? tip.go : null; // the bills are in the card below
   return (
-    <VStack className="gap-4 rounded-2xl border border-border bg-card p-5">
-      <Heading size="sm" className="text-foreground">Como vai o mês</Heading>
-      <HStack className="items-center gap-3">
-        <Buddy size={narrow ? 56 : 84} mood="moeda" quiet onPoke={next} />
-        <Pressable accessibilityRole="button" accessibilityHint="Mostra a próxima dica" onPress={next} className="hover:bg-border min-h-[96px] min-w-0 flex-1 justify-center rounded-2xl bg-secondary px-4 py-3 active:bg-border">
+    <HStack className="items-center gap-3">
+      <Buddy size={narrow ? 56 : 88} mood="moeda" quiet onPoke={next} />
+      <VStack className="min-w-0 flex-1 rounded-2xl rounded-bl-sm bg-highlight/10">
+        <Pressable accessibilityRole="button" accessibilityHint="Mostra a próxima dica" onPress={next} className={`min-h-[72px] justify-center rounded-2xl px-4 pt-3 hover:opacity-80 active:opacity-70 ${go ? 'pb-1' : 'pb-3'}`}>
           <Text className="text-foreground">{tip.text}</Text>
-          {tips.length > 1 && !narrow ? <HStack className="mt-3 gap-1.5">{tips.map((t, k) => <Box key={t.key} className={`h-1.5 rounded-full ${k === n % tips.length ? 'w-4 bg-highlight' : 'w-1.5 bg-primary/20'}`} />)}</HStack> : null}
+          {tips.length > 1 && !narrow ? <HStack className="mt-3 gap-1.5">{tips.map((t, k) => <Box key={t.key} className={`h-1.5 rounded-full ${k === n % tips.length ? 'w-4 bg-highlight' : 'w-1.5 bg-highlight/25'}`} />)}</HStack> : null}
         </Pressable>
-      </HStack>
-      {tip.go ? <PrimaryButton label={tip.go.label} onPress={() => router.push(tip.go!.href as never)} /> : null}
-      <HStack className="gap-3 border-t border-border pt-3">
-        {[{ l: 'Falta receber', v: toReceive }, { l: 'Falta pagar', v: toPay }].map(x => (
-          <VStack key={x.l} className="min-w-0 flex-1">
+        {go ? <Pressable accessibilityRole="button" onPress={() => router.push(go.href as never)} className="min-h-[44px] justify-center px-4 hover:opacity-70 active:opacity-70"><Text bold className="text-highlight">{go.label}</Text></Pressable> : null}
+      </VStack>
+    </HStack>
+  );
+}
+const BILL_TIPS = ['atrasado', 'vence'];
+
+/** What is still open this month: the two sums, the next bills and, last, the way to all of them. */
+function OpenCard({ toPay, toReceive, upcoming }: { toPay: number; toReceive: number; upcoming: ToPay[] }) {
+  const narrow = useNarrow();
+  if (!toPay && !toReceive && !upcoming.length) return null;
+  return (
+    <Section title="Falta neste mês">
+      <HStack className="gap-3">
+        {[{ l: 'A receber', v: toReceive }, { l: 'A pagar', v: toPay }].map(x => (
+          <VStack key={x.l} className={`min-w-0 flex-1 rounded-2xl bg-secondary py-3 ${narrow ? 'px-3' : 'px-4'}`}>
             <Text size="sm" className="text-muted-foreground">{x.l}</Text>
-            <Text bold size="lg" className="text-foreground" numberOfLines={1}>{brl(x.v)}</Text>
+            <Text bold size={narrow ? 'sm' : 'lg'} className="text-foreground" numberOfLines={1} adjustsFontSizeToFit>{brl(x.v)}</Text>
           </VStack>
         ))}
       </HStack>
-    </VStack>
+      {upcoming.length ? (
+        <VStack>
+          {upcoming.map((b, k) => {
+            const { late, card, tx } = b;
+            return (
+              <Pressable key={b.key} accessibilityRole="button" className={ROW}
+                onPress={() => router.push((card ? { pathname: '/conta', params: { id: card.id, y: String(card.year), m: String(card.month) } } : { pathname: '/transacao', params: { id: tx.id, y: String(tx.year), m: String(tx.month) } }) as never)}>
+                <ListItem
+                  divider={k > 0}
+                  media={<IconTile icon={card ? CreditCard : CalendarClock} tone="out" />}
+                  title={b.title}
+                  description={`${late ? 'Venceu' : 'Vence'} em ${shortDate(b.date)}`}
+                  trailing={<Text bold className={late ? 'text-destructive' : 'text-foreground'}>{brl(b.amount)}</Text>}
+                />
+              </Pressable>
+            );
+          })}
+        </VStack>
+      ) : null}
+      {toPay > 0 ? <PrimaryButton label="Ver contas a pagar" onPress={() => router.navigate({ pathname: '/lancamentos', params: { ver: 'apagar' } })} /> : null}
+    </Section>
   );
 }
 
@@ -149,7 +180,7 @@ export default function Dashboard() {
   const bars = byMonth(txs.data ?? [], months);
   const limit = isoOf(new Date(Date.now() + 7 * 864e5));
   const thisOne = `${p.year}-${String(p.month).padStart(2, '0')}`;
-  const upcoming = toPayList(txs.data ?? []).filter(x => x.date.startsWith(thisOne) && x.date <= limit).slice(0, 4);
+  const upcoming = toPayList(txs.data ?? []).filter(x => x.date.startsWith(thisOne) && x.date <= limit).slice(0, 3);
   // This month the character uses everything it learned; in another month it only sums that month up.
   const brain = useZelo();
   const before = shiftMonth(p.year, p.month, -1);
@@ -184,28 +215,9 @@ export default function Dashboard() {
 
         {step ? <FirstStep step={step} /> : (
           <>
-            <MonthCard tips={tips} toPay={t.toPay} toReceive={t.toReceive} />
+            <ZeloSays tips={tips} />
+            <OpenCard toPay={t.toPay} toReceive={t.toReceive} upcoming={upcoming} />
             <ReminderOffer />
-
-            {upcoming.length ? (
-              <Section title="Contas a pagar" action="Ver todas" onAction={() => router.navigate({ pathname: '/lancamentos', params: { ver: 'apagar' } })}>
-                {upcoming.map((b, k) => {
-                  const { late, card, tx } = b;
-                  return (
-                    <Pressable key={b.key} accessibilityRole="button" className={ROW}
-                      onPress={() => router.push((card ? { pathname: '/conta', params: { id: card.id, y: String(card.year), m: String(card.month) } } : { pathname: '/transacao', params: { id: tx.id, y: String(tx.year), m: String(tx.month) } }) as never)}>
-                      <ListItem
-                        divider={k > 0}
-                        media={<IconTile icon={card ? CreditCard : CalendarClock} tone="out" />}
-                        title={b.title}
-                        description={`${late ? 'Venceu' : 'Vence'} em ${shortDate(b.date)}`}
-                        trailing={<Text bold className={late ? 'text-destructive' : 'text-foreground'}>{brl(b.amount)}</Text>}
-                      />
-                    </Pressable>
-                  );
-                })}
-              </Section>
-            ) : null}
 
             <Section title="Últimos 6 meses">
               <MonthBars data={bars} />

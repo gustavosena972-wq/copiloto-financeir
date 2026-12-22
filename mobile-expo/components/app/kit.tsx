@@ -1,7 +1,7 @@
 // Small building blocks shared by the app screens, built on gluestack-ui components.
 import { ChevronLeft, ChevronRight, LucideIcon } from 'lucide-react-native';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, PanResponder, View } from 'react-native';
+import { Animated, Easing, Modal, PanResponder, View } from 'react-native';
 
 import { Buddy, type Mood } from '@/components/app/buddy';
 import { useNarrow } from '@/components/app/grid';
@@ -14,7 +14,7 @@ import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { usePeriod } from '@/lib/period';
-import { cap, MONTHS, weekday } from '@/lib/stats';
+import { cap, MONTHS, MONTHS_SHORT, weekday } from '@/lib/stats';
 import { useToday } from '@/lib/today';
 
 /** Same look as the bottom bar: black, with a white pill that slides to the chosen option (tap or slide the finger). */
@@ -70,32 +70,71 @@ export function SegmentedTabs<T extends string>({
   );
 }
 
-/** Compact month selector used in screen headers: "‹ Dezembro 2026 ›". */
-/** Month switcher: the month in large type, what day it is today, and one round button for each side. */
+/** Month switcher: one blue pill with an arrow on each side of the name. Touching the name opens the whole year. */
 export function MonthPill({ prefix }: { prefix?: string }) {
   const p = usePeriod();
   const today = useToday();
   const narrow = useNarrow();
-  const [, , d] = today.split('-').map(Number);
+  const [open, setOpen] = useState(false);
+  const name = MONTHS[p.month - 1];
+  const thisYear = Number(today.slice(0, 4));
+  const title = `${prefix ? `${prefix} ${name}` : cap(name)}${narrow || (prefix && p.year === thisYear) ? '' : ` ${p.year}`}`;
   const side = (label: string, icon: LucideIcon, onPress: () => void) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} className="h-11 w-11 items-center justify-center rounded-full bg-secondary hover:bg-border active:bg-border">
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} className="h-11 w-10 items-center justify-center rounded-full hover:bg-highlight/10 active:bg-highlight/20">
+      <Icon as={icon} size="md" className="text-highlight" />
+    </Pressable>
+  );
+  return (
+    <HStack className="w-full items-center justify-between gap-2">
+      <HStack className="shrink-0 items-center rounded-full bg-highlight/10">
+        {side('Mês anterior', ChevronLeft, p.prev)}
+        <Pressable accessibilityRole="button" accessibilityLabel={`${title}. Escolher outro mês`} onPress={() => setOpen(true)} className="h-11 justify-center hover:opacity-70 active:opacity-70">
+          <Text bold className="text-highlight" maxFontSizeMultiplier={1.2} numberOfLines={1}>{title}</Text>
+        </Pressable>
+        {side('Próximo mês', ChevronRight, p.next)}
+      </HStack>
+      {p.isNow ? (narrow ? null : <Text size="xs" className="min-w-0 shrink text-right text-muted-foreground">{`Hoje é ${weekday(today)}, dia\u00a0${Number(today.slice(8))}`}</Text>) : (
+        <Pressable accessibilityRole="button" onPress={p.toNow} hitSlop={8} className="min-w-0 shrink hover:opacity-70 active:opacity-70"><Text size="sm" bold className="text-right text-foreground">Voltar para hoje</Text></Pressable>
+      )}
+      {open ? <MonthPicker onClose={() => setOpen(false)} /> : null}
+    </HStack>
+  );
+}
+
+function MonthPicker({ onClose }: { onClose: () => void }) {
+  const p = usePeriod();
+  const [year, setYear] = useState(p.year);
+  const arrow = (label: string, icon: LucideIcon, by: number) => (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => setYear(y => y + by)} className="h-11 w-11 items-center justify-center rounded-full hover:bg-secondary active:bg-secondary">
       <Icon as={icon} size="md" className="text-foreground" />
     </Pressable>
   );
   return (
-    <HStack className={`w-full items-center ${narrow ? 'gap-1' : 'gap-3'}`}>
-      <VStack className="min-w-0 flex-1">
-        <HStack className="items-baseline gap-2">
-          <Text size="xl" bold className="text-foreground" numberOfLines={1}>{prefix ? `${prefix} ${MONTHS[p.month - 1]}` : cap(MONTHS[p.month - 1])}</Text>
-          {narrow ? null : <Text className="text-muted-foreground">{p.year}</Text>}
-        </HStack>
-        {p.isNow ? <Text size="sm" className="text-muted-foreground">{narrow ? `Hoje, dia ${d}` : `Hoje é ${weekday(today)}, dia ${d}`}</Text> : (
-          <Pressable accessibilityRole="button" onPress={p.toNow} hitSlop={8} className="self-start hover:opacity-70 active:opacity-70"><Text size="sm" bold className="text-highlight">Voltar para hoje</Text></Pressable>
-        )}
-      </VStack>
-      {side('Mês anterior', ChevronLeft, p.prev)}
-      {side('Próximo mês', ChevronRight, p.next)}
-    </HStack>
+    <Modal transparent animationType="fade" onRequestClose={onClose}>
+      <View className="flex-1 items-center justify-center p-5">
+        <Pressable accessibilityRole="button" accessibilityLabel="Fechar" onPress={onClose} className="absolute inset-0 bg-black/40" />
+        <VStack className="w-full max-w-[400px] gap-3 rounded-3xl bg-card p-5">
+          <HStack className="items-center justify-between">
+            {arrow('Ano anterior', ChevronLeft, -1)}
+            <Text size="xl" bold className="text-foreground">{year}</Text>
+            {arrow('Próximo ano', ChevronRight, 1)}
+          </HStack>
+          <HStack className="flex-wrap">
+            {MONTHS_SHORT.map((m, k) => {
+              const on = year === p.year && k + 1 === p.month;
+              return (
+                <Box key={m} className="w-1/3 p-1">
+                  <Pressable accessibilityRole="button" accessibilityLabel={`${cap(MONTHS[k])} de ${year}`} accessibilityState={{ selected: on }} onPress={() => { p.goTo(year, k + 1); onClose(); }}
+                    className={`h-12 items-center justify-center rounded-full ${on ? 'bg-highlight' : 'hover:bg-secondary active:bg-secondary'}`}>
+                    <Text bold={on} className={on ? 'text-highlight-foreground' : 'text-foreground'}>{cap(m)}</Text>
+                  </Pressable>
+                </Box>
+              );
+            })}
+          </HStack>
+        </VStack>
+      </View>
+    </Modal>
   );
 }
 

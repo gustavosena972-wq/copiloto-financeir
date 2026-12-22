@@ -37,5 +37,6 @@ export function usePeriod() {
     prev: () => set(shiftMonth(p.year, p.month, -1)),
     next: () => set(shiftMonth(p.year, p.month, 1)),
     toNow: () => set(real),
+    goTo: (year: number, month: number) => set({ year, month }),
   };
 }

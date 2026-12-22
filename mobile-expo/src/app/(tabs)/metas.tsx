@@ -1,8 +1,11 @@
 import { router } from 'expo-router';
 import { Target } from 'lucide-react-native';
 import React from 'react';
+import { View } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
 
 import { Bar } from '@/components/app/form';
+import { useNarrow } from '@/components/app/grid';
 import { EmptyState, IconTile } from '@/components/app/kit';
 import { TabScreen } from '@/components/app/shell';
 import { CARD } from '@/components/app/touch';
@@ -14,11 +17,27 @@ import { useGoals } from '@/lib/queries';
 import { brl, MONTHS } from '@/lib/stats';
 import { goalIcon, perMonth } from '@/components/app/goals';
 
+function Ring({ ratio }: { ratio: number }) {
+  const r = 32; const around = 2 * Math.PI * r;
+  const part = Math.min(1, Math.max(0, ratio));
+  return (
+    <View className="h-[76px] w-[76px] items-center justify-center">
+      <Svg width={76} height={76} style={{ position: 'absolute' }}>
+        <Circle cx={38} cy={38} r={r} stroke="#ffffff33" strokeWidth={8} fill="none" />
+        {part > 0 ? <Circle cx={38} cy={38} r={r} stroke="#6ea2ff" strokeWidth={8} fill="none" strokeLinecap="round" strokeDasharray={`${around * part} ${around}`} transform="rotate(-90 38 38)" /> : null}
+      </Svg>
+      <Text bold className="text-white" maxFontSizeMultiplier={1.1}>{Math.floor(part * 100)}%</Text>
+    </View>
+  );
+}
+
 export default function GoalsTab() {
   const goals = useGoals();
   const list = goals.data ?? [];
   const saved = list.reduce((a, g) => a + g.atual, 0);
   const target = list.reduce((a, g) => a + g.alvo, 0);
+  const left = list.reduce((a, g) => a + Math.max(0, g.alvo - g.atual), 0);
+  const narrow = useNarrow();
 
   return (
     <TabScreen tab="metas"
@@ -30,16 +49,14 @@ export default function GoalsTab() {
     >
       <VStack className="gap-6">
         {list.length ? (
-          <VStack className="gap-3 rounded-3xl bg-primary p-5">
-            <Text size="sm" className="text-white/80">Guardado nas metas</Text>
-            <Text className="text-3xl font-bold text-white">{brl(saved)}</Text>
-            <VStack className="gap-1.5">
-              <HStack className="h-2 overflow-hidden rounded-full bg-white/20">
-                <VStack className="h-2 rounded-full bg-white" style={{ width: `${Math.max(2, Math.min(100, (saved / Math.max(1, target)) * 100))}%` }} />
-              </HStack>
-              <Text size="xs" className="text-white/80">{Math.round((saved / Math.max(1, target)) * 100)}% de {brl(target)} somando todas</Text>
+          <HStack className="items-center gap-4 rounded-3xl bg-primary p-5">
+            <VStack className="min-w-0 flex-1 gap-1">
+              <Text size="sm" className="text-white/80">Você já guardou</Text>
+              <Text className="text-3xl font-bold text-white" numberOfLines={1} adjustsFontSizeToFit>{brl(saved)}</Text>
+              <Text size="sm" className="text-white/80">{left > 0 ? `Faltam ${brl(left)} para todas` : 'Todas alcançadas'}</Text>
             </VStack>
-          </VStack>
+            {narrow ? null : <Ring ratio={saved / Math.max(1, target)} />}
+          </HStack>
         ) : null}
 
         {list.length ? list.map(g => {
