@@ -23,7 +23,7 @@ import { askPermission } from '@/lib/notify';
 import { savePrefs, usePrefs } from '@/lib/reminder-prefs';
 import type { Tip } from '@/lib/advisor';
 import { toast } from '@/components/app/toast';
-import { useZelo } from '@/lib/zelo';
+import { usePromo, useZelo } from '@/lib/zelo';
 import { queryClient, useAccess, useCategories, useGoals, useMonthsTxs, useProfile } from '@/lib/queries';
 import { brl, byCategory, byMonth, effectiveStatus, isoOf, lastMonths, MONTHS, monthTips, shiftMonth, shortDate, totals } from '@/lib/stats';
 
@@ -141,8 +141,10 @@ export default function Dashboard() {
   const brain = useZelo();
   const before = shiftMonth(p.year, p.month, -1);
   const isNow = isoOf(new Date()).slice(0, 7) === `${p.year}-${String(p.month).padStart(2, '0')}`;
-  const tips: Tip[] = isNow && brain ? brain.tips()
+  const promo = usePromo();
+  const said: Tip[] = isNow && brain ? brain.tips()
     : monthTips(month, (txs.data ?? []).filter(x => x.year === before.year && x.month === before.month), cats.data ?? [], p);
+  const tips = promo && isNow ? [{ key: 'promo', text: `${promo.titulo}. ${promo.texto}`, go: { label: 'Ver planos', href: '/planos' } }, ...said] : said;
   const goal = (goals.data ?? []).slice().sort((a, b) => b.atual / b.alvo - a.atual / a.alvo)[0];
   // Until there is one entry and one expense, the first steps take the place of the charts.
   const has = (kind: string) => !!txs.data?.some(x => x.kind === kind);

@@ -3,6 +3,7 @@ import { test } from 'node:test';
 
 import { advisor } from '../lib/advisor.ts';
 import { DEFAULT_PREFS, planReminders } from '../lib/reminders.ts';
+import { promoToNotify, validPromos } from '../lib/promo.ts';
 import type { Category, Recurrence, Tx } from '../lib/types.ts';
 
 const today = '2026-12-20';
@@ -76,4 +77,15 @@ test('phone reminders: day before, same day, no amounts, nothing in the past', (
   assert.ok(list.every(r => r.at > at && !/R\$|\d,\d\d/.test(r.title + r.body)));
   assert.equal(new Set(ids).size, ids.length);
   assert.equal(planReminders({ ...args, prefs: { ...DEFAULT_PREFS, contas: false, conferir: false, mes: false, plano: false } } as never).length, 0);
+});
+
+test('offers: only valid and new ones, only during the day, and only for who asked', () => {
+  const p = (id: number, inicio: string, fim: string) => ({ id, titulo: 'Oferta', texto: 'Desconto', inicio, fim });
+  const list = [p(1, '2026-12-01T00:00:00Z', '2026-12-10T00:00:00Z'), p(2, '2026-12-15T00:00:00Z', '2026-12-31T00:00:00Z'), p(3, '2027-01-02T00:00:00Z', '2027-01-09T00:00:00Z')];
+  const noon = new Date(2026, 11, 20, 12);
+  assert.deepEqual(validPromos(list, noon).map(x => x.id), [2]);
+  assert.equal(promoToNotify(list, [], noon)?.id, 2);
+  assert.equal(promoToNotify(list, [2], noon), null);
+  assert.equal(promoToNotify(list, [], new Date(2026, 11, 20, 3)), null);
+  assert.equal(DEFAULT_PREFS.promo, false);
 });

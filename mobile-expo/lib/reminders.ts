@@ -2,8 +2,8 @@
 import type { Access, Recurrence, Tx } from './types';
 import { cap, MONTHS, pad, shiftMonth } from './stats.ts';
 
-export type ReminderPrefs = { on: boolean; asked: boolean; contas: boolean; conferir: boolean; mes: boolean; plano: boolean; hour: number };
-export const DEFAULT_PREFS: ReminderPrefs = { on: false, asked: false, contas: true, conferir: true, mes: true, plano: true, hour: 9 };
+export type ReminderPrefs = { on: boolean; asked: boolean; contas: boolean; conferir: boolean; mes: boolean; plano: boolean; promo: boolean; hour: number };
+export const DEFAULT_PREFS: ReminderPrefs = { on: false, asked: false, contas: true, conferir: true, mes: true, plano: true, promo: false, hour: 9 }; // offers only for who asks
 export type Reminder = { id: string; at: Date; title: string; body: string; href: string };
 
 const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();

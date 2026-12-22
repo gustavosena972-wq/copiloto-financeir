@@ -1,9 +1,12 @@
 // Joins the family's data with the advisor and with the reminders.
+import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo } from 'react';
 
 import { advisor } from './advisor';
 import { isDemo } from './mode';
 import { setReminders } from './notify';
+import { fetchPromos } from './promo';
+import { markPromoSeen, watchPromos } from './promo-watch';
 import { useAccess, useCategories, useGoals, useMonthsTxs, useRecurrences } from './queries';
 import { usePrefs } from './reminder-prefs';
 import { planReminders } from './reminders';
@@ -51,4 +54,14 @@ export function useReminderSync() {
     const t = setTimeout(() => { setReminders(prefs.on && !isDemo() ? list : []).catch(() => undefined); }, 800);
     return () => clearTimeout(t);
   }, [prefs, list]);
+  const offers = !!prefs && prefs.on && prefs.promo && !isDemo();
+  useEffect(() => { if (prefs) watchPromos(offers).catch(() => undefined); }, [prefs, offers]);
+}
+
+/** The offer that is valid now, if there is one. Seeing it in the app counts: it is not notified again. */
+export function usePromo() {
+  const promo = useQuery({ queryKey: ['promocoes'], queryFn: fetchPromos, enabled: !isDemo(), staleTime: 30 * 60_000 }).data?.[0] ?? null;
+  const id = promo?.id;
+  useEffect(() => { if (id !== undefined) markPromoSeen(id).catch(() => undefined); }, [id]);
+  return promo;
 }

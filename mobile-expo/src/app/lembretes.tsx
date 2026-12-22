@@ -14,11 +14,12 @@ import type { ReminderPrefs } from '@/lib/reminders';
 import { dayLabel, isoOf } from '@/lib/stats';
 import { usePlannedReminders } from '@/lib/zelo';
 
-const KINDS: { key: 'contas' | 'conferir' | 'mes' | 'plano'; title: string; help: string }[] = [
+const KINDS: { key: 'contas' | 'conferir' | 'mes' | 'plano' | 'promo'; title: string; help: string }[] = [
   { key: 'contas', title: 'Contas para pagar', help: 'Um dia antes e no dia' },
   { key: 'conferir', title: 'Vamos conferir?', help: 'Se você passar 3 dias sem abrir o app' },
   { key: 'mes', title: 'Resumo do mês', help: 'No dia 1º, como foi o mês que acabou' },
   { key: 'plano', title: 'Fim do teste ou do plano', help: 'Quando faltarem 3 dias e 1 dia' },
+  { key: 'promo', title: 'Promoções', help: 'Quando os planos tiverem desconto' },
 ];
 const HOURS = [{ key: '9', label: 'Manhã, 9h' }, { key: '13', label: 'Tarde, 13h' }, { key: '19', label: 'Noite, 19h' }] as const;
 
