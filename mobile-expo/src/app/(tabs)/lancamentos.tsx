@@ -67,7 +67,7 @@ export default function Transactions() {
       loading={txs.isLoading}
       error={txs.error}
       onRefresh={() => txs.refetch()}
-      fab={{ label: 'Adicionar transação', onPress: () => router.push('/transacao') }}
+      fab={{ label: 'Anotar gasto ou entrada', onPress: () => router.push('/transacao') }}
     >
       <VStack className="gap-5">
         {open ? (

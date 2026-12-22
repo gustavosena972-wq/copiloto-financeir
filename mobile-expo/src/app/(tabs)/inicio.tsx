@@ -83,7 +83,7 @@ export default function Dashboard() {
       loading={txs.isLoading || cats.isLoading}
       error={txs.error}
       onRefresh={() => txs.refetch()}
-      fab={{ label: 'Adicionar transação', onPress: () => router.push('/transacao') }}
+      fab={{ label: 'Anotar gasto ou entrada', onPress: () => router.push('/transacao') }}
     >
       <VStack className="gap-5">
         <Hero month={MONTHS[p.month - 1]} balance={t.balance} income={t.income} expenses={t.expenses} />

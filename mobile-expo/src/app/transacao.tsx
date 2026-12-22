@@ -77,6 +77,7 @@ export default function TransactionForm() {
   const visibleCats = useMemo(() => (cats.data ?? []).filter(c => (kind === 'receita' ? c.tipo === 'receita' : c.tipo === 'despesa')), [cats.data, kind]);
   const amount = parseMoney(amountText);
   const yesterday = formatDate(new Date(now.getTime() - 864e5));
+  const noun = kind === 'despesa' ? 'gasto' : 'entrada';
   const tint = kind === 'despesa' ? 'text-destructive' : 'text-success';
   const changeKind = (k: 'despesa' | 'receita') => { setKind(k); setCategoryId(null); if (k === 'receita') setInstallments(1); };
 
@@ -112,14 +113,14 @@ export default function TransactionForm() {
 
   return (
     <InnerScreen
-      title={editing ? 'Editar transação' : 'Nova transação'}
+      title={`${editing ? 'Editar' : 'Anotar'} ${noun}`}
       fallback="/lancamentos"
       loading={editing && !loaded && monthQ.isLoading}
       error={editing && !monthQ.isLoading && !existing ? new Error('Transação não encontrada.') : undefined}
-      footer={<PrimaryButton label={editing ? 'Salvar alterações' : 'Salvar transação'} onPress={submit} busy={save.isPending} />}
+      footer={<PrimaryButton label={editing ? 'Salvar alterações' : `Salvar ${noun}`} onPress={submit} busy={save.isPending} />}
     >
       <VStack className="gap-4">
-        <SegmentedTabs options={[{ key: 'despesa', label: 'Despesa' }, { key: 'receita', label: 'Receita' }] as const} value={kind} onChange={changeKind}
+        <SegmentedTabs options={[{ key: 'despesa', label: 'Gasto' }, { key: 'receita', label: 'Entrada' }] as const} value={kind} onChange={changeKind}
           tone={k => (k === 'despesa' ? 'text-destructive' : 'text-success')} />
 
         <VStack className={`items-center gap-1 rounded-3xl px-4 py-6 ${kind === 'despesa' ? 'bg-destructive/5' : 'bg-success/10'}`}>
@@ -207,7 +208,7 @@ export default function TransactionForm() {
         ) : null}
 
         <ErrorBox message={error} />
-        {editing ? <DeleteButton label="Excluir transação" onConfirm={del} busy={remove.isPending} /> : null}
+        {editing ? <DeleteButton label={`Excluir ${noun}`} onConfirm={del} busy={remove.isPending} /> : null}
       </VStack>
     </InnerScreen>
   );

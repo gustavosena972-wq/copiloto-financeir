@@ -13,11 +13,11 @@ Metas → Relatórios → Perfil → Sair → Login.
 | Login | `src/app/index.tsx` | Usuário e senha pela Edge Function `autenticacao-usuario`; pede o código do app autenticador quando a verificação em duas etapas está ativa |
 | Criar conta | `src/app/cadastro.tsx` | Cadastro com aceite dos termos, cria a família e mostra o código de recuperação uma vez |
 | Recuperar senha | `src/app/recuperar.tsx` | Nova senha com o código de recuperação (que é trocado por um novo) |
-| Resumo | `src/app/inicio.tsx` | Saldo, entradas e saídas, gráfico de 6 meses, gastos por categoria, próximas contas, orçamento e meta |
-| Transações | `src/app/lancamentos.tsx`, `transacao.tsx` | Lista por dia, busca e filtros (tipo, categoria, tag, conta); criar, editar, excluir, parcelar |
-| Contas e Cartões | `src/app/contas.tsx`, `conta.tsx`, `conta-form.tsx` | Saldo por conta, movimentações, fatura do cartão, limite e pagamento da fatura |
-| Metas | `src/app/metas.tsx`, `meta.tsx` | Progresso, quanto guardar por mês e aportes |
-| Mais | `src/app/mais.tsx` | Relatórios, orçamento, recorrências, categorias e tags, importação, backup, perfil, segurança, sair |
+| Resumo | `src/app/(tabs)/inicio.tsx` | Saldo, entradas e saídas, gráfico de 6 meses, gastos por categoria, próximas contas, orçamento e meta |
+| Transações | `src/app/(tabs)/lancamentos.tsx`, `transacao.tsx` | Lista por dia, busca e filtros (tipo, categoria, tag, conta); criar, editar, excluir, parcelar |
+| Contas e Cartões | `src/app/(tabs)/contas.tsx`, `conta.tsx`, `conta-form.tsx` | Saldo por conta, movimentações, fatura do cartão, limite e pagamento da fatura |
+| Metas | `src/app/(tabs)/metas.tsx`, `meta.tsx` | Progresso, quanto guardar por mês e aportes |
+| Mais | `src/app/(tabs)/mais.tsx` | Relatórios, orçamento, recorrências, categorias e tags, importação, backup, perfil, segurança, sair |
 
 **Modo demonstração:** o botão "Ver demonstração sem conta" no login (ou `?demo=1`
 no endereço web) usa dados de exemplo em memória (`lib/repo-demo.ts`). Tudo pode ser
