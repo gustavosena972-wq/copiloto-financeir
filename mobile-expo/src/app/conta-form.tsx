@@ -8,7 +8,7 @@ import { toast } from '@/components/app/toast';
 import { HStack } from '@/components/ui/hstack';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
-import { useAccounts, useWrite } from '@/lib/queries';
+import { useAccounts, useMembers, useWrite } from '@/lib/queries';
 import { repo } from '@/lib/repo';
 import { inMoney } from '@/lib/stats';
 import { accountSchema, check } from '@/lib/schemas';
@@ -27,6 +27,8 @@ export default function AccountForm() {
   const [fecha, setFecha] = useState('');
   const [vence, setVence] = useState('');
   const [ativa, setAtiva] = useState(true);
+  const [particular, setParticular] = useState(false);
+  const shared = (useMembers().data?.length ?? 1) > 1;
   const [loaded, setLoaded] = useState(!params.id);
   const [error, setError] = useState<string | null>(null);
   const save = useWrite((a: AccountInput) => repo().saveAccount(a));
@@ -36,7 +38,7 @@ export default function AccountForm() {
     if (!existing || loaded) return;
     setTipo(existing.tipo); setNome(existing.nome); setSaldo(money(existing.saldoInicial)); setLimite(money(existing.limite));
     setFecha(existing.diaFechamento ? String(existing.diaFechamento) : ''); setVence(existing.diaVencimento ? String(existing.diaVencimento) : '');
-    setAtiva(existing.ativa); setLoaded(true);
+    setAtiva(existing.ativa); setParticular(existing.particular); setLoaded(true);
   }, [existing, loaded]);
 
   const card = tipo === 'cartao';
@@ -48,7 +50,7 @@ export default function AccountForm() {
     try {
       await save.mutateAsync({
         id: params.id, nome: v.data.nome, tipo, saldoInicial: v.data.saldoInicial, limite: card ? v.data.limite || null : null,
-        diaFechamento: v.data.diaFechamento, diaVencimento: v.data.diaVencimento, ativa,
+        diaFechamento: v.data.diaFechamento, diaVencimento: v.data.diaVencimento, ativa, particular,
       });
       toast(`${card ? 'Cartão salvo' : 'Conta salva'}: ${v.data.nome}`);
       goBack('/contas');
@@ -88,6 +90,15 @@ export default function AccountForm() {
               help="Quanto tinha quando você começou a usar o app. Use - para saldo negativo." />
           )}
         </FormCard>
+        {shared || particular ? (
+          <HStack className="items-center justify-between gap-3 rounded-2xl border border-border bg-card p-5">
+            <VStack className="flex-1">
+              <Text bold className="text-foreground">Só eu vejo</Text>
+              <Text size="sm" className="text-muted-foreground">{particular ? `Ninguém da família vê ${card ? 'este cartão' : 'esta conta'} nem o que você anotar ${card ? 'nele' : 'nela'}.` : `Sua família vê ${card ? 'este cartão' : 'esta conta'} e o que for anotado ${card ? 'nele' : 'nela'}.`}</Text>
+            </VStack>
+            <Switch on={particular} onChange={setParticular} label="Só eu vejo" />
+          </HStack>
+        ) : null}
         {params.id ? (
           <HStack className="items-center justify-between rounded-2xl border border-border bg-card p-5">
             <VStack className="flex-1">
@@ -98,7 +109,7 @@ export default function AccountForm() {
           </HStack>
         ) : null}
         <ErrorBox message={error} />
-        {params.id ? <DeleteButton label={`Excluir ${card ? 'cartão' : 'conta'}`} onConfirm={del} busy={remove.isPending} /> : null}
+        {params.id ? <DeleteButton label={`Excluir ${card ? 'cartão' : 'conta'}${existing?.particular ? (card ? ' e as compras dele' : ' e os lançamentos dela') : ''}`} onConfirm={del} busy={remove.isPending} /> : null}
       </VStack>
     </InnerScreen>
   );

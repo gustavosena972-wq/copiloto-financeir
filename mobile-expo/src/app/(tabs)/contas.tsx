@@ -63,7 +63,7 @@ export default function AccountsTab() {
                     divider={k > 0}
                     media={<IconTile icon={ACCOUNT_ICON[a.tipo]} tone={a.ativa ? 'brand' : 'neutral'} />}
                     title={a.nome}
-                    description={`${ACCOUNT_LABEL[a.tipo]}${a.ativa ? '' : ' · arquivada'}`}
+                    description={`${ACCOUNT_LABEL[a.tipo]}${a.particular ? ' · só você vê' : ''}${a.ativa ? '' : ' · arquivada'}`}
                     trailing={<Text bold className={(balances.data?.[a.id] ?? 0) < 0 ? 'text-destructive' : 'text-foreground'}>{brl(balances.data?.[a.id] ?? a.saldoInicial)}</Text>}
                   />
                 </Pressable>
@@ -106,7 +106,7 @@ export default function AccountsTab() {
                     </VStack>
                   ) : null}
                   <Text size="xs" className="text-white/60">
-                    {[bill.cycle ? `Fecha em ${shortDate(bill.cycle.closes)}` : null, bill.cycle?.due ? `vence em ${shortDate(bill.cycle.due)}` : c.diaVencimento ? `Vence dia ${c.diaVencimento}` : null].filter(Boolean).join(' · ') || 'Toque para ver as compras'}
+                    {[bill.cycle ? `Fecha em ${shortDate(bill.cycle.closes)}` : null, bill.cycle?.due ? `vence em ${shortDate(bill.cycle.due)}` : c.diaVencimento ? `Vence dia ${c.diaVencimento}` : null, c.particular ? 'só você vê' : null].filter(Boolean).join(' · ') || 'Toque para ver as compras'}
                   </Text>
                 </VStack>
               </Pressable>

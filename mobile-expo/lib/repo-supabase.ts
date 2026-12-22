@@ -125,7 +125,7 @@ const todayIso = () => {
 const toAccount = (r: Record<string, unknown>): Account => ({
   id: r.id as string, nome: r.nome as string, tipo: r.tipo as Account['tipo'], saldoInicial: Number(r.saldo_inicial ?? 0),
   limite: r.limite == null ? null : Number(r.limite), diaFechamento: (r.dia_fechamento as number | null) ?? null,
-  diaVencimento: (r.dia_vencimento as number | null) ?? null, ativa: r.ativa !== false,
+  diaVencimento: (r.dia_vencimento as number | null) ?? null, ativa: r.ativa !== false, particular: !!r.particular_de,
 });
 
 export const supabaseRepo: Repo = {
@@ -145,7 +145,7 @@ export const supabaseRepo: Repo = {
       supabase.from('membros').select('papel,familias(acesso_ate,plano)').eq('usuario_id', f.userId).maybeSingle(),
       supabase.rpc('is_internal_tester'),
       supabase.rpc('eh_admin'),
-      supabase.from('membros').select('id', { count: 'exact', head: true }).eq('familia_id', f.familyId),
+      supabase.from('membros').select('id', { count: 'exact', head: true }).eq('familia_id', f.familyId).is('saiu_em', null),
       supabase.rpc('minha_assinatura'),
     ]);
     const fm = mem.data?.familias as { acesso_ate?: string | null; plano?: string | null } | null | undefined;
@@ -170,14 +170,24 @@ export const supabaseRepo: Repo = {
   },
   async members(): Promise<Member[]> {
     const f = await fam();
-    const rows = check(await supabase.from('membros').select('id,nome,papel').eq('familia_id', f.familyId).order('criado_em')) ?? [];
-    return rows.map(r => ({ id: r.id as string, nome: (r.nome as string) || 'Sem nome', papel: r.papel as string }));
+    const rows = check(await supabase.from('membros').select('id,nome,papel,usuario_id').eq('familia_id', f.familyId).is('saiu_em', null).order('criado_em')) ?? [];
+    return rows.map(r => ({ id: r.id as string, nome: (r.nome as string) || 'Sem nome', papel: r.papel as string, eu: r.usuario_id === f.userId, login: !!r.usuario_id }));
   },
   async createInvite(role) {
     const f = await fam();
     const r = await supabase.rpc('criar_convite', { p_familia: f.familyId, p_papel: role });
     if (r.error) throw friendly(r.error);
     return String(r.data);
+  },
+  async removeMember(mid) {
+    const r = await supabase.rpc('remover_da_familia', { p_membro: mid });
+    if (r.error) throw new Error(r.error.message || 'Não foi possível tirar a pessoa.');
+  },
+  async leaveFamily(successorId) {
+    const f = await fam();
+    const r = await supabase.rpc('sair_minha_familia', { p_familia: f.familyId, p_sucessor: successorId });
+    if (r.error) throw new Error(r.error.message || 'Não foi possível sair da família.');
+    resetFamilyCache();
   },
   async deleteMyAccount() {
     const r = await supabase.rpc('excluir_minha_conta');
@@ -299,7 +309,7 @@ export const supabaseRepo: Repo = {
     const f = await fam();
     const row = {
       familia_id: f.familyId, nome: a.nome, tipo: a.tipo, saldo_inicial: a.saldoInicial, limite: a.limite,
-      dia_fechamento: a.diaFechamento, dia_vencimento: a.diaVencimento, ativa: a.ativa,
+      dia_fechamento: a.diaFechamento, dia_vencimento: a.diaVencimento, ativa: a.ativa, particular_de: a.particular ? f.userId : null,
     };
     if (a.id) check(await supabase.from('contas_cartoes').update(row).eq('id', a.id));
     else check(await supabase.from('contas_cartoes').insert(row));

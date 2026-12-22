@@ -52,6 +52,8 @@ export type Account = {
   diaFechamento: number | null;
   diaVencimento: number | null;
   ativa: boolean;
+  /** Only the person who created it sees it, and everything written in it. */
+  particular: boolean;
 };
 export type AccountInput = Omit<Account, 'id'> & { id?: string };
 
@@ -93,7 +95,7 @@ export type Access = {
   renews: boolean;
   yearly: boolean;
 };
-export type Member = { id: string; nome: string; papel: string };
+export type Member = { id: string; nome: string; papel: string; /** This is the signed-in person. */ eu: boolean; /** Has a login, so it can take over the family. */ login: boolean };
 
 export type ImportItem = { tipo: 'receita' | 'despesa'; descricao: string; valor: number; data: string };
 
@@ -103,6 +105,10 @@ export interface Repo {
   access(): Promise<Access>;
   members(): Promise<Member[]>;
   createInvite(role: 'editor' | 'leitor'): Promise<string>;
+  /** Takes someone out of the family. Only the person in charge can. */
+  removeMember(id: string): Promise<void>;
+  /** Leaves the family. The person in charge names who takes over. */
+  leaveFamily(successorId: string | null): Promise<void>;
   deleteMyAccount(): Promise<void>;
 
   month(year: number, month: number): Promise<Tx[]>;

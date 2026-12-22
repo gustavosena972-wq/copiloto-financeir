@@ -73,7 +73,7 @@ export default function AccountDetail() {
       {a ? (
         <VStack className="gap-6">
           <VStack className={`gap-2 rounded-3xl p-5 bg-primary`}>
-            <Text size="sm" className="text-white/80">{card ? `Fatura de ${p.label.toLowerCase()}` : 'Saldo atual'} · {ACCOUNT_LABEL[a.tipo]}</Text>
+            <Text size="sm" className="text-white/80">{card ? `Fatura de ${p.label.toLowerCase()}` : 'Saldo atual'} · {ACCOUNT_LABEL[a.tipo]}{a.particular ? ' · só você vê' : ''}</Text>
             <Text className="text-3xl font-bold text-white">{brl(card ? bill!.total : balances.data?.[a.id] ?? a.saldoInicial)}</Text>
             {card && a.limite ? (
               <VStack className="gap-1.5 pt-1">

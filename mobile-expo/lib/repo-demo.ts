@@ -35,11 +35,11 @@ const categories: Category[] = [
 ];
 const tags: Tag[] = [{ id: 't1', nome: 'Família' }, { id: 't2', nome: 'Viagem' }, { id: 't3', nome: 'Trabalho' }];
 const accounts: Account[] = [
-  { id: 'a1', nome: 'Conta corrente', tipo: 'conta', saldoInicial: 2400, limite: null, diaFechamento: null, diaVencimento: null, ativa: true },
-  { id: 'a2', nome: 'Poupança', tipo: 'investimento', saldoInicial: 8000, limite: null, diaFechamento: null, diaVencimento: null, ativa: true },
-  { id: 'a3', nome: 'Dinheiro na mão', tipo: 'dinheiro', saldoInicial: 2100, limite: null, diaFechamento: null, diaVencimento: null, ativa: true },
-  { id: 'k1', nome: 'Cartão principal', tipo: 'cartao', saldoInicial: 0, limite: 5000, diaFechamento: 3, diaVencimento: 10, ativa: true },
-  { id: 'k2', nome: 'Cartão reserva', tipo: 'cartao', saldoInicial: 0, limite: 2500, diaFechamento: 20, diaVencimento: 27, ativa: true },
+  { id: 'a1', nome: 'Conta corrente', tipo: 'conta', saldoInicial: 2400, limite: null, diaFechamento: null, diaVencimento: null, ativa: true, particular: false },
+  { id: 'a2', nome: 'Poupança', tipo: 'investimento', saldoInicial: 8000, limite: null, diaFechamento: null, diaVencimento: null, ativa: true, particular: false },
+  { id: 'a3', nome: 'Dinheiro na mão', tipo: 'dinheiro', saldoInicial: 2100, limite: null, diaFechamento: null, diaVencimento: null, ativa: true, particular: false },
+  { id: 'k1', nome: 'Cartão principal', tipo: 'cartao', saldoInicial: 0, limite: 5000, diaFechamento: 3, diaVencimento: 10, ativa: true, particular: false },
+  { id: 'k2', nome: 'Cartão reserva', tipo: 'cartao', saldoInicial: 0, limite: 2500, diaFechamento: 20, diaVencimento: 27, ativa: true, particular: false },
 ];
 const goals: Goal[] = [
   { id: 'g1', nome: 'Reserva de emergência', tipo: 'reserva_emergencia', alvo: 15000, atual: 9200, prazo: iso(TY + 1, 6, 30) },
@@ -126,8 +126,10 @@ export const demoRepo: Repo = {
   profile: () => wait(profile),
   async updateProfile(p) { Object.assign(profile, p); setCurrency(profile.moeda); },
   access: () => wait<Access>({ state: 'trial', plan: null, until: null, daysLeft: 5, role: 'dono', userId: 'demo', familyId: 'demo', memberCount: 1, memberLimit: 1, renews: false, yearly: false }),
-  members: () => wait<Member[]>([{ id: 'm1', nome: profile.nome, papel: 'dono' }]),
+  members: () => wait<Member[]>([{ id: 'm1', nome: profile.nome, papel: 'dono', eu: true, login: true }]),
   async createInvite() { return 'DEMO-4821'; },
+  async removeMember() { /* the sample has one person */ },
+  async leaveFamily() { /* the sample has one person */ },
   async deleteMyAccount() { /* nothing stored */ },
 
   month: (y, m) => wait(txs.filter(t => t.year === y && t.month === m)),
