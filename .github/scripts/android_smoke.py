@@ -44,7 +44,7 @@ def find(label, seconds=60, cls=''):
             return hits[-1]
         crash = adb('logcat', '-d', '-b', 'crash', check=False)
         if PKG in crash:
-            raise SystemExit('o app fechou sozinho\n' + crash[-4000:])
+            raise SystemExit('o app fechou sozinho\n' + crash[:6000])
         wait = [n for n in seen if n['text'] == 'Wait']  # "isn't responding" from the slow emulator itself
         if wait:
             tap(wait[0])

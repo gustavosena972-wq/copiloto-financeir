@@ -59,9 +59,9 @@ jobs:
           done
           exit 1
 
-      - name: Build the APK (arm64, signed with the debug key)
+      - name: Build the APK (arm64 for phones, x86_64 for the emulator, debug key)
         working-directory: mobile-expo/android
-        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g"
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64 --no-daemon -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g"
 
       - name: Name the file
         run: cp android/app/build/outputs/apk/release/app-release.apk copiloto-financeiro-beta.apk
@@ -94,7 +94,7 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
-          target: google_apis # runs arm64 apps on x86_64
+          target: google_apis
           arch: x86_64
           profile: pixel_6
           disable-animations: true
