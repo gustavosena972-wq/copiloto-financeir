@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Brand, RecoveryCode } from '@/components/app/auth-parts';
 import { ErrorBox, Field, PrimaryButton } from '@/components/app/form';
+import { LINK } from '@/components/app/touch';
 import { Box } from '@/components/ui/box';
 import { HStack } from '@/components/ui/hstack';
 import { Icon } from '@/components/ui/icon';
@@ -87,7 +88,7 @@ export default function LoginScreen() {
                   </VStack>
                   <ErrorBox message={error} />
                   <PrimaryButton label="Entrar" onPress={submit} busy={busy} />
-                  <Pressable onPress={() => router.push('/recuperar')} className="items-center py-2">
+                  <Pressable onPress={() => router.push('/recuperar')} className={`${LINK} items-center py-2`}>
                     <Text size="sm" bold className="text-primary">Esqueci minha senha</Text>
                   </Pressable>
                 </VStack>
@@ -95,7 +96,7 @@ export default function LoginScreen() {
                 <VStack className="items-center gap-3">
                   <Text size="sm" className="text-muted-foreground">Ainda não tem conta? Comece com 7 dias grátis.</Text>
                   <PrimaryButton variant="outline" label="Criar conta" onPress={() => router.push('/cadastro')} />
-                  <Pressable onPress={demo} className="py-1">
+                  <Pressable onPress={demo} className={`${LINK} py-1`}>
                     <Text size="sm" className="text-muted-foreground underline">Ver demonstração sem conta</Text>
                   </Pressable>
                   <Text size="xs" className="text-muted-foreground">Para maiores de 18 anos</Text>
@@ -113,7 +114,7 @@ export default function LoginScreen() {
                 <Field label="Código" value={code} onChangeText={setCode} placeholder="000000" keyboardType="number-pad" maxLength={7} onSubmitEditing={submitCode} />
                 <ErrorBox message={error} />
                 <PrimaryButton label="Confirmar" onPress={submitCode} busy={busy} />
-                <Pressable onPress={async () => { await signOut(() => queryClient.clear()); setStep('senha'); setCode(''); }} className="items-center py-2">
+                <Pressable onPress={async () => { await signOut(() => queryClient.clear()); setStep('senha'); setCode(''); }} className={`${LINK} items-center py-2`}>
                   <Text size="sm" className="text-muted-foreground">Entrar com outra conta</Text>
                 </Pressable>
               </VStack>

@@ -7,6 +7,7 @@ import { RefreshControl, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AccessBanner } from '@/components/app/access-banner';
+import { COLUMN, useGutter } from '@/components/app/grid';
 import { DemoBanner } from '@/components/app/demo-banner';
 import { type AddAction, addActions, type TabKey } from '@/components/app/tab-bar';
 import { Box } from '@/components/ui/box';
@@ -19,16 +20,14 @@ import { useProfile } from '@/lib/queries';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 
-/** On tablets and folded-out phones the content stays in a readable column. */
-const COLUMN = { width: '100%', maxWidth: 640, alignSelf: 'center' } as const;
-
 type Body = { loading?: boolean; error?: unknown; onRefresh?: () => Promise<unknown>; children: React.ReactNode };
 
 function Content({ loading, error, onRefresh, children, bottomPad, top }: Body & { bottomPad: number; top?: React.ReactNode }) {
+  const gutter = useGutter();
   const [refreshing, setRefreshing] = React.useState(false);
   return (
     <ScrollView
-      contentContainerStyle={{ ...COLUMN, paddingHorizontal: 16, paddingTop: 4, paddingBottom: bottomPad }}
+      contentContainerStyle={{ ...COLUMN, paddingHorizontal: gutter, paddingTop: 4, paddingBottom: bottomPad }}
       keyboardShouldPersistTaps="handled"
       refreshControl={onRefresh ? (
         <RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await onRefresh(); setRefreshing(false); }} />
@@ -52,6 +51,7 @@ export function TabScreen({ tab, profile = true, title, badge, header, fab, ...b
   tab: TabKey; profile?: boolean; title: string; badge?: React.ReactNode; header?: React.ReactNode; fab?: AddAction;
 }) {
   // The bar is outside the screen, so each tab tells it what + does here.
+  const gutter = useGutter();
   const latest = React.useRef(fab);
   latest.current = fab;
   const label = fab?.label;
@@ -61,9 +61,9 @@ export function TabScreen({ tab, profile = true, title, badge, header, fab, ...b
   const emoji = useProfile().data?.emoji;
   return (
     <SafeAreaView style={{ flex: 1 }} edges={['top']} className="bg-background">
-      <VStack className="shrink-0 gap-3 px-4 pb-3 pt-3" style={COLUMN}>
+      <VStack className="shrink-0 gap-4 pb-4 pt-3" style={{ ...COLUMN, paddingLeft: gutter, paddingRight: gutter }}>
         <HStack className="items-center gap-2">
-          <Heading size="3xl" className="flex-1 text-foreground" numberOfLines={1}>{title}</Heading>
+          <Heading size={gutter < 20 ? 'xl' : '3xl'} className="min-w-0 flex-1 text-foreground" numberOfLines={1}>{title}</Heading>
           {badge}
           {profile ? (
             <Pressable accessibilityRole="button" accessibilityLabel="Meu perfil" onPress={() => router.push('/perfil')}
@@ -74,7 +74,7 @@ export function TabScreen({ tab, profile = true, title, badge, header, fab, ...b
         </HStack>
         {header}
       </VStack>
-      {tab === 'inicio' ? null : <VStack style={COLUMN}><AccessBanner /></VStack>}
+      {tab === 'inicio' ? null : <VStack style={{ ...COLUMN, paddingLeft: gutter, paddingRight: gutter }}><AccessBanner /></VStack>}
       <Content {...body} bottomPad={24} top={<>{tab === 'inicio' ? <AccessBanner big /> : null}{profile ? <DemoBanner /> : null}</>} />
     </SafeAreaView>
   );
@@ -86,9 +86,10 @@ export const goBack = (fallback = '/inicio') => (router.canGoBack() ? router.bac
 export function InnerScreen({ title, right, footer, fallback, ...body }: Body & {
   title: string; right?: React.ReactNode; footer?: React.ReactNode; fallback?: string;
 }) {
+  const gutter = useGutter();
   return (
     <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom']} className="bg-background">
-      <HStack className="shrink-0 items-center gap-1 px-2 pb-2 pt-1" style={COLUMN}>
+      <HStack className="shrink-0 items-center gap-1 pb-3 pt-1" style={{ ...COLUMN, paddingLeft: gutter - 16, paddingRight: gutter }}>
         <Pressable accessibilityLabel="Voltar" onPress={() => goBack(fallback)} className="h-11 w-11 items-center justify-center rounded-full hover:bg-secondary active:bg-secondary">
           <Icon as={ChevronLeft} size="xl" className="text-foreground" />
         </Pressable>
@@ -96,7 +97,7 @@ export function InnerScreen({ title, right, footer, fallback, ...body }: Body & 
         {right}
       </HStack>
       <Content {...body} bottomPad={32} />
-      {footer ? <Box className="border-t border-border bg-card"><Box className="px-4 py-3" style={COLUMN}>{footer}</Box></Box> : null}
+      {footer ? <Box className="border-t border-border bg-card"><Box className="py-3" style={{ ...COLUMN, paddingLeft: gutter, paddingRight: gutter }}>{footer}</Box></Box> : null}
     </SafeAreaView>
   );
 }

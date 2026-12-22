@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 
 import { FormCard } from '@/components/app/form';
 import { InnerScreen } from '@/components/app/shell';
+import { LINK } from '@/components/app/touch';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
@@ -13,7 +14,7 @@ function LicenseCard({ group }: { group: Group }) {
   const [open, setOpen] = useState(false);
   return (
     <FormCard title={`${group.license} (${group.items.length})`}>
-      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(v => !v)} className="py-1">
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(v => !v)} className={`${LINK} py-1`}>
         <Text size="sm" bold className="text-primary">{open ? 'Fechar' : 'Ver bibliotecas e texto da licença'}</Text>
       </Pressable>
       {open ? <Text size="xs" className="text-muted-foreground">{group.items.join('\n')}</Text> : null}

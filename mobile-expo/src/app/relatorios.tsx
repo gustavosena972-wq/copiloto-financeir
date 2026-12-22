@@ -45,7 +45,7 @@ export default function Reports() {
 
   return (
     <InnerScreen title="Relatórios" fallback="/mais" loading={txs.isLoading || cats.isLoading} error={txs.error} onRefresh={() => txs.refetch()}>
-      <VStack className="gap-5">
+      <VStack className="gap-6">
         <SegmentedTabs options={[{ key: 'mensal', label: 'Mês' }, { key: 'anual', label: 'Ano' }] as const} value={view} onChange={setView} />
         <HStack>
           {view === 'anual' ? (
@@ -59,7 +59,7 @@ export default function Reports() {
 
         {scope.length === 0 ? <EmptyState icon={BarChart3} title="Sem dados neste período" help="Registre transações para ver os relatórios." /> : (
           <>
-            <HStack className="flex-wrap gap-x-4 gap-y-3 rounded-2xl border border-border bg-card p-4">
+            <HStack className="flex-wrap gap-x-4 gap-y-3 rounded-2xl border border-border bg-card p-5">
               <Stat label="Entradas" value={t.income} tone="text-success" />
               <Stat label="Saídas" value={t.expenses} />
               <Stat label="Resultado" value={t.balance} tone={t.balance < 0 ? 'text-destructive' : 'text-primary'} />

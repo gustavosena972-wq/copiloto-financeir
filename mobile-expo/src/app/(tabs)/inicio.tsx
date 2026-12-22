@@ -3,10 +3,12 @@ import { ArrowDownRight, ArrowUpRight, CalendarClock, PieChart } from 'lucide-re
 import React, { useEffect, useMemo, useState } from 'react';
 
 import { CategoryDonut, MonthBars } from '@/components/app/charts';
+import { useNarrow } from '@/components/app/grid';
 import { Buddy } from '@/components/app/buddy';
 import { Bar, PrimaryButton } from '@/components/app/form';
 import { EmptyState, IconTile, ListItem, MonthPill, Section } from '@/components/app/kit';
 import { TabScreen } from '@/components/app/shell';
+import { ROW, CARD, LINK } from '@/components/app/touch';
 import { Box } from '@/components/ui/box';
 import { Heading } from '@/components/ui/heading';
 import { HStack } from '@/components/ui/hstack';
@@ -17,10 +19,16 @@ import { VStack } from '@/components/ui/vstack';
 import { recoverOnOpen } from '@/lib/billing';
 import { isDemo } from '@/lib/mode';
 import { usePeriod } from '@/lib/period';
+import { askPermission } from '@/lib/notify';
+import { savePrefs, usePrefs } from '@/lib/reminder-prefs';
+import type { Tip } from '@/lib/advisor';
+import { toast } from '@/components/app/toast';
+import { useZelo } from '@/lib/zelo';
 import { queryClient, useAccess, useCategories, useGoals, useMonthsTxs, useProfile } from '@/lib/queries';
-import { brl, byCategory, byMonth, effectiveStatus, isoOf, lastMonths, MONTHS, monthTips, shiftMonth, shortDate, totals, type MonthTip } from '@/lib/stats';
+import { brl, byCategory, byMonth, effectiveStatus, isoOf, lastMonths, MONTHS, monthTips, shiftMonth, shortDate, totals } from '@/lib/stats';
 
 function Hero({ month, balance, income, expenses }: { month: string; balance: number; income: number; expenses: number }) {
+  const narrow = useNarrow();
   return (
     <VStack className="gap-5 overflow-hidden rounded-3xl bg-primary p-5">
       <Box className="absolute -right-10 -top-12 h-44 w-44 rounded-full bg-white/10" />
@@ -31,7 +39,7 @@ function Hero({ month, balance, income, expenses }: { month: string; balance: nu
       <HStack className="gap-3">
         {[{ l: 'Entradas', v: income, i: ArrowUpRight }, { l: 'Saídas', v: expenses, i: ArrowDownRight }].map(x => (
           <HStack key={x.l} className="flex-1 items-center gap-2 rounded-2xl bg-white/15 px-3 py-3">
-            <Box className="h-8 w-8 items-center justify-center rounded-full bg-white/20"><Icon as={x.i} size="sm" className="text-white" /></Box>
+            {narrow ? null : <Box className="h-8 w-8 items-center justify-center rounded-full bg-white/20"><Icon as={x.i} size="sm" className="text-white" /></Box>}
             <VStack className="shrink">
               <Text size="xs" className="text-white/80">{x.l}</Text>
               <Text size="sm" bold className="text-white" numberOfLines={1}>{brl(x.v)}</Text>
@@ -43,20 +51,23 @@ function Hero({ month, balance, income, expenses }: { month: string; balance: nu
   );
 }
 
-/** How the month is going, told by the character. Each tap on it brings the next tip. */
-function MonthCard({ tips, toPay, toReceive }: { tips: MonthTip[]; toPay: number; toReceive: number }) {
+/** How the month is going, told by the character. Each tap brings the next line; the button only shows when there is something to solve. */
+function MonthCard({ tips, toPay, toReceive }: { tips: Tip[]; toPay: number; toReceive: number }) {
+  const narrow = useNarrow();
   const [n, setN] = useState(0);
   const next = () => setN(k => k + 1);
+  const tip = tips[n % tips.length];
   return (
-    <VStack className="gap-4 rounded-2xl border border-border bg-card p-4">
+    <VStack className="gap-4 rounded-2xl border border-border bg-card p-5">
       <Heading size="sm" className="text-foreground">Como vai o mês</Heading>
       <HStack className="items-center gap-3">
-        <Buddy size={84} mood="moeda" quiet onPoke={next} />
-        <Pressable accessibilityRole="button" accessibilityHint="Mostra a próxima dica" onPress={next} className="min-h-[72px] min-w-0 flex-1 justify-center rounded-2xl bg-secondary px-4 py-3 active:bg-border">
-          <Text className="text-foreground">{tips[n % tips.length].text}</Text>
-          {tips.length > 1 ? <HStack className="mt-2 gap-1.5">{tips.map((t, k) => <Box key={t.key} className={`h-1.5 rounded-full ${k === n % tips.length ? 'w-4 bg-highlight' : 'w-1.5 bg-primary/20'}`} />)}</HStack> : null}
+        <Buddy size={narrow ? 56 : 84} mood="moeda" quiet onPoke={next} />
+        <Pressable accessibilityRole="button" accessibilityHint="Mostra a próxima dica" onPress={next} className="hover:bg-border min-h-[96px] min-w-0 flex-1 justify-center rounded-2xl bg-secondary px-4 py-3 active:bg-border">
+          <Text className="text-foreground">{tip.text}</Text>
+          {tips.length > 1 && !narrow ? <HStack className="mt-3 gap-1.5">{tips.map((t, k) => <Box key={t.key} className={`h-1.5 rounded-full ${k === n % tips.length ? 'w-4 bg-highlight' : 'w-1.5 bg-primary/20'}`} />)}</HStack> : null}
         </Pressable>
       </HStack>
+      {tip.go ? <PrimaryButton label={tip.go.label} onPress={() => router.push(tip.go!.href as never)} /> : null}
       <HStack className="gap-3 border-t border-border pt-3">
         {[{ l: 'Falta receber', v: toReceive }, { l: 'Falta pagar', v: toPay }].map(x => (
           <VStack key={x.l} className="min-w-0 flex-1">
@@ -64,6 +75,23 @@ function MonthCard({ tips, toPay, toReceive }: { tips: MonthTip[]; toPay: number
             <Text bold size="lg" className="text-foreground" numberOfLines={1}>{brl(x.v)}</Text>
           </VStack>
         ))}
+      </HStack>
+    </VStack>
+  );
+}
+
+/** Offered once, after the first expense: turning reminders on is the person's choice. */
+function ReminderOffer() {
+  const prefs = usePrefs();
+  if (!prefs || prefs.asked) return null;
+  const yes = async () => { const p = await askPermission(); savePrefs({ asked: true, on: p === 'granted' }); if (p === 'granted') toast('Lembretes ligados'); };
+  return (
+    <VStack className="gap-3 rounded-2xl border border-border bg-card p-5">
+      <Text bold className="text-foreground">Quer que eu te lembre das contas?</Text>
+      <Text className="text-muted-foreground">Aviso no celular um dia antes e no dia. Você muda isso quando quiser.</Text>
+      <HStack className="gap-3">
+        <Box className="flex-1"><PrimaryButton variant="outline" label="Agora não" onPress={() => savePrefs({ asked: true })} /></Box>
+        <Box className="flex-1"><PrimaryButton label="Quero" onPress={yes} /></Box>
       </HStack>
     </VStack>
   );
@@ -80,7 +108,7 @@ function FirstStep({ step }: { step: 'receita' | 'despesa' }) {
         <Text className="text-center text-muted-foreground">{income ? 'Anote seu salário ou outro dinheiro que recebeu.' : 'Anote um gasto. O app desconta e mostra quanto sobra.'}</Text>
       </VStack>
       <Box className="w-full"><PrimaryButton label={income ? 'Anotar entrada' : 'Anotar gasto'} onPress={() => note(step)} /></Box>
-      {income ? <Pressable accessibilityRole="button" onPress={() => note('despesa')} className="py-1"><Text size="sm" className="text-muted-foreground underline">Prefiro anotar um gasto</Text></Pressable> : null}
+      {income ? <Pressable accessibilityRole="button" onPress={() => note('despesa')} className={`${LINK} py-1`}><Text size="sm" className="text-muted-foreground underline">Prefiro anotar um gasto</Text></Pressable> : null}
     </VStack>
   );
 }
@@ -109,8 +137,12 @@ export default function Dashboard() {
     .filter(x => x.kind === 'despesa' && x.status !== 'pago' && x.date && x.date <= limit)
     .sort((a, b) => String(a.date).localeCompare(String(b.date)))
     .slice(0, 4);
+  // This month the character uses everything it learned; in another month it only sums that month up.
+  const brain = useZelo();
   const before = shiftMonth(p.year, p.month, -1);
-  const tips = monthTips(month, (txs.data ?? []).filter(x => x.year === before.year && x.month === before.month), cats.data ?? [], p);
+  const isNow = isoOf(new Date()).slice(0, 7) === `${p.year}-${String(p.month).padStart(2, '0')}`;
+  const tips: Tip[] = isNow && brain ? brain.tips()
+    : monthTips(month, (txs.data ?? []).filter(x => x.year === before.year && x.month === before.month), cats.data ?? [], p);
   const goal = (goals.data ?? []).slice().sort((a, b) => b.atual / b.alvo - a.atual / a.alvo)[0];
   // Until there is one entry and one expense, the first steps take the place of the charts.
   const has = (kind: string) => !!txs.data?.some(x => x.kind === kind);
@@ -132,19 +164,20 @@ export default function Dashboard() {
       onRefresh={() => txs.refetch()}
       fab={{ label: 'Anotar gasto ou entrada', onPress: () => note(step ?? 'despesa') }}
     >
-      <VStack className="gap-5">
+      <VStack className="gap-6">
         <Hero month={MONTHS[p.month - 1]} balance={t.balance} income={t.income} expenses={t.expenses} />
 
         {step ? <FirstStep step={step} /> : (
           <>
             <MonthCard tips={tips} toPay={t.toPay} toReceive={t.toReceive} />
+            <ReminderOffer />
 
             {upcoming.length ? (
               <Section title="Contas a pagar" action="Ver todas" onAction={() => router.navigate({ pathname: '/lancamentos', params: { ver: 'apagar' } })}>
                 {upcoming.map((b, k) => {
                   const late = effectiveStatus(b) === 'atrasado';
                   return (
-                    <Pressable key={b.id} accessibilityRole="button" onPress={() => router.push({ pathname: '/transacao', params: { id: b.id, y: String(b.year), m: String(b.month) } } as never)}>
+                    <Pressable key={b.id} accessibilityRole="button" onPress={() => router.push({ pathname: '/transacao', params: { id: b.id, y: String(b.year), m: String(b.month) } } as never)} className={ROW}>
                       <ListItem
                         divider={k > 0}
                         media={<IconTile icon={CalendarClock} tone="out" />}
@@ -169,7 +202,7 @@ export default function Dashboard() {
         )}
 
         {goal ? (
-          <Pressable onPress={() => router.navigate('/metas')}>
+          <Pressable onPress={() => router.navigate('/metas')} className={CARD}>
             <Section title="Meta mais perto">
               <HStack className="justify-between">
                 <Text className="text-foreground">{goal.nome}</Text>

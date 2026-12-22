@@ -1,5 +1,6 @@
 import { APP_NAME, LEGAL_VERSION, SUPABASE_KEY, SUPABASE_URL } from './config';
 import { setDemo } from './mode';
+import { setReminders } from './notify';
 import { resetFamilyCache } from './repo-supabase';
 import { supabase } from './supabase';
 
@@ -142,6 +143,7 @@ export async function mfaDisable(factorId: string): Promise<string | null> {
 
 /** Ends the session on this device and drops every cached figure. */
 export async function signOut(clearCache: () => void) {
+  await setReminders([]).catch(() => undefined); // no bills on the phone of someone who left
   await supabase.auth.signOut().catch(() => undefined);
   resetFamilyCache();
   setDemo(false);

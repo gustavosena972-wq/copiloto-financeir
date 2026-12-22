@@ -67,7 +67,7 @@ export default function AccountDetail() {
       footer={bill && bill.open > 0 ? <PrimaryButton label={`Pagar fatura de ${brl(bill.open)}`} onPress={payBill} busy={pay.isPending || move.isPending} /> : undefined}
     >
       {a ? (
-        <VStack className="gap-5">
+        <VStack className="gap-6">
           <VStack className={`gap-2 rounded-3xl p-5 bg-primary`}>
             <Text size="sm" className="text-white/80">{card ? `Fatura de ${p.label.toLowerCase()}` : 'Saldo atual'} · {ACCOUNT_LABEL[a.tipo]}</Text>
             <Text className="text-3xl font-bold text-white">{brl(card ? bill!.total : balances.data?.[a.id] ?? a.saldoInicial)}</Text>
@@ -85,20 +85,20 @@ export default function AccountDetail() {
           <HStack><MonthPill label={p.label} onPrev={p.prev} onNext={p.next} /></HStack>
 
           {!card && items.length ? (
-            <HStack className="gap-3 rounded-2xl border border-border bg-card p-4">
+            <HStack className="gap-3 rounded-2xl border border-border bg-card p-5">
               <VStack className="flex-1"><Text size="xs" className="text-muted-foreground">Entrou</Text><Text bold className="text-success">{brl(t.income)}</Text></VStack>
               <VStack className="flex-1"><Text size="xs" className="text-muted-foreground">Saiu</Text><Text bold className="text-foreground">{brl(t.expenses)}</Text></VStack>
             </HStack>
           ) : null}
           {card && bill && bill.total > 0 ? (
-            <VStack className="gap-2 rounded-2xl border border-border bg-card p-4">
+            <VStack className="gap-2 rounded-2xl border border-border bg-card p-5">
               <HStack className="justify-between"><Text size="sm" className="text-muted-foreground">Pago</Text><Text size="sm" bold className="text-foreground">{brl(bill.total - bill.open)}</Text></HStack>
               <Bar ratio={bill.total ? (bill.total - bill.open) / bill.total : 0} />
             </VStack>
           ) : null}
 
           {bill && bill.open > 0 && banks.length ? (
-            <VStack className="gap-2 rounded-2xl border border-border bg-card p-4">
+            <VStack className="gap-2 rounded-2xl border border-border bg-card p-5">
               <Text size="sm" bold className="text-foreground">Pagar com qual conta?</Text>
               <ChipPick options={banks.map(b => ({ key: b.id, label: b.nome }))} value={payFrom} onChange={setPayFrom} />
               <Text size="xs" className="text-muted-foreground">{payFrom ? 'O valor sai do saldo dessa conta.' : 'Sem escolher, a fatura só é marcada como paga e nenhum saldo muda.'}</Text>
@@ -110,7 +110,7 @@ export default function AccountDetail() {
           <VStack className="gap-2">
             <Text size="xs" bold className="px-1 uppercase tracking-wider text-muted-foreground">{card ? 'Compras na fatura' : 'Movimentações'}</Text>
             {items.length ? (
-              <Box className="rounded-2xl border border-border bg-card px-4">
+              <Box className="rounded-2xl border border-border bg-card px-5">
                 {items.map((tx, k) => <TxRow key={tx.id} tx={tx} seenFrom={id} category={catName.get(tx.categoryId ?? '')} divider={k > 0} showDate />)}
               </Box>
             ) : <EmptyState icon={ReceiptText} title="Nada neste mês" help={card ? 'Ao lançar uma despesa, escolha este cartão em "Pago com".' : 'Ao lançar, escolha esta conta para ver aqui.'} />}

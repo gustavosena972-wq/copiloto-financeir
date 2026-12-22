@@ -34,7 +34,7 @@ export function AccessBanner({ big }: { big?: boolean }) {
   }
   return (
     <Pressable accessibilityRole="button" disabled={!n.action} onPress={open}
-      className={`flex-row items-center gap-3 rounded-2xl border border-border bg-card p-3 active:bg-secondary ${big ? 'mb-5' : 'mx-4 mb-2'}`}>
+      className={`flex-row items-center gap-3 rounded-2xl border border-border bg-card p-5 hover:bg-muted active:bg-muted ${big ? 'mb-6' : 'mb-3'}`}>
       <Buddy size={44} mood="moeda" still />
       <VStack className="flex-1">
         <Text size="sm" bold className="text-foreground">{n.title}</Text>

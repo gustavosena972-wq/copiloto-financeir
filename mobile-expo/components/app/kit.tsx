@@ -4,6 +4,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, View } from 'react-native';
 
 import { Buddy, type Mood } from '@/components/app/buddy';
+import { useNarrow } from '@/components/app/grid';
+import { LINK } from '@/components/app/touch';
 import { Box } from '@/components/ui/box';
 import { Heading } from '@/components/ui/heading';
 import { HStack } from '@/components/ui/hstack';
@@ -56,7 +58,7 @@ export function SegmentedTabs<T extends string>({
         const on = o.key === value;
         return (
           <Pressable key={o.key} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onChange(o.key)}
-            className="min-w-0 flex-1 items-center justify-center rounded-full">
+            className={`min-w-0 flex-1 items-center justify-center rounded-full ${on ? '' : 'hover:bg-white/10'}`}>
             <Text size="sm" numberOfLines={1} maxFontSizeMultiplier={1.2} className={on ? `font-semibold ${tone ? tone(o.key) : 'text-primary'}` : 'text-white/75'}>{o.label}</Text>
           </Pressable>
         );
@@ -72,7 +74,7 @@ export function MonthPill({ label, onPrev, onNext }: { label: string; onPrev?: (
       <Pressable accessibilityLabel="Mês anterior" onPress={onPrev} className="h-9 w-9 items-center justify-center rounded-full hover:bg-secondary active:bg-secondary">
         <Icon as={ChevronLeft} size="md" className="text-muted-foreground" />
       </Pressable>
-      <Text size="sm" bold className="min-w-[124px] text-center text-foreground">{label}</Text>
+      <Text size="sm" bold className="min-w-[116px] text-center text-foreground" numberOfLines={1}>{label}</Text>
       <Pressable accessibilityLabel="Próximo mês" onPress={onNext} className="h-9 w-9 items-center justify-center rounded-full hover:bg-secondary active:bg-secondary">
         <Icon as={ChevronRight} size="md" className="text-muted-foreground" />
       </Pressable>
@@ -82,6 +84,7 @@ export function MonthPill({ label, onPrev, onNext }: { label: string; onPrev?: (
 
 /** Rounded-square icon with a tinted background, like shadcn's item media. */
 export function IconTile({ icon, tone = 'neutral', size = 'md' }: { icon: LucideIcon; tone?: 'in' | 'out' | 'brand' | 'neutral'; size?: 'md' | 'lg' }) {
+  if (useNarrow() && size === 'md') return null; // the name needs this room more
   const bg = { in: 'bg-success/10', out: 'bg-destructive/10', brand: 'bg-secondary', neutral: 'bg-muted' }[tone];
   const fg = { in: 'text-success', out: 'text-destructive', brand: 'text-secondary-foreground', neutral: 'text-muted-foreground' }[tone];
   const box = size === 'lg' ? 'h-12 w-12 rounded-2xl' : 'h-10 w-10 rounded-xl';
@@ -95,11 +98,11 @@ export function IconTile({ icon, tone = 'neutral', size = 'md' }: { icon: Lucide
 /** Card with a title row and optional action, used to group one topic per card. */
 export function Section({ title, action, onAction, children }: { title: string; action?: string; onAction?: () => void; children: React.ReactNode }) {
   return (
-    <VStack className="gap-3 rounded-2xl border border-border bg-card p-4">
+    <VStack className="gap-4 rounded-2xl border border-border bg-card p-5">
       <HStack className="items-center justify-between">
         <Heading size="sm" className="text-foreground">{title}</Heading>
         {action ? (
-          <Pressable onPress={onAction} hitSlop={8}>
+          <Pressable accessibilityRole="button" onPress={onAction} hitSlop={8} className={LINK}>
             <Text size="sm" bold className="text-primary">{action}</Text>
           </Pressable>
         ) : null}

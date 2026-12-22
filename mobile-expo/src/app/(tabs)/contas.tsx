@@ -6,6 +6,7 @@ import { ACCOUNT_ICON, ACCOUNT_LABEL } from '@/components/app/account-icon';
 
 import { EmptyState, IconTile, ListItem, MonthPill, SegmentedTabs } from '@/components/app/kit';
 import { TabScreen } from '@/components/app/shell';
+import { ROW, CARD } from '@/components/app/touch';
 import { Box } from '@/components/ui/box';
 import { HStack } from '@/components/ui/hstack';
 import { Icon } from '@/components/ui/icon';
@@ -46,7 +47,7 @@ export default function AccountsTab() {
       fab={{ label: view === 'contas' ? 'Adicionar conta' : 'Adicionar cartão', onPress: () => router.push({ pathname: '/conta-form', params: { tipo: view === 'contas' ? 'conta' : 'cartao' } } as never) }}
     >
       {view === 'contas' ? (
-        <VStack className="gap-5">
+        <VStack className="gap-6">
           {banks.length ? (
             <VStack className="gap-1 rounded-3xl bg-primary p-5">
               <Text size="sm" className="text-white/80">Você tem ao todo</Text>
@@ -55,9 +56,9 @@ export default function AccountsTab() {
             </VStack>
           ) : null}
           {banks.length ? (
-            <Box className="rounded-2xl border border-border bg-card px-4">
+            <Box className="rounded-2xl border border-border bg-card px-5">
               {banks.map((a, k) => (
-                <Pressable key={a.id} onPress={() => router.push({ pathname: '/conta', params: { id: a.id } } as never)}>
+                <Pressable key={a.id} onPress={() => router.push({ pathname: '/conta', params: { id: a.id } } as never)} className={ROW}>
                   <ListItem
                     divider={k > 0}
                     media={<IconTile icon={ACCOUNT_ICON[a.tipo]} tone={a.ativa ? 'brand' : 'neutral'} />}
@@ -70,9 +71,9 @@ export default function AccountsTab() {
             </Box>
           ) : <EmptyState icon={Landmark} buddy="moeda" title="Onde está seu dinheiro?" help="Anote quanto você tem no banco, na poupança ou na mão. Quando anotar um gasto ou uma entrada, o valor se atualiza. É opcional, e o Zelo não acessa seu banco." />}
           {banks.length > 1 ? (
-            <Pressable accessibilityRole="button" onPress={() => router.push('/transferencia')} className="flex-row items-center justify-center gap-2 rounded-2xl border border-border bg-card hover:bg-secondary active:bg-secondary py-3">
+            <Pressable accessibilityRole="button" onPress={() => router.push('/transferencia')} className="flex-row items-center justify-center gap-2 rounded-2xl border border-border bg-card px-5 py-3 hover:bg-muted active:bg-muted">
               <Icon as={ArrowLeftRight} size="md" className="text-primary" />
-              <Text bold className="text-primary">Passar dinheiro de um lugar para outro</Text>
+              <Text bold className="text-primary">Mover dinheiro de lugar</Text>
             </Pressable>
           ) : null}
         </VStack>
@@ -82,7 +83,7 @@ export default function AccountsTab() {
             const bill = cardBill(month.data ?? [], c, p.year, p.month);
             const used = c.limite ? bill.open / c.limite : 0;
             return (
-              <Pressable key={c.id} onPress={() => router.push({ pathname: '/conta', params: { id: c.id } } as never)}>
+              <Pressable key={c.id} onPress={() => router.push({ pathname: '/conta', params: { id: c.id } } as never)} className={CARD}>
                 <VStack className="gap-4 overflow-hidden rounded-3xl bg-primary p-5">
                   <Box className="absolute -right-8 -top-10 h-36 w-36 rounded-full bg-white/5" />
                   <HStack className="items-center justify-between">

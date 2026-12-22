@@ -1,11 +1,11 @@
 import { router } from 'expo-router';
 import {
-  BarChart3, ChevronRight, CloudUpload, Crown, LogOut, Repeat, UserRound, Users,
-} from 'lucide-react-native';
+  BarChart3, ChevronRight, CloudUpload, Crown, LogOut, Repeat, UserRound, Users, Bell } from 'lucide-react-native';
 import React from 'react';
 
 import { IconTile, ListItem } from '@/components/app/kit';
 import { TabScreen } from '@/components/app/shell';
+import { ROW } from '@/components/app/touch';
 import { Box } from '@/components/ui/box';
 import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
@@ -21,6 +21,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
   {
     title: 'Seu dinheiro',
     items: [
+      { icon: Bell, title: 'Lembretes', help: 'Avisos de contas e do seu mês', route: '/lembretes' },
       { icon: Repeat, title: 'Contas fixas', help: 'O que se repete todo mês', route: '/recorrencias' },
       { icon: BarChart3, title: 'Relatórios', help: 'Para onde foi o dinheiro no mês e no ano', route: '/relatorios' },
     ],
@@ -44,7 +45,7 @@ export default function MoreTab() {
 
   return (
     <TabScreen tab="mais" profile={false} title="Mais">
-      <VStack className="gap-5">
+      <VStack className="gap-6">
         {isDemo() ? (
           <Box className="rounded-2xl bg-secondary px-4 py-3">
             <Text size="sm" className="text-secondary-foreground">Você está na demonstração. Os dados são de exemplo e somem ao sair.</Text>
@@ -53,9 +54,9 @@ export default function MoreTab() {
         {GROUPS.map(g => (
           <VStack key={g.title} className="gap-2">
             <Text size="xs" bold className="px-1 uppercase tracking-wider text-muted-foreground">{g.title}</Text>
-            <Box className="rounded-2xl border border-border bg-card px-4">
+            <Box className="rounded-2xl border border-border bg-card px-5">
               {g.items.map((it, k) => (
-                <Pressable key={it.route} accessibilityRole="button" onPress={() => router.push(it.route as never)}>
+                <Pressable key={it.route} accessibilityRole="button" onPress={() => router.push(it.route as never)} className={ROW}>
                   <ListItem divider={k > 0} media={<IconTile icon={it.icon} tone="brand" />} title={it.title} description={it.help}
                     trailing={<Icon as={ChevronRight} size="md" className="text-muted-foreground" />} />
                 </Pressable>

@@ -6,6 +6,7 @@ import { ChipPick } from '@/components/app/form';
 import { EmptyState, MonthPill, SegmentedTabs } from '@/components/app/kit';
 import { TabScreen } from '@/components/app/shell';
 import { TxRow } from '@/components/app/tx-row';
+import { LINK } from '@/components/app/touch';
 import { Box } from '@/components/ui/box';
 import { HStack } from '@/components/ui/hstack';
 import { Icon } from '@/components/ui/icon';
@@ -68,7 +69,7 @@ export default function Transactions() {
             <Pressable
               accessibilityLabel="Filtros"
               onPress={() => setOpen(o => !o)}
-              className={`h-10 flex-row items-center gap-1 rounded-full border px-3 ${open || extra ? 'border-primary bg-secondary' : 'border-border bg-card'}`}
+              className={`hover:bg-border h-10 flex-row items-center gap-1 rounded-full border px-3 ${open || extra ? 'border-primary bg-secondary' : 'border-border bg-card'}`}
             >
               <Icon as={SlidersHorizontal} size="sm" className={open || extra ? 'text-primary' : 'text-muted-foreground'} />
               {extra ? <Text size="xs" bold className="text-primary">{extra}</Text> : null}
@@ -82,9 +83,9 @@ export default function Transactions() {
       onRefresh={() => txs.refetch()}
       fab={{ label: 'Anotar gasto ou entrada', onPress: () => router.push('/transacao') }}
     >
-      <VStack className="gap-5">
+      <VStack className="gap-6">
         {open ? (
-          <VStack className="gap-4 rounded-2xl border border-border bg-card p-4">
+          <VStack className="gap-4 rounded-2xl border border-border bg-card p-5">
             <Input className="h-11 rounded-xl">
               <InputSlot className="pl-3"><Icon as={Search} size="sm" className="text-muted-foreground" /></InputSlot>
               <InputField value={search} onChangeText={setSearch} placeholder="Buscar pela descrição" aria-label="Buscar" />
@@ -107,13 +108,13 @@ export default function Transactions() {
               </VStack>
             ) : null}
             {extra || search ? (
-              <Pressable onPress={clear} className="items-center py-1"><Text size="sm" bold className="text-primary">Limpar filtros</Text></Pressable>
+              <Pressable onPress={clear} className={`${LINK} items-center py-1`}><Text size="sm" bold className="text-primary">Limpar filtros</Text></Pressable>
             ) : null}
           </VStack>
         ) : null}
 
         {list.length && (extra || search) ? (
-          <HStack className="flex-wrap gap-x-4 gap-y-3 rounded-2xl border border-border bg-card p-4">
+          <HStack className="flex-wrap gap-x-4 gap-y-3 rounded-2xl border border-border bg-card p-5">
             <VStack className="min-w-[28%] grow">
               <Text size="xs" className="text-muted-foreground">Entradas</Text>
               <Text bold className="text-success">{brl(t.income)}</Text>
@@ -149,7 +150,7 @@ export default function Transactions() {
               <Text size="sm" bold className="text-foreground">{cap(g.label)}</Text>
               {g.items.length > 1 && g.net ? <Text size="xs" className="text-muted-foreground">{g.net > 0 ? '+ ' : '− '}{brl(Math.abs(g.net))}</Text> : null}
             </HStack>
-            <Box className="rounded-2xl border border-border bg-card px-4">
+            <Box className="rounded-2xl border border-border bg-card px-5">
               {g.items.map((tx, i) => <TxRow key={tx.id} tx={tx} category={catName.get(tx.categoryId ?? '')} account={accountName.get(tx.accountId ?? '')} divider={i > 0} onPay={kind === 'apagar' ? () => pay.mutate(tx.id) : undefined} />)}
             </Box>
           </VStack>

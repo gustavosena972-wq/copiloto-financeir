@@ -5,6 +5,7 @@ import React from 'react';
 import { Bar } from '@/components/app/form';
 import { EmptyState, IconTile } from '@/components/app/kit';
 import { TabScreen } from '@/components/app/shell';
+import { CARD } from '@/components/app/touch';
 import { HStack } from '@/components/ui/hstack';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
@@ -27,7 +28,7 @@ export default function GoalsTab() {
       onRefresh={() => goals.refetch()}
       fab={{ label: 'Nova meta', onPress: () => router.push('/meta') }}
     >
-      <VStack className="gap-5">
+      <VStack className="gap-6">
         {list.length ? (
           <VStack className="gap-3 rounded-3xl bg-primary p-5">
             <Text size="sm" className="text-white/80">Guardado nas metas</Text>
@@ -46,8 +47,8 @@ export default function GoalsTab() {
           const monthly = perMonth(g.alvo, g.atual, g.prazo);
           const done = g.atual >= g.alvo;
           return (
-            <Pressable key={g.id} onPress={() => router.push({ pathname: '/meta', params: { id: g.id } } as never)}>
-              <VStack className="gap-3 rounded-2xl border border-border bg-card p-4">
+            <Pressable key={g.id} onPress={() => router.push({ pathname: '/meta', params: { id: g.id } } as never)} className={CARD}>
+              <VStack className="gap-3 rounded-2xl border border-border bg-card p-5">
                 <HStack className="items-center gap-3">
                   <IconTile icon={goalIcon(g.nome, g.tipo)} tone={done ? 'in' : 'brand'} />
                   <VStack className="flex-1">

@@ -89,7 +89,7 @@ export default function AccountForm() {
           )}
         </FormCard>
         {params.id ? (
-          <HStack className="items-center justify-between rounded-2xl border border-border bg-card p-4">
+          <HStack className="items-center justify-between rounded-2xl border border-border bg-card p-5">
             <VStack className="flex-1">
               <Text bold className="text-foreground">Em uso</Text>
               <Text size="sm" className="text-muted-foreground">Desative para esconder dos formulários sem apagar o histórico.</Text>

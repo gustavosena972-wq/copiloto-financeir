@@ -7,6 +7,7 @@ import { Chip, ErrorBox, Field, FormCard, Notice, PrimaryButton } from '@/compon
 import { IconTile, ListItem } from '@/components/app/kit';
 import { InnerScreen } from '@/components/app/shell';
 import { toast } from '@/components/app/toast';
+import { ROW, LINK } from '@/components/app/touch';
 import { Box } from '@/components/ui/box';
 import { HStack } from '@/components/ui/hstack';
 import { Icon } from '@/components/ui/icon';
@@ -56,7 +57,7 @@ export default function ProfileScreen() {
     <InnerScreen title="Perfil e configurações" fallback="/mais" loading={profile.isLoading} error={profile.error}>
       <VStack className="gap-4">
         <VStack className="items-center gap-2 py-2">
-          <Pressable accessibilityRole="button" accessibilityLabel="Trocar emoji do perfil" accessibilityState={{ expanded: picking }} onPress={() => setPicking(v => !v)}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Trocar emoji do perfil" accessibilityState={{ expanded: picking }} onPress={() => setPicking(v => !v)} className={LINK}>
             <Box className={`h-24 w-24 items-center justify-center rounded-full ${p?.emoji ? 'bg-secondary' : 'bg-primary'}`}>
               {p?.emoji ? <Text className="text-5xl leading-[60px]">{p.emoji}</Text>
                 : <Text className="text-3xl font-bold text-primary-foreground">{(p?.nome || '?').charAt(0).toUpperCase()}</Text>}
@@ -78,7 +79,7 @@ export default function ProfileScreen() {
                 </Pressable>
               ))}
             </HStack>
-            {p?.emoji ? <Pressable accessibilityRole="button" onPress={() => pick(null)} className="items-center py-1"><Text size="sm" bold className="text-foreground">Usar a letra do nome</Text></Pressable> : null}
+            {p?.emoji ? <Pressable accessibilityRole="button" onPress={() => pick(null)} className={`${LINK} items-center py-1`}><Text size="sm" bold className="text-foreground">Usar a letra do nome</Text></Pressable> : null}
           </FormCard>
         ) : null}
         <FormCard title="Dados">
@@ -97,24 +98,24 @@ export default function ProfileScreen() {
           </HStack>
           <Text size="sm" className="text-muted-foreground">Muda o símbolo no app todo, só para você. Os valores não são convertidos.</Text>
         </FormCard>
-        <Box className="rounded-2xl border border-border bg-card px-4">
-          <Pressable accessibilityRole="button" onPress={() => router.push('/categorias')}>
+        <Box className="rounded-2xl border border-border bg-card px-5">
+          <Pressable accessibilityRole="button" onPress={() => router.push('/categorias')} className={ROW}>
             <ListItem media={<IconTile icon={Tags} tone="brand" />} title="Categorias e tags" description="Organize suas transações" trailing={<Icon as={ChevronRight} size="md" className="text-muted-foreground" />} />
           </Pressable>
-          <Pressable accessibilityRole="button" onPress={() => router.push('/seguranca')}>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/seguranca')} className={ROW}>
             <ListItem divider media={<IconTile icon={ShieldCheck} tone="brand" />} title="Segurança" description="Verificação em duas etapas" trailing={<Icon as={ChevronRight} size="md" className="text-muted-foreground" />} />
           </Pressable>
-          <Pressable accessibilityRole="link" onPress={() => Linking.openURL(`${SITE_URL}/privacidade.html`)}>
+          <Pressable accessibilityRole="link" onPress={() => Linking.openURL(`${SITE_URL}/privacidade.html`)} className={ROW}>
             <ListItem divider media={<IconTile icon={FileText} tone="neutral" />} title="Política de privacidade" description="Como seus dados são tratados (LGPD)" trailing={<Icon as={ChevronRight} size="md" className="text-muted-foreground" />} />
           </Pressable>
-          <Pressable accessibilityRole="link" onPress={() => Linking.openURL(`${SITE_URL}/termos.html`)}>
+          <Pressable accessibilityRole="link" onPress={() => Linking.openURL(`${SITE_URL}/termos.html`)} className={ROW}>
             <ListItem divider media={<IconTile icon={FileText} tone="neutral" />} title="Termos de uso" description="Regras, arrependimento e reembolso" trailing={<Icon as={ChevronRight} size="md" className="text-muted-foreground" />} />
           </Pressable>
-          <Pressable accessibilityRole="button" onPress={() => router.push('/licencas' as never)}>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/licencas' as never)} className={ROW}>
             <ListItem divider media={<IconTile icon={FileText} tone="neutral" />} title="Licenças" description="Bibliotecas de código aberto usadas no app" trailing={<Icon as={ChevronRight} size="md" className="text-muted-foreground" />} />
           </Pressable>
         </Box>
-        <Pressable accessibilityRole="button" onPress={() => router.push('/excluir-conta' as never)} className="rounded-2xl border border-border bg-card px-4 active:bg-secondary">
+        <Pressable accessibilityRole="button" onPress={() => router.push('/excluir-conta' as never)} className="rounded-2xl border border-border bg-card px-5 hover:bg-muted active:bg-muted">
           <ListItem media={<IconTile icon={Trash2} tone="out" />} title="Excluir minha conta" description="Veja o que será apagado antes de decidir" trailing={<Icon as={ChevronRight} size="md" className="text-muted-foreground" />} />
         </Pressable>
       </VStack>

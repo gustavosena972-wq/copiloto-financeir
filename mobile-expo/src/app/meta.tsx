@@ -108,7 +108,7 @@ export default function GoalScreen() {
               </HStack>
               <Text size="sm" className="text-white/80">{done ? `Você juntou os ${brl(g.alvo)}.` : `Faltam ${brl(g.alvo - g.atual)} para ${brl(g.alvo)}.`}</Text>
             </VStack>
-            <HStack className="items-center gap-3 rounded-2xl border border-border bg-card p-4">
+            <HStack className="items-center gap-3 rounded-2xl border border-border bg-card p-5">
               <Buddy size={72} mood={done ? 'feliz' : 'moeda'} quiet />
               <Text className="min-w-0 flex-1 text-foreground">
                 {done ? 'Meta alcançada! Parabéns!' : monthly ? `Guarde ${brl(monthly)} por mês para chegar lá até ${monthYear(g.prazo!)}.` : 'Sem prazo: guarde quanto e quando puder.'}

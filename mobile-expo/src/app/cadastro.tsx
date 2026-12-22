@@ -6,6 +6,7 @@ import { Linking } from 'react-native';
 import { RecoveryCode } from '@/components/app/auth-parts';
 import { ErrorBox, Field, FormCard, PrimaryButton } from '@/components/app/form';
 import { InnerScreen } from '@/components/app/shell';
+import { LINK } from '@/components/app/touch';
 import { Box } from '@/components/ui/box';
 import { HStack } from '@/components/ui/hstack';
 import { Icon } from '@/components/ui/icon';
@@ -18,7 +19,7 @@ import { check, signupSchema } from '@/lib/schemas';
 
 function Tick({ on, onPress, children }: { on: boolean; onPress: () => void; children: React.ReactNode }) {
   return (
-    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={onPress} className="flex-row items-start gap-3 py-1">
+    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={onPress} className={`${LINK} flex-row items-start gap-3 py-1`}>
       <Box className={`mt-0.5 h-5 w-5 items-center justify-center rounded-md border ${on ? 'border-primary bg-primary' : 'border-border bg-card'}`}>
         {on ? <Icon as={Check} size="2xs" className="text-primary-foreground" /> : null}
       </Box>
@@ -101,14 +102,14 @@ export default function SignUpScreen() {
         <VStack className="gap-2 px-1">
           <Tick on={termos} onPress={() => setTermos(v => !v)}>Li e aceito os Termos de uso e a Política de Privacidade.</Tick>
           <HStack className="gap-5 pb-1 pl-8">
-            <Pressable accessibilityRole="link" onPress={() => Linking.openURL(`${SITE_URL}/termos.html`)} className="py-1"><Text size="sm" bold className="text-primary">Ler os Termos</Text></Pressable>
-            <Pressable accessibilityRole="link" onPress={() => Linking.openURL(`${SITE_URL}/privacidade.html`)} className="py-1"><Text size="sm" bold className="text-primary">Ler a Política</Text></Pressable>
+            <Pressable accessibilityRole="link" onPress={() => Linking.openURL(`${SITE_URL}/termos.html`)} className={`${LINK} py-1`}><Text size="sm" bold className="text-primary">Ler os Termos</Text></Pressable>
+            <Pressable accessibilityRole="link" onPress={() => Linking.openURL(`${SITE_URL}/privacidade.html`)} className={`${LINK} py-1`}><Text size="sm" bold className="text-primary">Ler a Política</Text></Pressable>
           </HStack>
           <Tick on={maior} onPress={() => setMaior(v => !v)}>Tenho 18 anos ou mais.</Tick>
         </VStack>
         <ErrorBox message={error} />
         <HStack className="justify-center">
-          <Pressable onPress={() => router.replace('/')} className="py-2">
+          <Pressable onPress={() => router.replace('/')} className={`${LINK} py-2`}>
             <Text size="sm" className="text-muted-foreground">Já tenho conta. <Text size="sm" bold className="text-primary">Entrar</Text></Text>
           </Pressable>
         </HStack>

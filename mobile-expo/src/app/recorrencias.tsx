@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { ChipPick, DeleteButton, ErrorBox, Field, FormCard, Notice, PrimaryButton, Switch } from '@/components/app/form';
 import { EmptyState, SegmentedTabs } from '@/components/app/kit';
 import { InnerScreen } from '@/components/app/shell';
+import { LINK } from '@/components/app/touch';
 import { HStack } from '@/components/ui/hstack';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
@@ -99,7 +100,7 @@ export default function Recurrences() {
               try { await remove.mutateAsync(editing.id); setEditing(null); } catch (e) { setError((e as Error).message); }
             }} busy={remove.isPending} />
           ) : null}
-          <Pressable onPress={() => setEditing(null)} className="items-center py-2"><Text size="sm" className="text-muted-foreground">Cancelar</Text></Pressable>
+          <Pressable onPress={() => setEditing(null)} className={`${LINK} items-center py-2`}><Text size="sm" className="text-muted-foreground">Cancelar</Text></Pressable>
         </VStack>
       </InnerScreen>
     );
@@ -111,13 +112,13 @@ export default function Recurrences() {
   return (
     <InnerScreen title="Contas fixas" fallback="/mais" loading={list.isLoading} error={list.error}
       footer={<PrimaryButton label="Adicionar conta fixa" onPress={() => open('new')} />}>
-      <VStack className="gap-5">
+      <VStack className="gap-6">
         {items.length ? (
           <VStack className="gap-3 rounded-3xl bg-primary p-5">
             <Text size="sm" className="text-white/80">Seus gastos fixos por mês</Text>
             <Text className="text-3xl font-bold text-white">{brl(monthly)}</Text>
             <Text size="xs" className="text-white/80">Toque abaixo uma vez por mês. O que já estiver anotado não repete.</Text>
-            <Pressable accessibilityRole="button" onPress={run} className="items-center rounded-full bg-white/20 py-3">
+            <Pressable accessibilityRole="button" onPress={run} className="hover:opacity-80 active:opacity-80 items-center rounded-full bg-white/20 py-3">
               <Text bold className="text-white">{generate.isPending ? 'Anotando…' : `Anotar todas em ${p.label.toLowerCase()}`}</Text>
             </Pressable>
           </VStack>
@@ -125,8 +126,8 @@ export default function Recurrences() {
         <Notice message={msg} />
         <ErrorBox message={error} />
         {items.length ? items.map(r => (
-          <HStack key={r.id} className="items-center gap-3 rounded-2xl border border-border bg-card p-4">
-            <Pressable className="flex-1" onPress={() => open(r)}>
+          <HStack key={r.id} className="items-center gap-3 rounded-2xl border border-border bg-card p-5">
+            <Pressable className={`${LINK} flex-1`} onPress={() => open(r)}>
               <Text bold className={r.ativa ? 'text-foreground' : 'text-muted-foreground'}>{r.descricao}</Text>
               <Text size="xs" className="text-muted-foreground">{FREQ[r.frequencia]} · dia {r.diaMes}</Text>
               <Text size="sm" bold className={r.tipo === 'receita' ? 'text-success' : 'text-foreground'}>{r.tipo === 'receita' ? '+ ' : ''}{brl(r.valor)}</Text>

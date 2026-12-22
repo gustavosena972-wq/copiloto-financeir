@@ -37,7 +37,7 @@ function Row({ label, color, onDelete, onRename, divider }: {
         </Input>
       ) : <Text className="flex-1 text-foreground">{label}</Text>}
       {editing ? (
-        <Pressable accessibilityLabel="Salvar nome" onPress={save} className="h-9 w-9 items-center justify-center rounded-full bg-primary">
+        <Pressable accessibilityLabel="Salvar nome" onPress={save} className="hover:opacity-80 active:opacity-80 h-9 w-9 items-center justify-center rounded-full bg-primary">
           <Icon as={Check} size="sm" className="text-primary-foreground" />
         </Pressable>
       ) : (
@@ -46,7 +46,7 @@ function Row({ label, color, onDelete, onRename, divider }: {
         </Pressable>
       )}
       <Pressable accessibilityLabel={armed ? `Confirmar exclusão de ${label}` : `Excluir ${label}`} onPress={() => (armed ? onDelete() : setArmed(true))}
-        className={`h-9 flex-row items-center gap-1 rounded-full px-3 ${armed ? 'bg-destructive' : ''}`}>
+        className={`hover:bg-destructive/10 h-9 flex-row items-center gap-1 rounded-full px-3 ${armed ? 'bg-destructive' : ''}`}>
         {armed ? <Text size="xs" bold className="text-primary-foreground">Excluir?</Text> : <Icon as={X} size="sm" className="text-muted-foreground" />}
       </Pressable>
     </HStack>
@@ -77,7 +77,7 @@ export default function CategoriesAndTags() {
   const listCats = (cats.data ?? []).filter(c => c.tipo === view);
   return (
     <InnerScreen title="Categorias e tags" fallback="/perfil" loading={cats.isLoading}>
-      <VStack className="gap-5">
+      <VStack className="gap-6">
         <SegmentedTabs options={[{ key: 'despesa', label: 'Despesas' }, { key: 'receita', label: 'Receitas' }, { key: 'tags', label: 'Tags' }] as const} value={view} onChange={setView} />
         <Text size="sm" className="text-muted-foreground">
           {view === 'tags'
@@ -88,19 +88,19 @@ export default function CategoriesAndTags() {
           <Input className="h-12 flex-1 rounded-xl bg-card">
             <InputField value={name} onChangeText={setName} onSubmitEditing={submit} placeholder={view === 'tags' ? 'Nova tag' : 'Nova categoria'} aria-label="Nome" maxLength={40} />
           </Input>
-          <Pressable accessibilityLabel="Adicionar" onPress={submit} className="h-12 w-12 items-center justify-center rounded-xl bg-primary">
+          <Pressable accessibilityLabel="Adicionar" onPress={submit} className="hover:opacity-80 active:opacity-80 h-12 w-12 items-center justify-center rounded-xl bg-primary">
             <Icon as={Plus} size="lg" className="text-primary-foreground" />
           </Pressable>
         </HStack>
         <ErrorBox message={error} />
         {view === 'tags' ? (
           (tags.data ?? []).length ? (
-            <Box className="rounded-2xl border border-border bg-card px-4">
+            <Box className="rounded-2xl border border-border bg-card px-5">
               {(tags.data ?? []).map((t, k) => <Row key={t.id} label={`#${t.nome}`} divider={k > 0} onDelete={() => run(delTag.mutateAsync(t.id))} onRename={n => run(renTag.mutateAsync({ id: t.id, nome: n }))} />)}
             </Box>
           ) : <EmptyState icon={Hash} title="Nenhuma tag" help="Crie tags para marcar transações." />
         ) : listCats.length ? (
-          <Box className="rounded-2xl border border-border bg-card px-4">
+          <Box className="rounded-2xl border border-border bg-card px-5">
             {listCats.map((c, k) => <Row key={c.id} label={c.nome} color={c.cor} divider={k > 0} onDelete={() => run(delCat.mutateAsync(c.id))} onRename={n => run(renCat.mutateAsync({ id: c.id, nome: n }))} />)}
           </Box>
         ) : <EmptyState icon={TagIcon} title="Nenhuma categoria" help="Crie a primeira acima." />}

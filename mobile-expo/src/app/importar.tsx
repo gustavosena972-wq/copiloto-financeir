@@ -5,6 +5,7 @@ import React, { useState } from 'react';
 import { ErrorBox, FormCard, Notice, PrimaryButton } from '@/components/app/form';
 import { IconTile } from '@/components/app/kit';
 import { InnerScreen } from '@/components/app/shell';
+import { LINK } from '@/components/app/touch';
 import { Box } from '@/components/ui/box';
 import { HStack } from '@/components/ui/hstack';
 import { Pressable } from '@/components/ui/pressable';
@@ -80,7 +81,7 @@ export default function ImportScreen() {
                 </VStack>
               </HStack>
               <PrimaryButton label="Escolher arquivo" onPress={pick} />
-              <Pressable onPress={() => load('exemplo.csv', SAMPLE)} className="items-center py-1">
+              <Pressable onPress={() => load('exemplo.csv', SAMPLE)} className={`${LINK} items-center py-1`}>
                 <Text size="sm" bold className="text-primary">Testar com um exemplo</Text>
               </Pressable>
             </FormCard>
@@ -89,19 +90,19 @@ export default function ImportScreen() {
           </>
         ) : (
           <>
-            <HStack className="gap-3 rounded-2xl border border-border bg-card p-4">
+            <HStack className="gap-3 rounded-2xl border border-border bg-card p-5">
               <VStack className="flex-1"><Text size="xs" className="text-muted-foreground">Arquivo</Text><Text size="sm" bold className="text-foreground" numberOfLines={1}>{file}</Text></VStack>
               <VStack><Text size="xs" className="text-muted-foreground">Entradas</Text><Text size="sm" bold className="text-success">{brl(inc)}</Text></VStack>
               <VStack><Text size="xs" className="text-muted-foreground">Saídas</Text><Text size="sm" bold className="text-foreground">{brl(out)}</Text></VStack>
             </HStack>
             <Text size="sm" className="text-muted-foreground">Toque numa linha para deixá-la de fora.{dupCount ? ` ${dupCount} ${dupCount === 1 ? 'já existe e foi desmarcada' : 'já existem e foram desmarcadas'}.` : ''}</Text>
-            <Box className="rounded-2xl border border-border bg-card px-4">
+            <Box className="rounded-2xl border border-border bg-card px-5">
               {items.map((it, k) => {
                 const off = skip.has(k);
                 return (
                   <Pressable key={k} accessibilityRole="checkbox" accessibilityState={{ checked: !off }}
                     onPress={() => setSkip(s => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; })}
-                    className={`flex-row items-center gap-3 py-3 ${k ? 'border-t border-border' : ''} ${off ? 'opacity-40' : ''}`}>
+                    className={`-mx-2 rounded-xl px-2 hover:bg-muted active:bg-muted flex-row items-center gap-3 py-3 ${k ? 'border-t border-border' : ''} ${off ? 'opacity-40' : ''}`}>
                     <Text size="xs" className="w-12 text-muted-foreground">{shortDate(it.data)}</Text>
                     <Text size="sm" className="flex-1 text-foreground" numberOfLines={1}>{it.descricao}</Text>
                     <Text size="sm" bold className={it.tipo === 'receita' ? 'text-success' : 'text-foreground'}>{it.tipo === 'receita' ? '+ ' : '− '}{brl(it.valor)}</Text>
@@ -109,7 +110,7 @@ export default function ImportScreen() {
                 );
               })}
             </Box>
-            <Pressable onPress={() => { setItems([]); setFile(null); }} className="items-center py-2"><Text size="sm" className="text-muted-foreground">Escolher outro arquivo</Text></Pressable>
+            <Pressable onPress={() => { setItems([]); setFile(null); }} className={`${LINK} items-center py-2`}><Text size="sm" className="text-muted-foreground">Escolher outro arquivo</Text></Pressable>
           </>
         )}
         <ErrorBox message={error} />

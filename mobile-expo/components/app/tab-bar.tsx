@@ -100,7 +100,7 @@ export function BottomNav({ state, position, navigateToTab }: MaterialTopTabBarP
                 accessibilityLabel={t.label}
                 accessibilityState={{ selected: k === me }}
                 onPress={() => { if (k !== me) navigateToTab(state.routes[k].key); }}
-                className="flex-1 items-center"
+                className={`flex-1 items-center rounded-[28px] ${on ? '' : 'hover:bg-white/10'}`}
                 style={{ paddingTop: 8 }}
               >
                 <View style={{ height: 30, alignItems: 'center', justifyContent: 'center' }}>

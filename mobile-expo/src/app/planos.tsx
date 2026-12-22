@@ -96,7 +96,7 @@ export default function PlansScreen() {
         })}
 
         {!canBuy ? (
-          <Box className="rounded-2xl border border-border bg-card p-4">
+          <Box className="rounded-2xl border border-border bg-card p-5">
             <Text size="sm" className="text-muted-foreground">
               {isDemo() ? 'Na demonstração não há cobrança. Entre com sua conta no app Android para assinar.' : 'O pagamento é feito pelo Google Play, no app Android.'}
             </Text>

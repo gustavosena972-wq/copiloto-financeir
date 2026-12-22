@@ -1,0 +1,54 @@
+// Joins the family's data with the advisor and with the reminders.
+import { useEffect, useMemo } from 'react';
+
+import { advisor } from './advisor';
+import { isDemo } from './mode';
+import { setReminders } from './notify';
+import { useAccess, useCategories, useGoals, useMonthsTxs, useRecurrences } from './queries';
+import { usePrefs } from './reminder-prefs';
+import { planReminders } from './reminders';
+import { isoToday, lastMonths, shiftMonth } from './stats';
+
+function useWindow(today: string) {
+  const [y, m] = today.split('-').map(Number);
+  // Five months to learn from, this one, and the next for bills that are close.
+  const months = useMemo(() => [...lastMonths(y, m, 6), shiftMonth(y, m, 1)], [y, m]);
+  return useMonthsTxs(months);
+}
+
+/** Null while the data is loading. */
+export function useZelo() {
+  const today = isoToday();
+  const txs = useWindow(today);
+  const cats = useCategories();
+  const goals = useGoals();
+  const access = useAccess();
+  return useMemo(
+    () => (txs.data && cats.data && goals.data && !access.isLoading ? advisor({ txs: txs.data, cats: cats.data, goals: goals.data, access: access.data ?? null, today }) : null),
+    [txs.data, cats.data, goals.data, access.data, access.isLoading, today],
+  );
+}
+
+/** The reminders the phone should have right now. */
+export function usePlannedReminders() {
+  const prefs = usePrefs();
+  const txs = useWindow(isoToday());
+  const recurrences = useRecurrences();
+  const access = useAccess();
+  const over = useZelo()?.savings().find(x => x.over)?.name ?? null;
+  const list = useMemo(
+    () => (prefs && txs.data && recurrences.data && !access.isLoading ? planReminders({ txs: txs.data, recurrences: recurrences.data, access: access.data ?? null, prefs, over }) : null),
+    [prefs, txs.data, recurrences.data, access.data, access.isLoading, over],
+  );
+  return { prefs, list };
+}
+
+/** Mounted with the main tabs: keeps the phone's reminders in step with the data. */
+export function useReminderSync() {
+  const { prefs, list } = usePlannedReminders();
+  useEffect(() => {
+    if (!prefs || !list) return;
+    const t = setTimeout(() => { setReminders(prefs.on && !isDemo() ? list : []).catch(() => undefined); }, 800);
+    return () => clearTimeout(t);
+  }, [prefs, list]);
+}

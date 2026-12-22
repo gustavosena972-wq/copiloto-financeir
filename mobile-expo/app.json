@@ -28,7 +28,8 @@
     "plugins": [
       "expo-router",
       "expo-sharing",
-      "expo-iap"
+      "expo-iap",
+      ["expo-notifications", { "icon": "./assets/notification.png", "color": "#1d63d8", "enableRemoteNotifications": false }]
     ],
     "scheme": "copiloto"
   }

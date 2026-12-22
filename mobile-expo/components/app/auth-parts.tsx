@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Platform } from 'react-native';
 import Svg, { Rect } from 'react-native-svg';
 
+import { LINK } from '@/components/app/touch';
 import { Box } from '@/components/ui/box';
 import { Heading } from '@/components/ui/heading';
 import { HStack } from '@/components/ui/hstack';
@@ -54,7 +55,7 @@ export function RecoveryCode({ code }: { code: string }) {
         Guarde este código em um lugar seguro. Ele é a única forma de criar uma nova senha se você esquecer a atual, e não aparece de novo.
       </Text>
       {Platform.OS === 'web' ? (
-        <Pressable onPress={copy} className="flex-row items-center justify-center gap-2 py-1">
+        <Pressable onPress={copy} className={`${LINK} flex-row items-center justify-center gap-2 py-1`}>
           <Icon as={Copy} size="sm" className="text-primary" />
           <Text size="sm" bold className="text-primary">{copied ? 'Copiado' : 'Copiar código'}</Text>
         </Pressable>

@@ -30,7 +30,7 @@ export function Field({ label, help, ...input }: FieldProps) {
 /** A rounded card that holds a group of fields. */
 export function FormCard({ title, children }: { title?: string; children: React.ReactNode }) {
   return (
-    <VStack className="gap-4 rounded-2xl border border-border bg-card p-4">
+    <VStack className="gap-4 rounded-2xl border border-border bg-card p-5">
       {title ? <Text size="sm" bold className="text-foreground">{title}</Text> : null}
       {children}
     </VStack>
@@ -43,7 +43,7 @@ export function Chip({ label, on, onPress }: { label: string; on: boolean; onPre
       accessibilityRole="button"
       accessibilityState={{ selected: on }}
       onPress={onPress}
-      className={`flex-row items-center gap-1 rounded-full border px-4 py-2 ${on ? 'border-secondary bg-secondary' : 'border-border bg-card'}`}
+      className={`flex-row items-center gap-1 rounded-full border px-4 py-2 ${on ? 'border-secondary bg-secondary hover:bg-border' : 'border-border bg-card hover:bg-secondary'}`}
     >
       {on ? <Icon as={Check} size="xs" className="text-secondary-foreground" /> : null}
       <Text size="sm" className={on ? 'font-semibold text-secondary-foreground' : 'text-muted-foreground'}>{label}</Text>
@@ -119,7 +119,7 @@ export function DeleteButton({ label = 'Excluir', confirm = 'Toque de novo para 
       accessibilityRole="button"
       accessibilityLabel={armed ? confirm : label}
       onPress={() => (armed ? onConfirm() : setArmed(true))}
-      className={`h-12 flex-row items-center justify-center gap-2 rounded-full border ${armed ? 'border-destructive bg-destructive' : 'border-destructive/40'}`}
+      className={`h-12 flex-row items-center justify-center gap-2 rounded-full border ${armed ? 'border-destructive bg-destructive hover:opacity-80' : 'border-destructive/40 hover:bg-destructive/10'}`}
     >
       {busy ? <Spinner className={armed ? 'text-primary-foreground' : 'text-destructive'} /> : (
         <>
@@ -149,7 +149,7 @@ export function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boo
       accessibilityLabel={label}
       accessibilityState={{ checked: on }}
       onPress={() => onChange(!on)}
-      className={`h-7 w-12 justify-center rounded-full px-1 ${on ? 'bg-primary' : 'bg-muted'}`}
+      className={`h-7 w-12 justify-center rounded-full px-1 hover:opacity-80 ${on ? 'bg-primary' : 'bg-border'}`}
     >
       <Box className={`h-5 w-5 rounded-full bg-card shadow-sm ${on ? 'self-end' : 'self-start'}`} />
     </Pressable>

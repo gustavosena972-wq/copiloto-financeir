@@ -31,7 +31,7 @@ export function TxRow({ tx, category, account, divider, showDate, seenFrom, onPa
   const situation = status === 'atrasado' ? (income ? 'Não recebido' : 'Atrasado') : status === 'pendente' ? (income ? 'A receber' : 'A pagar') : null;
   return (
     <HStack className={`min-h-[68px] items-center gap-3 py-3 ${divider ? 'border-t border-border' : ''}`}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${tx.title}, ${brl(tx.amount)}`} className="min-w-0 flex-1 flex-row items-center gap-3"
+      <Pressable accessibilityRole="button" accessibilityLabel={`${tx.title}, ${brl(tx.amount)}`} className="-mx-2 min-w-0 flex-1 flex-row items-center gap-3 rounded-xl px-2 py-1 hover:bg-muted active:bg-muted"
         onPress={() => router.push({ pathname: transfer ? '/transferencia' : '/transacao', params: { id: tx.id, y: String(tx.year), m: String(tx.month) } } as never)}>
         <IconTile icon={transfer ? ArrowLeftRight : categoryIcon(category, income)} tone={plus ? 'in' : 'brand'} />
         <VStack className="min-w-0 flex-1">

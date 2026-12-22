@@ -12,7 +12,7 @@ export function accessNotice(a: Pick<Access, 'state' | 'until' | 'daysLeft' | 'r
     if (a.until) return { ended: true, title: 'Seu plano terminou', help: 'Está tudo guardado. Renove para continuar anotando.', action: 'Renovar meu plano' };
     return { ended: true, title: 'Seus 7 dias grátis terminaram', help: 'Está tudo guardado. Escolha um plano para continuar anotando.', action: 'Ver planos' };
   }
-  if (a.state === 'trial' && a.daysLeft !== null && a.daysLeft <= 2) {
+  if (a.state === 'trial' && a.daysLeft !== null && a.daysLeft <= 3) {
     return { ended: false, title: `Seu teste grátis acaba ${inDays(a.daysLeft)}`, help: 'Escolha um plano para não parar de anotar.', action: 'Ver planos' };
   }
   if (a.state === 'paid' && a.until && owner) {

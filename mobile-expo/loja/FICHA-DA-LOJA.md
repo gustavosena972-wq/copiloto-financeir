@@ -29,6 +29,8 @@ PLANEJAMENTO
 • Quanto falta pagar e quanto deve sobrar no mês
 • Metas com prazo e quanto guardar por mês
 • Relatórios do mês, do ano e por categoria
+• O Zelo compara o mês com o seu normal e mostra onde economizar
+• Lembretes no celular: contas para pagar e fechamento do mês (você liga se quiser)
 
 SEUS DADOS
 • Importação de extrato em OFX e CSV

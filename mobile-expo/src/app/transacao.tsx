@@ -178,7 +178,7 @@ export default function TransactionForm() {
         {more ? (
           <VStack className="gap-4">
         {kind === 'despesa' && !editing ? (
-          <HStack className="items-center gap-3 rounded-2xl border border-border bg-card p-4">
+          <HStack className="items-center gap-3 rounded-2xl border border-border bg-card p-5">
             <IconTile icon={CalendarDays} tone="brand" />
             <VStack className="flex-1">
               <Text size="sm" bold className="text-foreground">Parcelas</Text>
@@ -187,11 +187,11 @@ export default function TransactionForm() {
               </Text>
             </VStack>
             <HStack className="items-center gap-2 rounded-full bg-muted p-1">
-              <Pressable accessibilityLabel="Menos parcelas" onPress={() => setInstallments(n => Math.max(1, n - 1))} className="h-9 w-9 items-center justify-center rounded-full bg-card">
+              <Pressable accessibilityLabel="Menos parcelas" onPress={() => setInstallments(n => Math.max(1, n - 1))} className="hover:bg-border h-9 w-9 items-center justify-center rounded-full bg-card">
                 <Icon as={Minus} size="sm" className="text-foreground" />
               </Pressable>
               <Text bold className="w-6 text-center text-foreground">{installments}</Text>
-              <Pressable accessibilityLabel="Mais parcelas" onPress={() => setInstallments(n => Math.min(30, n + 1))} className="h-9 w-9 items-center justify-center rounded-full bg-card">
+              <Pressable accessibilityLabel="Mais parcelas" onPress={() => setInstallments(n => Math.min(30, n + 1))} className="hover:bg-border h-9 w-9 items-center justify-center rounded-full bg-card">
                 <Icon as={Plus} size="sm" className="text-foreground" />
               </Pressable>
             </HStack>
