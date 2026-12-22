@@ -102,6 +102,9 @@ try:
     api('/rest/v1/rpc/criar_familia', {'p_nome': 'Teste'}, token)
     adb('root'); adb('wait-for-device')
     adb('install', '-r', APK)
+    # The emulator's own launcher hangs, and its warning takes the keys meant for the app.
+    adb('shell', 'settings', 'put', 'global', 'hide_error_dialogs', '1')
+    adb('shell', 'am', 'broadcast', '-a', 'android.intent.action.CLOSE_SYSTEM_DIALOGS', check=False)
     adb('logcat', '-c', check=False)
     launch()
     find('Entrar', 120); shot('1-entrar')
@@ -121,5 +124,7 @@ finally:
     shot('fim')
     api('/rest/v1/rpc/excluir_minha_conta', {}, token)
     print('conta de teste apagada')
+if f'ANR in {PKG}' in adb('logcat', '-d', check=False):
+    print('aviso: o app ficou sem responder em algum momento')
 if PKG in adb('logcat', '-d', '-b', 'crash', check=False):
     raise SystemExit('o app fechou sozinho depois do teste')
