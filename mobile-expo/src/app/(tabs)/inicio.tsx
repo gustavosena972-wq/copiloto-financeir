@@ -49,15 +49,15 @@ function Hero({ month, balance, income, expenses, spend }: { month: string; bala
         ))}
       </HStack>
       {spend ? (
-        <HStack className="items-center justify-between gap-3 border-t border-white/20 pt-4">
+        <HStack className={`justify-between gap-3 border-t border-white/20 pt-4 ${narrow ? 'flex-col' : 'items-end'}`}>
           <VStack className="min-w-0 shrink">
             <Text size="sm" className="text-white/80">Ainda dá para gastar</Text>
             <Text size="xl" bold className="text-white">{brl(spend.total)}</Text>
           </VStack>
           {spend.total > 0 && spend.daysLeft > 1 ? (
-            <VStack className="items-end">
-              <Text bold className="text-white">{brl(spend.perDay)} por dia</Text>
-              <Text size="sm" className="text-white/80">até o dia {spend.lastDay}</Text>
+            <VStack className={narrow ? '' : 'items-end'}>
+              <Text size="sm" className="text-white/80">Até o dia {spend.lastDay}</Text>
+              <Text bold className="leading-7 text-white">{brl(spend.perDay)} por dia</Text>
             </VStack>
           ) : null}
         </HStack>
