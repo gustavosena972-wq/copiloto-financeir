@@ -7,6 +7,7 @@ import { RefreshControl, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AccessBanner } from '@/components/app/access-banner';
+import { DemoBanner } from '@/components/app/demo-banner';
 import { useTouch } from '@/components/app/touch';
 import { Box } from '@/components/ui/box';
 import { Fab, FabIcon } from '@/components/ui/fab';
@@ -20,7 +21,7 @@ import { VStack } from '@/components/ui/vstack';
 
 type Body = { loading?: boolean; error?: unknown; onRefresh?: () => Promise<unknown>; children: React.ReactNode };
 
-function Content({ loading, error, onRefresh, children, bottomPad }: Body & { bottomPad: number }) {
+function Content({ loading, error, onRefresh, children, bottomPad, top }: Body & { bottomPad: number; top?: React.ReactNode }) {
   const [refreshing, setRefreshing] = React.useState(false);
   return (
     <ScrollView
@@ -30,6 +31,7 @@ function Content({ loading, error, onRefresh, children, bottomPad }: Body & { bo
         <RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await onRefresh(); setRefreshing(false); }} />
       ) : undefined}
     >
+      {top}
       {loading ? (
         <Box className="items-center py-16"><Spinner className="text-primary" /></Box>
       ) : error ? (
@@ -72,7 +74,7 @@ export function TabScreen({ profile = true, title, badge, header, fab, ...body }
         {header}
       </VStack>
       <AccessBanner />
-      <Content {...body} bottomPad={fab ? 120 : 32} />
+      <Content {...body} bottomPad={fab ? 120 : 32} top={profile ? <DemoBanner /> : undefined} />
       {fab ? (
         <AddButton {...fab} />
       ) : null}

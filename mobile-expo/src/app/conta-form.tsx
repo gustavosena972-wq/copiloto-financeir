@@ -70,7 +70,7 @@ export default function AccountForm() {
           </FormCard>
         ) : null}
         <FormCard>
-          <Field label="Nome" value={nome} onChangeText={setNome} placeholder={card ? 'Ex.: Cartão Roxo' : 'Ex.: Conta do banco'} maxLength={60} />
+          <Field label="Nome" value={nome} onChangeText={setNome} placeholder={card ? 'Ex.: Cartão do banco' : 'Ex.: Conta do banco'} maxLength={60} />
           {card ? (
             <>
               <Field label="Limite (R$)" value={limite} onChangeText={setLimite} placeholder="0,00" keyboardType="decimal-pad" />

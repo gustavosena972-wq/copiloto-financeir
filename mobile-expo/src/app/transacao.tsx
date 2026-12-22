@@ -3,7 +3,7 @@ import { CalendarDays, ChevronDown, ChevronUp, Landmark, Minus, Plus, Tag as Tag
 import React, { useEffect, useMemo, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
 
-import { ChipMulti, ChipPick, DeleteButton, ErrorBox, Field, FormCard, PrimaryButton } from '@/components/app/form';
+import { Chip, ChipMulti, ChipPick, DeleteButton, ErrorBox, Field, FormCard, PrimaryButton } from '@/components/app/form';
 import { IconTile, SegmentedTabs } from '@/components/app/kit';
 import { goBack, InnerScreen } from '@/components/app/shell';
 import { HStack } from '@/components/ui/hstack';
@@ -12,6 +12,7 @@ import { Input, InputField } from '@/components/ui/input';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import { ensureCategory } from '@/lib/categories';
 import { formatDate, parseMoney } from '@/lib/create-rules';
 import { useAccounts, useCategories, useMonthTxs, useTags, useWrite } from '@/lib/queries';
 import { repo } from '@/lib/repo';
@@ -47,6 +48,7 @@ export default function TransactionForm() {
   const [title, setTitle] = useState('');
   const [dateText, setDateText] = useState(formatDate(now));
   const [categoryId, setCategoryId] = useState<string | null>(null);
+  const [newCat, setNewCat] = useState<string | null>(null); // name being typed, null when closed
   const [accountId, setAccountId] = useState<string | null>(null);
   const [tagIds, setTagIds] = useState<string[]>([]);
   const [status, setStatus] = useState<'pago' | 'pendente'>('pago');
@@ -79,7 +81,7 @@ export default function TransactionForm() {
   const yesterday = formatDate(new Date(now.getTime() - 864e5));
   const noun = kind === 'despesa' ? 'gasto' : 'entrada';
   const tint = kind === 'despesa' ? 'text-destructive' : 'text-success';
-  const changeKind = (k: 'despesa' | 'receita') => { setKind(k); setCategoryId(null); if (k === 'receita') setInstallments(1); };
+  const changeKind = (k: 'despesa' | 'receita') => { setKind(k); setCategoryId(null); setNewCat(null); if (k === 'receita') setInstallments(1); };
 
   // A card purchase is owed until the bill is paid.
   const isCard = accounts.data?.find(a => a.id === accountId)?.tipo === 'cartao';
@@ -94,8 +96,9 @@ export default function TransactionForm() {
     const v = check(txSchema, { title, amount: amountText, date: dateText, installments, note });
     if (!v.ok) { setError(v.error); return; }
     try {
+      const category = newCat?.trim() ? await ensureCategory(newCat, kind) : categoryId;
       await save.mutateAsync({
-        kind, title: v.data.title, amount: v.data.amount, date: v.data.date, status, categoryId, accountId, tagIds,
+        kind, title: v.data.title, amount: v.data.amount, date: v.data.date, status, categoryId: category, accountId, tagIds,
         installments: editing ? 1 : installments, note: v.data.note || null,
       });
       goBack('/lancamentos');
@@ -152,9 +155,11 @@ export default function TransactionForm() {
 
         <FormCard>
           <Label icon={TagIcon}>Categoria</Label>
-          {visibleCats.length
-            ? <ChipPick options={visibleCats.map(c => ({ key: c.id, label: c.nome }))} value={categoryId} onChange={setCategoryId} />
-            : <Text size="sm" className="text-muted-foreground">Nenhuma categoria. Crie em Mais › Perfil › Categorias e tags.</Text>}
+          <HStack className="flex-wrap gap-2">
+            {visibleCats.map(c => <Chip key={c.id} label={c.nome} on={categoryId === c.id} onPress={() => { setNewCat(null); setCategoryId(categoryId === c.id ? null : c.id); }} />)}
+            <Chip label={newCat === null ? '+ Nova' : 'Nova'} on={newCat !== null} onPress={() => { setNewCat(n => (n === null ? '' : null)); setCategoryId(null); }} />
+          </HStack>
+          {newCat !== null ? <Field label="Nome da nova categoria" value={newCat} onChangeText={setNewCat} placeholder={kind === 'despesa' ? 'Ex.: Mercado' : 'Ex.: Vendas'} maxLength={40} /> : null}
           {(accounts.data ?? []).length ? (
             <>
               <Label icon={Landmark}>{kind === 'despesa' ? 'Pago com' : 'Recebido em'}</Label>

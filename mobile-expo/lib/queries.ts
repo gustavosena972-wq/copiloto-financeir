@@ -3,6 +3,7 @@ import { QueryClient, useMutation, useQuery } from '@tanstack/react-query';
 
 import { isDemo } from './mode';
 import { repo } from './repo';
+import { demoIsSample } from './repo-demo';
 
 export const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1 }, mutations: { retry: 0 } },
@@ -23,6 +24,9 @@ export const useBalances = () => useQuery({ queryKey: k('balances'), queryFn: ()
 export const useGoals = () => useQuery({ queryKey: k('goals'), queryFn: () => repo().goals() });
 export const useBudgets = (y: number, m: number) => useQuery({ queryKey: k('budgets', y, m), queryFn: () => repo().budgets(y, m) });
 export const useRecurrences = () => useQuery({ queryKey: k('recurrences'), queryFn: () => repo().recurrences() });
+
+/** True while the demo still shows the sample data. */
+export const useDemoSample = () => useQuery({ queryKey: k('sample'), queryFn: async () => isDemo() && demoIsSample() });
 
 /** Several months at once (dashboard chart, reports across a year boundary). */
 export const useMonthsTxs = (months: { year: number; month: number }[]) =>

@@ -37,8 +37,8 @@ const accounts: Account[] = [
   { id: 'a1', nome: 'Conta corrente', tipo: 'conta', saldoInicial: 2400, limite: null, diaFechamento: null, diaVencimento: null, ativa: true },
   { id: 'a2', nome: 'Poupança', tipo: 'investimento', saldoInicial: 8000, limite: null, diaFechamento: null, diaVencimento: null, ativa: true },
   { id: 'a3', nome: 'Carteira', tipo: 'dinheiro', saldoInicial: 2100, limite: null, diaFechamento: null, diaVencimento: null, ativa: true },
-  { id: 'k1', nome: 'Cartão Roxo', tipo: 'cartao', saldoInicial: 0, limite: 5000, diaFechamento: 3, diaVencimento: 10, ativa: true },
-  { id: 'k2', nome: 'Cartão Azul', tipo: 'cartao', saldoInicial: 0, limite: 2500, diaFechamento: 20, diaVencimento: 27, ativa: true },
+  { id: 'k1', nome: 'Cartão principal', tipo: 'cartao', saldoInicial: 0, limite: 5000, diaFechamento: 3, diaVencimento: 10, ativa: true },
+  { id: 'k2', nome: 'Cartão reserva', tipo: 'cartao', saldoInicial: 0, limite: 2500, diaFechamento: 20, diaVencimento: 27, ativa: true },
 ];
 const goals: Goal[] = [
   { id: 'g1', nome: 'Reserva de emergência', tipo: 'reserva_emergencia', alvo: 15000, atual: 9200, prazo: iso(TY + 1, 6, 30) },
@@ -93,6 +93,30 @@ for (let back = 5; back >= 0; back--) {
 for (const c of ['c1', 'c2', 'c3', 'c4', 'c5', 'c6']) {
   const plan: Record<string, number> = { c1: 2600, c2: 1300, c3: 600, c4: 250, c5: 300, c6: 80 };
   budgets.set(`${TY}-${TM}-${c}`, plan[c]);
+}
+
+// The sample is saved once, so each visit to the demo starts the same way.
+const lists: unknown[][] = [categories, tags, accounts, goals, recurrences, txs];
+const sample = JSON.stringify([...lists, [...budgets], profile]);
+let isSample = true;
+
+export const demoIsSample = () => isSample;
+
+export function resetDemo() {
+  const saved = JSON.parse(sample) as unknown[][];
+  lists.forEach((l, k) => l.splice(0, l.length, ...saved[k]));
+  budgets.clear();
+  for (const [key, v] of saved[lists.length] as [string, number][]) budgets.set(key, v);
+  Object.assign(profile, saved[lists.length + 1]);
+  isSample = true;
+}
+
+/** Leaves the demo as a new account: only the basic categories. */
+export function clearDemo() {
+  resetDemo();
+  for (const l of [tags, accounts, goals, recurrences, txs]) l.length = 0;
+  budgets.clear();
+  isSample = false;
 }
 
 const wait = <T>(value: T) => new Promise<T>(r => setTimeout(() => r(structuredCloneSafe(value)), 120));

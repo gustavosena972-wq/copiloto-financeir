@@ -1,6 +1,6 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { ReceiptText, Search, SlidersHorizontal, X } from 'lucide-react-native';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 
 import { ChipPick } from '@/components/app/form';
 import { EmptyState, MonthPill, SegmentedTabs } from '@/components/app/kit';
@@ -14,7 +14,8 @@ import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { usePeriod } from '@/lib/period';
-import { useAccounts, useCategories, useMonthTxs, useTags } from '@/lib/queries';
+import { useAccounts, useCategories, useMonthTxs, useTags, useWrite } from '@/lib/queries';
+import { repo } from '@/lib/repo';
 import { brl, filterTxs, groupByDay, totals, TxFilter } from '@/lib/stats';
 
 const KINDS = [
@@ -24,6 +25,8 @@ const KINDS = [
   { key: 'apagar', label: 'A pagar' },
 ] as const;
 
+const TOTAL_LABEL = { entradas: 'Total que entrou', saidas: 'Total que saiu', apagar: 'Falta pagar' };
+
 export default function Transactions() {
   const p = usePeriod();
   const txs = useMonthTxs(p.year, p.month);
@@ -32,6 +35,15 @@ export default function Transactions() {
   const accounts = useAccounts();
   const [kind, setKind] = useState<TxFilter>('todos');
   const [search, setSearch] = useState('');
+  const pay = useWrite((id: string) => repo().setPaid([id], true));
+
+  // "Ver todas" on the first tab opens this one already filtered.
+  const { ver } = useLocalSearchParams<{ ver?: string }>();
+  useEffect(() => {
+    if (ver !== 'apagar') return;
+    setKind('apagar');
+    router.setParams({ ver: undefined });
+  }, [ver]);
   const [open, setOpen] = useState(false);
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [tagId, setTagId] = useState<string | null>(null);
@@ -116,17 +128,24 @@ export default function Transactions() {
           </HStack>
         ) : null}
 
+        {list.length && kind !== 'todos' && !(extra || search) ? (
+          <HStack className="items-center justify-between px-1">
+            <Text className="text-muted-foreground">{TOTAL_LABEL[kind]}</Text>
+            <Text size="xl" bold className={kind === 'entradas' ? 'text-success' : 'text-foreground'}>{brl(kind === 'entradas' ? t.income : kind === 'saidas' ? t.expenses : t.toPay)}</Text>
+          </HStack>
+        ) : null}
+
         {groups.length === 0 ? (
           <EmptyState
             icon={ReceiptText}
-            title={(txs.data ?? []).length ? 'Nada com esses filtros' : 'Nenhuma transação neste mês'}
-            help={(txs.data ?? []).length ? 'Troque ou limpe os filtros para ver as outras.' : 'Toque em + para registrar uma entrada ou uma despesa.'}
+            title={kind === 'apagar' && !(extra || search) ? 'Nada a pagar neste mês' : (txs.data ?? []).length ? 'Nada com esses filtros' : 'Nenhuma transação neste mês'}
+            help={kind === 'apagar' && !(extra || search) ? 'Gastos anotados como “A pagar” aparecem aqui.' : (txs.data ?? []).length ? 'Troque ou limpe os filtros para ver as outras.' : 'Toque em + para anotar um gasto ou uma entrada.'}
           />
         ) : groups.map(g => (
           <VStack key={g.date ?? 'sem-data'} className="gap-2">
             <Text size="xs" bold className="px-1 uppercase tracking-wider text-muted-foreground">{g.label}</Text>
             <Box className="rounded-2xl border border-border bg-card px-4">
-              {g.items.map((tx, i) => <TxRow key={tx.id} tx={tx} category={catName.get(tx.categoryId ?? '')} divider={i > 0} />)}
+              {g.items.map((tx, i) => <TxRow key={tx.id} tx={tx} category={catName.get(tx.categoryId ?? '')} divider={i > 0} onPay={kind === 'apagar' ? () => pay.mutate(tx.id) : undefined} />)}
             </Box>
           </VStack>
         ))}

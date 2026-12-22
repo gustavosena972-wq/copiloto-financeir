@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { ArrowDownRight, ArrowUpRight, CalendarClock, PieChart } from 'lucide-react-native';
+import { ArrowDownRight, ArrowUpRight, CalendarClock, ChevronRight, Landmark, PenLine, PieChart, Wallet } from 'lucide-react-native';
 import React, { useEffect, useMemo } from 'react';
 
 import { CategoryDonut, MonthBars } from '@/components/app/charts';
@@ -41,6 +41,12 @@ function Hero({ month, balance, income, expenses }: { month: string; balance: nu
   );
 }
 
+const STEPS = [
+  { icon: Landmark, title: 'Cadastre sua conta', help: 'Banco, carteira ou poupança', route: '/conta-form' },
+  { icon: PenLine, title: 'Anote um gasto ou uma entrada', help: 'O app soma tudo para você', route: '/transacao' },
+  { icon: Wallet, title: 'Defina um limite de gasto', help: 'Se quiser, por exemplo, com mercado', route: '/orcamento' },
+];
+
 export default function Dashboard() {
   const p = usePeriod();
   const months = useMemo(() => lastMonths(p.year, p.month, 6), [p.year, p.month]);
@@ -66,8 +72,8 @@ export default function Dashboard() {
     .filter(x => x.kind === 'despesa' && x.status !== 'pago' && x.date && x.date <= limit)
     .sort((a, b) => String(a.date).localeCompare(String(b.date)))
     .slice(0, 4);
-  const catName = new Map((cats.data ?? []).map(c => [c.id, c.nome]));
   const goal = (goals.data ?? []).slice().sort((a, b) => b.atual / b.alvo - a.atual / a.alvo)[0];
+  const empty = !txs.data?.length; // nothing noted in the last six months: show the first steps, not blank charts
   const trial = profile.data?.trialDaysLeft;
 
   return (
@@ -88,43 +94,61 @@ export default function Dashboard() {
       <VStack className="gap-5">
         <Hero month={MONTHS[p.month - 1]} balance={t.balance} income={t.income} expenses={t.expenses} />
 
-        <Section title="Últimos 6 meses">
-          <MonthBars data={bars} />
-        </Section>
+        {empty ? (
+          <Section title="Por onde começar">
+            <Box>
+              {STEPS.map((x, k) => (
+                <Pressable key={x.title} accessibilityRole="button" onPress={() => router.push(x.route as never)}>
+                  <ListItem divider={k > 0} media={<IconTile icon={x.icon} tone="brand" />} title={x.title} description={x.help}
+                    trailing={<Icon as={ChevronRight} size="md" className="text-muted-foreground" />} />
+                </Pressable>
+              ))}
+            </Box>
+          </Section>
+        ) : (
+          <>
+            <Section title="Últimos 6 meses">
+              <MonthBars data={bars} />
+            </Section>
 
-        <Section title="Para onde foi o dinheiro" action="Relatórios" onAction={() => router.push('/relatorios')}>
-          {slices.length ? <CategoryDonut slices={slices} total={t.expenses} /> : <EmptyState icon={PieChart} title="Sem gastos neste mês" help="Os gastos aparecem aqui por categoria." />}
-        </Section>
+            <Section title="Para onde foi o dinheiro" action="Relatórios" onAction={() => router.push('/relatorios')}>
+              {slices.length ? <CategoryDonut slices={slices} total={t.expenses} /> : <EmptyState icon={PieChart} title="Sem gastos neste mês" help="Os gastos aparecem aqui por categoria." />}
+            </Section>
 
-        <Section title="Próximas contas" action="Ver todas" onAction={() => router.navigate('/lancamentos')}>
-          {upcoming.length ? upcoming.map((b, k) => {
-            const late = effectiveStatus(b) === 'atrasado';
-            return (
-              <ListItem
-                key={b.id}
-                divider={k > 0}
-                media={<IconTile icon={CalendarClock} tone="out" />}
-                title={b.title}
-                description={`${catName.get(b.categoryId ?? '') ?? 'Sem categoria'} · ${late ? 'venceu' : 'vence'} ${shortDate(b.date)}`}
-                trailing={<Text bold className={late ? 'text-destructive' : 'text-foreground'}>{brl(b.amount)}</Text>}
-              />
-            );
-          }) : <Text size="sm" className="text-muted-foreground">Nenhuma conta vencendo nos próximos 7 dias.</Text>}
-        </Section>
+            {upcoming.length ? (
+              <Section title="Contas a pagar" action="Ver todas" onAction={() => router.navigate({ pathname: '/lancamentos', params: { ver: 'apagar' } })}>
+                {upcoming.map((b, k) => {
+                  const late = effectiveStatus(b) === 'atrasado';
+                  return (
+                    <Pressable key={b.id} accessibilityRole="button" onPress={() => router.push({ pathname: '/transacao', params: { id: b.id, y: String(b.year), m: String(b.month) } } as never)}>
+                      <ListItem
+                        divider={k > 0}
+                        media={<IconTile icon={CalendarClock} tone="out" />}
+                        title={b.title}
+                        description={`${late ? 'Venceu' : 'Vence'} em ${shortDate(b.date)}`}
+                        trailing={<Text bold className={late ? 'text-destructive' : 'text-foreground'}>{brl(b.amount)}</Text>}
+                      />
+                    </Pressable>
+                  );
+                })}
+              </Section>
+            ) : null}
 
-        <Section title="Orçamento do mês" action={lines.length ? 'Ajustar' : 'Criar'} onAction={() => router.push('/orcamento')}>
-          {lines.length ? lines.map(l => (
-            <VStack key={l.category.id} className="gap-1.5">
-              <HStack className="justify-between">
-                <Text size="sm" className="text-foreground">{l.category.nome}</Text>
-                <Text size="sm" className={l.left < 0 ? 'font-semibold text-destructive' : 'text-muted-foreground'}>
-                  {brl(l.spent)} de {brl(l.planned)}
-                </Text>
-              </HStack>
-              <Bar ratio={l.ratio} tone="auto" />
-            </VStack>
-          )) : <Text size="sm" className="text-muted-foreground">Defina quanto quer gastar em cada categoria e acompanhe aqui.</Text>}
-        </Section>
+            <Section title="Orçamento do mês" action={lines.length ? 'Ver tudo' : 'Adicionar'} onAction={() => router.push('/orcamento')}>
+              {lines.length ? lines.map(l => (
+                <VStack key={l.category.id} className="gap-1.5">
+                  <HStack className="justify-between">
+                    <Text size="sm" className="text-foreground">{l.category.nome}</Text>
+                    <Text size="sm" className={l.left < 0 ? 'font-semibold text-destructive' : 'text-muted-foreground'}>
+                      {l.left >= 0 ? `Resta ${brl(l.left)}` : `Passou ${brl(-l.left)}`}
+                    </Text>
+                  </HStack>
+                  <Bar ratio={l.ratio} tone="auto" />
+                </VStack>
+              )) : <Text size="sm" className="text-muted-foreground">Diga até quanto quer gastar, por exemplo, com mercado. O app soma os gastos e mostra quanto resta.</Text>}
+            </Section>
+          </>
+        )}
 
         {goal ? (
           <Pressable onPress={() => router.navigate('/metas')}>

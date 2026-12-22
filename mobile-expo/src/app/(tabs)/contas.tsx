@@ -46,16 +46,12 @@ export default function AccountsTab() {
     >
       {view === 'contas' ? (
         <VStack className="gap-5">
-          <VStack className="gap-1 rounded-3xl bg-primary p-5">
-            <Text size="sm" className="text-white/80">Saldo somado das contas</Text>
-            <Text className="text-3xl font-bold text-white">{brl(total)}</Text>
-            <Text size="xs" className="text-white/70">Considera só o que já foi pago ou recebido.</Text>
-          </VStack>
-          {banks.length > 1 ? (
-            <Pressable accessibilityRole="button" onPress={() => router.push('/transferencia')} className="flex-row items-center justify-center gap-2 rounded-2xl border border-border bg-card hover:bg-secondary active:bg-secondary py-3">
-              <Icon as={ArrowLeftRight} size="md" className="text-primary" />
-              <Text bold className="text-primary">Transferir entre contas</Text>
-            </Pressable>
+          {banks.length ? (
+            <VStack className="gap-1 rounded-3xl bg-primary p-5">
+              <Text size="sm" className="text-white/80">Saldo somado das contas</Text>
+              <Text className="text-3xl font-bold text-white">{brl(total)}</Text>
+              <Text size="xs" className="text-white/70">Considera só o que já foi pago ou recebido.</Text>
+            </VStack>
           ) : null}
           {banks.length ? (
             <Box className="rounded-2xl border border-border bg-card px-4">
@@ -71,7 +67,13 @@ export default function AccountsTab() {
                 </Pressable>
               ))}
             </Box>
-          ) : <EmptyState icon={Landmark} title="Nenhuma conta ainda" help="Cadastre suas contas para ver o saldo de cada uma." />}
+          ) : <EmptyState icon={Landmark} title="Nenhuma conta ainda" help="Toque em + e cadastre onde seu dinheiro está: banco, carteira ou poupança. O saldo muda sozinho com o que você anotar." />}
+          {banks.length > 1 ? (
+            <Pressable accessibilityRole="button" onPress={() => router.push('/transferencia')} className="flex-row items-center justify-center gap-2 rounded-2xl border border-border bg-card hover:bg-secondary active:bg-secondary py-3">
+              <Icon as={ArrowLeftRight} size="md" className="text-primary" />
+              <Text bold className="text-primary">Transferir entre contas</Text>
+            </Pressable>
+          ) : null}
         </VStack>
       ) : (
         <VStack className="gap-4">
@@ -107,7 +109,7 @@ export default function AccountsTab() {
                 </VStack>
               </Pressable>
             );
-          }) : <EmptyState icon={CreditCard} title="Nenhum cartão ainda" help="Cadastre seus cartões para acompanhar as faturas e o limite." />}
+          }) : <EmptyState icon={CreditCard} title="Nenhum cartão ainda" help="Toque em + e cadastre um cartão. As compras que você anotar nele entram na fatura." />}
         </VStack>
       )}
     </TabScreen>

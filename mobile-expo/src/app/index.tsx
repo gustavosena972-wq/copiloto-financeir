@@ -16,6 +16,7 @@ import { VStack } from '@/components/ui/vstack';
 import { APP_NAME } from '@/lib/config';
 import { mfaLogin, needsSecondFactor, signIn, signOut } from '@/lib/auth';
 import { isDemo, setDemo } from '@/lib/mode';
+import { resetDemo } from '@/lib/repo-demo';
 import { queryClient } from '@/lib/queries';
 import { supabase } from '@/lib/supabase';
 
@@ -63,7 +64,7 @@ export default function LoginScreen() {
     router.replace('/inicio');
   }
 
-  const demo = () => { setDemo(true); queryClient.clear(); router.replace('/inicio'); };
+  const demo = () => { resetDemo(); setDemo(true); queryClient.clear(); router.replace('/inicio'); };
 
   return (
     <SafeAreaView style={{ flex: 1 }} className="bg-background">
