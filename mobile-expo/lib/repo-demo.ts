@@ -53,7 +53,7 @@ const recurrences: Recurrence[] = [
   { id: 'r5', descricao: 'Seguro do carro', tipo: 'despesa', valor: 1320, categoryId: 'c3', accountId: 'a1', frequencia: 'anual', diaMes: 12, dataInicio: iso(TY - 1, 3, 12), ativa: false },
 ];
 const budgets = new Map<string, number>(); // key `${y}-${m}-${categoryId}`
-const profile: Profile = { nome: 'Visitante', username: 'demonstracao', moeda: 'BRL', trialDaysLeft: 5 };
+const profile: Profile = { nome: 'Visitante', emoji: null, username: 'demonstracao', moeda: 'BRL', trialDaysLeft: 5 };
 
 const txs: Tx[] = [];
 function add(y: number, m: number, d: number, kind: 'receita' | 'despesa', title: string, amount: number, categoryId: string | null, accountId: string | null, extra: Partial<Tx> = {}) {
@@ -130,7 +130,7 @@ function addMonths(isoDate: string, n: number) {
 
 export const demoRepo: Repo = {
   profile: () => wait(profile),
-  async updateProfile(p) { profile.nome = p.nome; },
+  async updateProfile(p) { Object.assign(profile, p); },
   access: () => wait<Access>({ state: 'trial', plan: null, until: null, daysLeft: 5, role: 'dono', userId: 'demo', familyId: 'demo', memberCount: 1, memberLimit: 1 }),
   members: () => wait<Member[]>([{ id: 'm1', nome: profile.nome, papel: 'dono' }]),
   async createInvite() { return 'DEMO-4821'; },

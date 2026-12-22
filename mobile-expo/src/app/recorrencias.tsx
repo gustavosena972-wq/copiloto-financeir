@@ -55,23 +55,23 @@ export default function Recurrences() {
         id: cur?.id, tipo, descricao: v.data.descricao, valor: v.data.valor, diaMes: v.data.diaMes, frequencia: freq,
         categoryId, accountId, dataInicio: cur?.dataInicio ?? isoToday(), ativa: cur?.ativa ?? true,
       });
-      setEditing(null); setMsg('Recorrência salva.');
+      setEditing(null); setMsg('Conta fixa salva.');
     } catch (e) { setError((e as Error).message); }
   }
   async function run() {
     setError(null); setMsg(null);
     try {
       const n = await generate.mutateAsync(undefined) as number;
-      setMsg(n ? `${n} ${n === 1 ? 'transação criada' : 'transações criadas'} em ${p.label.toLowerCase()}.` : `Nada a criar: ${p.label.toLowerCase()} já tem as recorrências.`);
+      setMsg(n ? `${n} ${n === 1 ? 'conta anotada' : 'contas anotadas'} em ${p.label.toLowerCase()}. Veja em Transações.` : `${p.label} já está com todas anotadas.`);
     } catch (e) { setError((e as Error).message); }
   }
 
   if (editing) {
     return (
-      <InnerScreen title={editing === 'new' ? 'Nova recorrência' : 'Editar recorrência'} fallback="/mais"
+      <InnerScreen title={editing === 'new' ? 'Nova conta fixa' : 'Editar conta fixa'} fallback="/mais"
         footer={<PrimaryButton label="Salvar" onPress={submit} busy={save.isPending} />}>
         <VStack className="gap-4">
-          <SegmentedTabs options={[{ key: 'despesa', label: 'Despesa' }, { key: 'receita', label: 'Receita' }] as const} value={tipo} onChange={v => { setTipo(v); setCategoryId(null); }} />
+          <SegmentedTabs options={[{ key: 'receita', label: 'Entrada' }, { key: 'despesa', label: 'Gasto' }] as const} value={tipo} onChange={v => { setTipo(v); setCategoryId(null); }} />
           <FormCard>
             <Field label="Descrição" value={descricao} onChangeText={setDescricao} placeholder="Ex.: Aluguel, Netflix, Salário" maxLength={160} />
             <HStack className="gap-3">
@@ -95,7 +95,7 @@ export default function Recurrences() {
           </FormCard>
           <ErrorBox message={error} />
           {editing !== 'new' ? (
-            <DeleteButton label="Excluir recorrência" onConfirm={async () => {
+            <DeleteButton label="Excluir conta fixa" onConfirm={async () => {
               try { await remove.mutateAsync(editing.id); setEditing(null); } catch (e) { setError((e as Error).message); }
             }} busy={remove.isPending} />
           ) : null}
@@ -109,16 +109,19 @@ export default function Recurrences() {
   const monthly = items.filter(r => r.ativa && r.tipo === 'despesa' && r.frequencia === 'mensal').reduce((a, r) => a + r.valor, 0);
 
   return (
-    <InnerScreen title="Recorrências" fallback="/mais" loading={list.isLoading} error={list.error}
-      footer={<PrimaryButton label="Nova recorrência" onPress={() => open('new')} />}>
+    <InnerScreen title="Contas fixas" fallback="/mais" loading={list.isLoading} error={list.error}
+      footer={<PrimaryButton label="Adicionar conta fixa" onPress={() => open('new')} />}>
       <VStack className="gap-5">
-        <VStack className="gap-3 rounded-3xl bg-primary p-5">
-          <Text size="sm" className="text-white/80">Contas fixas e assinaturas por mês</Text>
-          <Text className="text-3xl font-bold text-white">{brl(monthly)}</Text>
-          <Pressable onPress={run} className="items-center rounded-full bg-white/20 py-3">
-            <Text bold className="text-white">{generate.isPending ? 'Criando…' : `Lançar em ${p.label.toLowerCase()}`}</Text>
-          </Pressable>
-        </VStack>
+        {items.length ? (
+          <VStack className="gap-3 rounded-3xl bg-primary p-5">
+            <Text size="sm" className="text-white/80">Seus gastos fixos por mês</Text>
+            <Text className="text-3xl font-bold text-white">{brl(monthly)}</Text>
+            <Text size="xs" className="text-white/80">Toque abaixo uma vez por mês. O que já estiver anotado não repete.</Text>
+            <Pressable accessibilityRole="button" onPress={run} className="items-center rounded-full bg-white/20 py-3">
+              <Text bold className="text-white">{generate.isPending ? 'Anotando…' : `Anotar todas em ${p.label.toLowerCase()}`}</Text>
+            </Pressable>
+          </VStack>
+        ) : null}
         <Notice message={msg} />
         <ErrorBox message={error} />
         {items.length ? items.map(r => (
@@ -130,7 +133,7 @@ export default function Recurrences() {
             </Pressable>
             <Switch on={r.ativa} onChange={on => toggle.mutate({ id: r.id, on })} label={`${r.descricao} ativa`} />
           </HStack>
-        )) : <EmptyState icon={Repeat} title="Nenhuma recorrência" help="Cadastre aluguel, assinaturas e salário para lançar todo mês com um toque." />}
+        )) : <EmptyState icon={Repeat} buddy="moeda" title="O que se repete todo mês?" help="Aluguel, internet, salário. Você cadastra uma vez e não precisa anotar de novo a cada mês: é só tocar em um botão." />}
       </VStack>
     </InnerScreen>
   );

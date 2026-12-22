@@ -5,7 +5,7 @@ import {
   Access, Account, AccountInput, Budget, Category, Goal, GoalInput, ImportItem, Kind, Member, PlanKey, Profile, Recurrence, RecurrenceInput, Repo, Status, Tag, TransferInput, Tx, TxInput,
 } from './types';
 
-type Fam = { familyId: string; userId: string; username: string | null; createdAt: string; accessUntil: string | null };
+type Fam = { familyId: string; userId: string; username: string | null; emoji: string | null; createdAt: string; accessUntil: string | null };
 let famCache: Promise<Fam> | null = null;
 
 /** Forget the cached family, e.g. after logout or when another account signs in. */
@@ -25,7 +25,7 @@ async function loadFam(): Promise<Fam> {
   if (error) throw error;
   if (!member) throw new Error('Sua conta ainda não está ligada a uma família. Abra Mais → Família para concluir.');
   const fam = member.familias as { acesso_ate?: string | null } | null;
-  return { familyId: member.familia_id, userId: user.id, username: usernameFrom(user.email), createdAt: user.created_at, accessUntil: fam?.acesso_ate ?? null };
+  return { familyId: member.familia_id, userId: user.id, username: usernameFrom(user.email), emoji: (user.user_metadata?.emoji as string | undefined) || null, createdAt: user.created_at, accessUntil: fam?.acesso_ate ?? null };
 }
 function fam(): Promise<Fam> {
   if (!famCache) famCache = loadFam().catch(e => { famCache = null; throw e; });
@@ -132,7 +132,7 @@ export const supabaseRepo: Repo = {
       const left = Math.ceil((new Date(f.createdAt).getTime() + 7 * 864e5 - Date.now()) / 864e5);
       trialDaysLeft = left > 0 ? left : 0;
     }
-    return { nome: p?.nome ?? '', moeda: p?.moeda ?? 'BRL', username: f.username, trialDaysLeft };
+    return { nome: p?.nome ?? '', emoji: f.emoji, moeda: p?.moeda ?? 'BRL', username: f.username, trialDaysLeft };
   },
   async access(): Promise<Access> {
     const f = await fam();
@@ -175,9 +175,15 @@ export const supabaseRepo: Repo = {
     if (r.error) throw new Error(r.error.message || 'Não foi possível excluir a conta.');
     resetFamilyCache();
   },
-  async updateProfile({ nome }) {
+  async updateProfile({ nome, emoji }) {
     const f = await fam();
-    check(await supabase.from('perfis').update({ nome }).eq('id', f.userId));
+    if (nome !== undefined) check(await supabase.from('perfis').update({ nome }).eq('id', f.userId));
+    if (emoji !== undefined) {
+      // Kept with the login, so it follows the person to any device.
+      const { error } = await supabase.auth.updateUser({ data: { emoji } });
+      if (error) throw friendly(error);
+      resetFamilyCache();
+    }
   },
 
   async month(y, m) { const f = await fam(); return loadTxs(await monthIds(f.familyId, y, m), y); },

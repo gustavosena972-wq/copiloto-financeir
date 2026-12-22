@@ -16,6 +16,7 @@ import { HStack } from '@/components/ui/hstack';
 import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
 import { Spinner } from '@/components/ui/spinner';
+import { useProfile } from '@/lib/queries';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 
@@ -58,6 +59,7 @@ function AddButton({ label, onPress }: { label: string; onPress: () => void }) {
 export function TabScreen({ profile = true, title, badge, header, fab, ...body }: Body & {
   profile?: boolean; title: string; badge?: React.ReactNode; header?: React.ReactNode; fab?: { label: string; onPress: () => void };
 }) {
+  const emoji = useProfile().data?.emoji;
   return (
     <SafeAreaView style={{ flex: 1 }} edges={['top']} className="bg-background">
       <VStack className="shrink-0 gap-3 px-4 pb-3 pt-3">
@@ -67,7 +69,7 @@ export function TabScreen({ profile = true, title, badge, header, fab, ...body }
           {profile ? (
             <Pressable accessibilityRole="button" accessibilityLabel="Meu perfil" onPress={() => router.push('/perfil')}
               className="h-11 w-11 items-center justify-center rounded-full border border-border bg-card hover:bg-secondary active:bg-secondary">
-              <Icon as={UserRound} size="md" className="text-foreground" />
+              {emoji ? <Text size="xl">{emoji}</Text> : <Icon as={UserRound} size="md" className="text-foreground" />}
             </Pressable>
           ) : null}
         </HStack>

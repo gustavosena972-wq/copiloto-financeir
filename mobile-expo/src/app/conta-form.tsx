@@ -69,6 +69,7 @@ export default function AccountForm() {
               options={(['conta', 'cartao', 'dinheiro', 'investimento'] as const).map(k => ({ key: k, label: ACCOUNT_LABEL[k] }))} />
           </FormCard>
         ) : null}
+        <Text size="sm" className="px-1 text-muted-foreground">{card ? 'É só para você se organizar. Não pedimos o número do cartão.' : 'É só para você se organizar. O Zelo não acessa seu banco e nunca pede senha.'}</Text>
         <FormCard>
           <Field label="Nome" value={nome} onChangeText={setNome} placeholder={card ? 'Ex.: Cartão do banco' : 'Ex.: Conta do banco'} maxLength={60} />
           {card ? (
@@ -81,7 +82,7 @@ export default function AccountForm() {
             </>
           ) : (
             <Field label="Saldo inicial (R$)" value={saldo} onChangeText={setSaldo} placeholder="0,00" keyboardType="numbers-and-punctuation"
-              help="Quanto havia quando você começou a usar o app. Use - para saldo negativo." />
+              help="Quanto tinha quando você começou a usar o app. Use - para saldo negativo." />
           )}
         </FormCard>
         {params.id ? (

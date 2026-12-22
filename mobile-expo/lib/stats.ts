@@ -148,5 +148,5 @@ export function groupByDay(items: Tx[], today = isoToday()) {
   for (const t of items) map.set(t.date ?? '', [...(map.get(t.date ?? '') ?? []), t]);
   return [...map.entries()]
     .sort(([a], [b]) => (a === '' ? 1 : b === '' ? -1 : b.localeCompare(a)))
-    .map(([key, list]) => ({ date: key || null, label: dayLabel(key || null, today), items: list }));
+    .map(([key, list]) => ({ date: key || null, label: dayLabel(key || null, today), items: list, net: list.reduce((a, t) => a + (t.kind === 'receita' ? t.amount : t.kind === 'despesa' ? -t.amount : 0), 0) }));
 }

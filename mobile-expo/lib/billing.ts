@@ -20,7 +20,7 @@ export type Plan = {
 export const PLANS: Plan[] = [
   {
     key: 'pro', product: 'copiloto_pro_30d', name: 'Pessoal', price: 23.9, people: 'Até 2 pessoas',
-    perks: ['Transações, contas, cartões e metas sem limite', 'Orçamento, recorrências e importação OFX/CSV', 'Backup dos seus dados'],
+    perks: ['Transações, contas, cartões e metas sem limite', 'Orçamento, contas fixas e importação OFX/CSV', 'Backup dos seus dados'],
   },
   {
     key: 'max', product: 'copiloto_max_30d', name: 'Família', price: 35.9, people: 'Até 6 pessoas',

@@ -71,7 +71,7 @@ export default function BudgetScreen() {
             <Text size="xs" className="text-white/80">Gastou {brl(spent)} de {brl(planned)}</Text>
           </VStack>
         ) : form ? null : (
-          <EmptyState icon={Wallet} title="Você ainda não definiu limites" help="Diga até quanto quer gastar com algo, como mercado. O app soma os gastos que você anotar e mostra quanto resta." />
+          <EmptyState icon={Wallet} buddy="moeda" title="Você ainda não definiu limites" help="Diga até quanto quer gastar com algo, como mercado. O app soma os gastos que você anotar e mostra quanto resta." />
         )}
 
         {lines.length ? (

@@ -1,9 +1,11 @@
+// One line of the transaction list. Every line has the same shape:
+// picture, name over category, and the amount over its situation on the right.
 import { router } from 'expo-router';
-import { ArrowDownRight, ArrowLeftRight, ArrowUpRight, Check, Repeat } from 'lucide-react-native';
+import { ArrowLeftRight, Check } from 'lucide-react-native';
 import React from 'react';
 
-import { IconTile, ListItem } from '@/components/app/kit';
-import { Badge, BadgeText } from '@/components/ui/badge';
+import { categoryIcon } from '@/components/app/category-icon';
+import { IconTile } from '@/components/app/kit';
 import { HStack } from '@/components/ui/hstack';
 import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
@@ -12,48 +14,47 @@ import { VStack } from '@/components/ui/vstack';
 import { brl, effectiveStatus } from '@/lib/stats';
 import type { Tx } from '@/lib/types';
 
-const STATUS = { pago: 'Pago', pendente: 'Pendente', atrasado: 'Atrasado' } as const;
-
-/** `onPay` adds a button that marks the entry as paid without opening it. */
-export function TxRow({ tx, category, divider, showDate, seenFrom, onPay }: { onPay?: () => void; seenFrom?: string; tx: Tx; category?: string; divider?: boolean; showDate?: boolean }) {
+/** `onPay` puts a button in place of the situation, to settle the entry without opening it. */
+export function TxRow({ tx, category, account, divider, showDate, seenFrom, onPay }: {
+  tx: Tx; category?: string; account?: string; divider?: boolean; showDate?: boolean; seenFrom?: string; onPay?: () => void;
+}) {
   const status = effectiveStatus(tx);
   const income = tx.kind === 'receita';
   const transfer = tx.kind === 'transferencia';
-  const arrived = transfer && !!seenFrom && tx.toAccountId === seenFrom;
-  const color = income || arrived ? 'text-success' : 'text-foreground';
-  const sign = income || arrived ? '+ ' : transfer && !seenFrom ? '' : '− ';
-  const detail = [transfer ? 'Transferência' : category ?? (income ? 'Receita' : 'Sem categoria'), tx.installment ? `${tx.installment.n}/${tx.installment.total}` : null, showDate && tx.date ? `${tx.date.slice(8, 10)}/${tx.date.slice(5, 7)}` : null]
-    .filter(Boolean).join(' · ');
-  const row = (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${tx.title}, ${brl(tx.amount)}`} onPress={() => router.push({ pathname: transfer ? '/transferencia' : '/transacao', params: { id: tx.id, y: String(tx.year), m: String(tx.month) } } as never)}>
-      <ListItem
-        divider={divider}
-        media={<IconTile icon={income ? ArrowUpRight : transfer ? ArrowLeftRight : ArrowDownRight} tone={income ? 'in' : transfer ? 'neutral' : 'out'} />}
-        title={tx.title}
-        description={
-          <HStack className="mt-0.5 items-center gap-2">
-            {tx.recurrent ? <Icon as={Repeat} size="2xs" className="text-muted-foreground" /> : null}
-            <Text size="xs" className="shrink text-muted-foreground" numberOfLines={1}>{detail}</Text>
-            {status !== 'pago' ? (
-              <Badge variant={status === 'atrasado' ? 'destructive' : 'outline'} className="rounded-md">
-                <BadgeText className="normal-case">{income ? 'A receber' : STATUS[status]}</BadgeText>
-              </Badge>
-            ) : null}
-          </HStack>
-        }
-        trailing={<Text bold className={color}>{sign}{brl(tx.amount)}</Text>}
-      />
-    </Pressable>
-  );
-  if (!onPay) return row;
+  const plus = income || (transfer && !!seenFrom && tx.toAccountId === seenFrom);
+  const sign = plus ? '+ ' : transfer && !seenFrom ? '' : '− ';
+  const detail = [
+    showDate && tx.date ? `${tx.date.slice(8, 10)}/${tx.date.slice(5, 7)}` : null,
+    transfer ? 'Transferência' : category ?? 'Sem categoria',
+    tx.installment ? `parcela ${tx.installment.n} de ${tx.installment.total}` : account,
+  ].filter(Boolean).join(' · ');
+  const situation = status === 'atrasado' ? (income ? 'Não recebido' : 'Atrasado') : status === 'pendente' ? (income ? 'A receber' : 'A pagar') : null;
   return (
-    <VStack>
-      {row}
-      <Pressable accessibilityRole="button" accessibilityLabel={`Marcar ${tx.title} como pago`} onPress={onPay}
-        className="mb-3 ml-14 h-10 flex-row items-center justify-center gap-2 self-start rounded-full px-4 bg-secondary hover:bg-highlight active:bg-highlight">
-        <Icon as={Check} size="sm" className="text-foreground" />
-        <Text size="sm" bold className="text-foreground">Já paguei</Text>
+    <HStack className={`min-h-[68px] items-center gap-3 py-3 ${divider ? 'border-t border-border' : ''}`}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${tx.title}, ${brl(tx.amount)}`} className="min-w-0 flex-1 flex-row items-center gap-3"
+        onPress={() => router.push({ pathname: transfer ? '/transferencia' : '/transacao', params: { id: tx.id, y: String(tx.year), m: String(tx.month) } } as never)}>
+        <IconTile icon={transfer ? ArrowLeftRight : categoryIcon(category, income)} tone={plus ? 'in' : 'brand'} />
+        <VStack className="min-w-0 flex-1">
+          <Text bold className="text-foreground web:truncate" numberOfLines={1}>{tx.title}</Text>
+          <Text size="xs" className="text-muted-foreground web:truncate" numberOfLines={1}>{detail}</Text>
+        </VStack>
+        {onPay ? null : (
+          <VStack className="items-end">
+            <Text bold className={plus ? 'text-success' : 'text-foreground'}>{sign}{brl(tx.amount)}</Text>
+            {situation ? <Text size="xs" className={status === 'atrasado' ? 'font-semibold text-destructive' : 'text-muted-foreground'}>{situation}</Text> : null}
+          </VStack>
+        )}
       </Pressable>
-    </VStack>
+      {onPay ? (
+        <VStack className="items-end gap-1.5">
+          <Text bold className={status === 'atrasado' ? 'text-destructive' : 'text-foreground'}>{brl(tx.amount)}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Marcar ${tx.title} como pago`} onPress={onPay} hitSlop={8}
+            className="h-9 flex-row items-center gap-1.5 rounded-full bg-secondary px-3 hover:bg-highlight active:bg-highlight">
+            <Icon as={Check} size="xs" className="text-foreground" />
+            <Text size="xs" bold className="text-foreground">Já paguei</Text>
+          </Pressable>
+        </VStack>
+      ) : null}
+    </HStack>
   );
 }

@@ -19,19 +19,19 @@ import { queryClient } from '@/lib/queries';
 type Item = { icon: typeof Wallet; title: string; help: string; route: string };
 const GROUPS: { title: string; items: Item[] }[] = [
   {
-    title: 'Planejamento',
+    title: 'Seu dinheiro',
     items: [
+      { icon: Repeat, title: 'Contas fixas', help: 'O que se repete todo mês', route: '/recorrencias' },
+      { icon: Wallet, title: 'Orçamento mensal', help: 'Até quanto você quer gastar', route: '/orcamento' },
       { icon: BarChart3, title: 'Relatórios', help: 'Como foi o mês e o ano', route: '/relatorios' },
-      { icon: Wallet, title: 'Orçamento mensal', help: 'Quanto gastar em cada categoria', route: '/orcamento' },
-      { icon: Repeat, title: 'Recorrências', help: 'Assinaturas e contas fixas', route: '/recorrencias' },
     ],
   },
   {
-    title: 'Conta',
+    title: 'Você e a família',
     items: [
-      { icon: UserRound, title: 'Perfil e configurações', help: 'Seu nome, categorias e segurança', route: '/perfil' },
+      { icon: UserRound, title: 'Perfil e configurações', help: 'Nome, emoji, categorias e segurança', route: '/perfil' },
       { icon: Users, title: 'Família', help: 'Convide quem divide as contas', route: '/familia' },
-      { icon: Crown, title: 'Planos', help: 'Seu acesso e como continuar', route: '/planos' },
+      { icon: Crown, title: 'Planos', help: 'Seu acesso e os preços', route: '/planos' },
       { icon: CloudUpload, title: 'Seus dados', help: 'Importar extrato e fazer backup', route: '/backup' },
     ],
   },

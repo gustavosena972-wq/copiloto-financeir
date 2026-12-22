@@ -67,7 +67,7 @@ export default function GoalsTab() {
               </VStack>
             </Pressable>
           );
-        }) : <EmptyState icon={Target} title="Nenhuma meta ainda" help="Crie uma meta, como uma reserva de emergência ou uma viagem, e registre quanto guarda." />}
+        }) : <EmptyState icon={Target} buddy="moeda" title="Nenhuma meta ainda" help="Crie uma meta, como uma reserva de emergência ou uma viagem, e registre quanto guarda." />}
       </VStack>
     </TabScreen>
   );

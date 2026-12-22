@@ -33,7 +33,7 @@ function Label({ icon, children }: { icon: typeof CalendarDays; children: string
 }
 
 export default function TransactionForm() {
-  const params = useLocalSearchParams<{ id?: string; y?: string; m?: string }>();
+  const params = useLocalSearchParams<{ tipo?: string; id?: string; y?: string; m?: string }>();
   const editing = !!params.id;
   const now = new Date();
   const monthQ = useMonthTxs(Number(params.y) || now.getFullYear(), Number(params.m) || now.getMonth() + 1);
@@ -42,7 +42,7 @@ export default function TransactionForm() {
   const tags = useTags();
   const accounts = useAccounts();
 
-  const [kind, setKind] = useState<'despesa' | 'receita'>('despesa');
+  const [kind, setKind] = useState<'despesa' | 'receita'>(params.tipo === 'receita' ? 'receita' : 'despesa');
   const { fontScale } = useWindowDimensions();
   const [amountText, setAmountText] = useState('');
   const [title, setTitle] = useState('');
@@ -123,7 +123,7 @@ export default function TransactionForm() {
       footer={<PrimaryButton label={editing ? 'Salvar alterações' : `Salvar ${noun}`} onPress={submit} busy={save.isPending} />}
     >
       <VStack className="gap-4">
-        <SegmentedTabs options={[{ key: 'despesa', label: 'Gasto' }, { key: 'receita', label: 'Entrada' }] as const} value={kind} onChange={changeKind}
+        <SegmentedTabs options={[{ key: 'receita', label: 'Entrada' }, { key: 'despesa', label: 'Gasto' }] as const} value={kind} onChange={changeKind}
           tone={k => (k === 'despesa' ? 'text-destructive' : 'text-success')} />
 
         <VStack className={`items-center gap-1 rounded-3xl px-4 py-6 ${kind === 'despesa' ? 'bg-destructive/5' : 'bg-success/10'}`}>

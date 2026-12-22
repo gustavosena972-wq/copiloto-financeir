@@ -36,6 +36,7 @@ export default function AccountsTab() {
       header={
         <VStack className="gap-3">
           <SegmentedTabs options={[{ key: 'contas', label: 'Contas' }, { key: 'cartoes', label: 'Cartões' }] as const} value={view} onChange={setView} />
+          {(view === 'contas' ? banks : cards).length ? <Text size="sm" className="px-1 text-muted-foreground">{view === 'contas' ? 'O saldo muda com o que você anota.' : 'O que você anota no cartão soma na fatura.'}</Text> : null}
           {view === 'cartoes' ? <HStack><MonthPill label={`Fatura de ${p.label.toLowerCase()}`} onPrev={p.prev} onNext={p.next} /></HStack> : null}
         </VStack>
       }
@@ -50,7 +51,7 @@ export default function AccountsTab() {
             <VStack className="gap-1 rounded-3xl bg-primary p-5">
               <Text size="sm" className="text-white/80">Saldo somado das contas</Text>
               <Text className="text-3xl font-bold text-white">{brl(total)}</Text>
-              <Text size="xs" className="text-white/70">Considera só o que já foi pago ou recebido.</Text>
+              <Text size="xs" className="text-white/70">Conta só o que já foi pago ou recebido.</Text>
             </VStack>
           ) : null}
           {banks.length ? (
@@ -67,7 +68,7 @@ export default function AccountsTab() {
                 </Pressable>
               ))}
             </Box>
-          ) : <EmptyState icon={Landmark} title="Nenhuma conta ainda" help="Toque em + e cadastre onde seu dinheiro está: banco, carteira ou poupança. O saldo muda sozinho com o que você anotar." />}
+          ) : <EmptyState icon={Landmark} buddy="moeda" title="Onde está seu dinheiro?" help="Toque em + e dê um nome, como Banco ou Carteira, e diga quanto tem lá. É opcional e o Zelo não acessa seu banco." />}
           {banks.length > 1 ? (
             <Pressable accessibilityRole="button" onPress={() => router.push('/transferencia')} className="flex-row items-center justify-center gap-2 rounded-2xl border border-border bg-card hover:bg-secondary active:bg-secondary py-3">
               <Icon as={ArrowLeftRight} size="md" className="text-primary" />
@@ -109,7 +110,7 @@ export default function AccountsTab() {
                 </VStack>
               </Pressable>
             );
-          }) : <EmptyState icon={CreditCard} title="Nenhum cartão ainda" help="Toque em + e cadastre um cartão. As compras que você anotar nele entram na fatura." />}
+          }) : <EmptyState icon={CreditCard} buddy="moeda" title="Nenhum cartão ainda" help="Se você usa cartão de crédito, toque em + e dê um nome a ele. Ao anotar uma compra, escolha o cartão e ela entra na fatura. É opcional." />}
         </VStack>
       )}
     </TabScreen>

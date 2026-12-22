@@ -16,7 +16,7 @@ import { VStack } from '@/components/ui/vstack';
 import { usePeriod } from '@/lib/period';
 import { useAccounts, useCategories, useMonthTxs, useTags, useWrite } from '@/lib/queries';
 import { repo } from '@/lib/repo';
-import { brl, filterTxs, groupByDay, totals, TxFilter } from '@/lib/stats';
+import { brl, cap, filterTxs, groupByDay, totals, TxFilter } from '@/lib/stats';
 
 const KINDS = [
   { key: 'todos', label: 'Todos' },
@@ -50,6 +50,7 @@ export default function Transactions() {
   const [accountId, setAccountId] = useState<string | null>(null);
 
   const catName = useMemo(() => new Map((cats.data ?? []).map(c => [c.id, c.nome])), [cats.data]);
+  const accountName = useMemo(() => new Map((accounts.data ?? []).map(a => [a.id, a.nome])), [accounts.data]);
   const list = filterTxs(txs.data ?? [], { kind, search, categoryId, tagId, accountId });
   const groups = groupByDay(list);
   const t = totals(list);
@@ -138,14 +139,18 @@ export default function Transactions() {
         {groups.length === 0 ? (
           <EmptyState
             icon={ReceiptText}
+            buddy="oi"
             title={kind === 'apagar' && !(extra || search) ? 'Nada a pagar neste mês' : (txs.data ?? []).length ? 'Nada com esses filtros' : 'Nenhuma transação neste mês'}
             help={kind === 'apagar' && !(extra || search) ? 'Gastos anotados como “A pagar” aparecem aqui.' : (txs.data ?? []).length ? 'Troque ou limpe os filtros para ver as outras.' : 'Toque em + para anotar um gasto ou uma entrada.'}
           />
         ) : groups.map(g => (
           <VStack key={g.date ?? 'sem-data'} className="gap-2">
-            <Text size="xs" bold className="px-1 uppercase tracking-wider text-muted-foreground">{g.label}</Text>
+            <HStack className="items-center justify-between px-1">
+              <Text size="sm" bold className="text-foreground">{cap(g.label)}</Text>
+              {g.items.length > 1 && g.net ? <Text size="xs" className="text-muted-foreground">{g.net > 0 ? '+ ' : '− '}{brl(Math.abs(g.net))}</Text> : null}
+            </HStack>
             <Box className="rounded-2xl border border-border bg-card px-4">
-              {g.items.map((tx, i) => <TxRow key={tx.id} tx={tx} category={catName.get(tx.categoryId ?? '')} divider={i > 0} onPay={kind === 'apagar' ? () => pay.mutate(tx.id) : undefined} />)}
+              {g.items.map((tx, i) => <TxRow key={tx.id} tx={tx} category={catName.get(tx.categoryId ?? '')} account={accountName.get(tx.accountId ?? '')} divider={i > 0} onPay={kind === 'apagar' ? () => pay.mutate(tx.id) : undefined} />)}
             </Box>
           </VStack>
         ))}

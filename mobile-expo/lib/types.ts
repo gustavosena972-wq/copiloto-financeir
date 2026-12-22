@@ -74,7 +74,7 @@ export type Recurrence = {
 };
 export type RecurrenceInput = Omit<Recurrence, 'id'> & { id?: string };
 
-export type Profile = { nome: string; username: string | null; moeda: string; trialDaysLeft: number | null };
+export type Profile = { nome: string; emoji: string | null; username: string | null; moeda: string; trialDaysLeft: number | null };
 
 export type AccessState = 'paid' | 'trial' | 'ended' | 'free';
 export type PlanKey = 'pro' | 'max' | 'ultra';
@@ -95,7 +95,7 @@ export type ImportItem = { tipo: 'receita' | 'despesa'; descricao: string; valor
 
 export interface Repo {
   profile(): Promise<Profile>;
-  updateProfile(p: { nome: string }): Promise<void>;
+  updateProfile(p: { nome?: string; emoji?: string | null }): Promise<void>;
   access(): Promise<Access>;
   members(): Promise<Member[]>;
   createInvite(role: 'editor' | 'leitor'): Promise<string>;

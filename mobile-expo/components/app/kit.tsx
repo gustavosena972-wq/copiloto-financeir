@@ -3,6 +3,7 @@
 import { ChevronLeft, ChevronRight, LucideIcon } from 'lucide-react-native';
 import React from 'react';
 
+import { Buddy, type Mood } from '@/components/app/buddy';
 import { Box } from '@/components/ui/box';
 import { Heading } from '@/components/ui/heading';
 import { HStack } from '@/components/ui/hstack';
@@ -93,21 +94,21 @@ export function ListItem({ media, title, description, trailing, divider }: {
   return (
     <HStack className={`items-center gap-3 py-3 ${divider ? 'border-t border-border' : ''}`}>
       {media}
-      <VStack className="flex-1">
-        <Text bold className="text-foreground" numberOfLines={1}>{title}</Text>
-        {typeof description === 'string' ? <Text size="xs" className="mt-0.5 text-muted-foreground" numberOfLines={1}>{description}</Text> : description}
+      <VStack className="min-w-0 flex-1">
+        <Text bold className="text-foreground web:truncate" numberOfLines={1}>{title}</Text>
+        {typeof description === 'string' ? <Text size="xs" className="mt-0.5 text-muted-foreground web:truncate" numberOfLines={1}>{description}</Text> : description}
       </VStack>
       {trailing}
     </HStack>
   );
 }
 
-/** Empty state: icon, title, short help. */
-export function EmptyState({ icon, title, help }: { icon: LucideIcon; title: string; help: string }) {
+/** Empty state: icon (or the character, on the main screens), title, short help. */
+export function EmptyState({ icon, buddy, title, help }: { icon: LucideIcon; buddy?: Mood; title: string; help: string }) {
   return (
     <VStack className="items-center gap-3 rounded-2xl border border-dashed border-border px-6 py-10">
-      <IconTile icon={icon} tone="neutral" size="lg" />
-      <Text bold className="text-foreground">{title}</Text>
+      {buddy ? <Buddy mood={buddy} /> : <IconTile icon={icon} tone="neutral" size="lg" />}
+      <Text bold className="text-center text-foreground">{title}</Text>
       <Text size="sm" className="text-center text-muted-foreground">{help}</Text>
     </VStack>
   );

@@ -1,12 +1,14 @@
 import { router } from 'expo-router';
-import { ArrowDownRight, ArrowUpRight, CalendarClock, ChevronRight, Landmark, PenLine, PieChart, Wallet } from 'lucide-react-native';
+import { ArrowDownRight, ArrowUpRight, CalendarClock, PieChart } from 'lucide-react-native';
 import React, { useEffect, useMemo } from 'react';
 
 import { CategoryDonut, MonthBars } from '@/components/app/charts';
-import { Bar } from '@/components/app/form';
+import { Buddy } from '@/components/app/buddy';
+import { Bar, PrimaryButton } from '@/components/app/form';
 import { EmptyState, IconTile, ListItem, MonthPill, Section } from '@/components/app/kit';
 import { TabScreen } from '@/components/app/shell';
 import { Box } from '@/components/ui/box';
+import { Heading } from '@/components/ui/heading';
 import { HStack } from '@/components/ui/hstack';
 import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
@@ -41,11 +43,22 @@ function Hero({ month, balance, income, expenses }: { month: string; balance: nu
   );
 }
 
-const STEPS = [
-  { icon: Landmark, title: 'Cadastre sua conta', help: 'Banco, carteira ou poupança', route: '/conta-form' },
-  { icon: PenLine, title: 'Anote um gasto ou uma entrada', help: 'O app soma tudo para você', route: '/transacao' },
-  { icon: Wallet, title: 'Defina um limite de gasto', help: 'Se quiser, por exemplo, com mercado', route: '/orcamento' },
-];
+/** First use: what comes in, then what goes out. Nothing else to decide. */
+function FirstStep({ step }: { step: 'receita' | 'despesa' }) {
+  const income = step === 'receita';
+  return (
+    <VStack className="items-center gap-4 rounded-2xl border border-border bg-card px-5 py-6">
+      <Buddy size={104} mood={income ? 'oi' : 'moeda'} />
+      <VStack className="items-center gap-1">
+        <Heading size="lg" className="text-center text-foreground">{income ? 'Comece pelo que entra' : 'Agora, o que sai'}</Heading>
+        <Text className="text-center text-muted-foreground">{income ? 'Anote seu salário ou outro dinheiro que recebeu.' : 'Anote um gasto. O app desconta e mostra quanto sobra.'}</Text>
+      </VStack>
+      <Box className="w-full"><PrimaryButton label={income ? 'Anotar entrada' : 'Anotar gasto'} onPress={() => note(step)} /></Box>
+      {income ? <Pressable accessibilityRole="button" onPress={() => note('despesa')} className="py-1"><Text size="sm" className="text-muted-foreground underline">Prefiro anotar um gasto</Text></Pressable> : null}
+    </VStack>
+  );
+}
+const note = (tipo: 'receita' | 'despesa') => router.push({ pathname: '/transacao', params: { tipo } } as never);
 
 export default function Dashboard() {
   const p = usePeriod();
@@ -73,7 +86,9 @@ export default function Dashboard() {
     .sort((a, b) => String(a.date).localeCompare(String(b.date)))
     .slice(0, 4);
   const goal = (goals.data ?? []).slice().sort((a, b) => b.atual / b.alvo - a.atual / a.alvo)[0];
-  const empty = !txs.data?.length; // nothing noted in the last six months: show the first steps, not blank charts
+  // Until there is one entry and one expense, the first steps take the place of the charts.
+  const has = (kind: string) => !!txs.data?.some(x => x.kind === kind);
+  const step = has('despesa') ? null : has('receita') ? 'despesa' as const : 'receita' as const;
   const trial = profile.data?.trialDaysLeft;
 
   return (
@@ -89,23 +104,12 @@ export default function Dashboard() {
       loading={txs.isLoading || cats.isLoading}
       error={txs.error}
       onRefresh={() => txs.refetch()}
-      fab={{ label: 'Anotar gasto ou entrada', onPress: () => router.push('/transacao') }}
+      fab={{ label: 'Anotar gasto ou entrada', onPress: () => note(step ?? 'despesa') }}
     >
       <VStack className="gap-5">
         <Hero month={MONTHS[p.month - 1]} balance={t.balance} income={t.income} expenses={t.expenses} />
 
-        {empty ? (
-          <Section title="Por onde começar">
-            <Box>
-              {STEPS.map((x, k) => (
-                <Pressable key={x.title} accessibilityRole="button" onPress={() => router.push(x.route as never)}>
-                  <ListItem divider={k > 0} media={<IconTile icon={x.icon} tone="brand" />} title={x.title} description={x.help}
-                    trailing={<Icon as={ChevronRight} size="md" className="text-muted-foreground" />} />
-                </Pressable>
-              ))}
-            </Box>
-          </Section>
-        ) : (
+        {step ? <FirstStep step={step} /> : (
           <>
             <Section title="Últimos 6 meses">
               <MonthBars data={bars} />
@@ -134,19 +138,21 @@ export default function Dashboard() {
               </Section>
             ) : null}
 
-            <Section title="Orçamento do mês" action={lines.length ? 'Ver tudo' : 'Adicionar'} onAction={() => router.push('/orcamento')}>
-              {lines.length ? lines.map(l => (
-                <VStack key={l.category.id} className="gap-1.5">
-                  <HStack className="justify-between">
-                    <Text size="sm" className="text-foreground">{l.category.nome}</Text>
-                    <Text size="sm" className={l.left < 0 ? 'font-semibold text-destructive' : 'text-muted-foreground'}>
-                      {l.left >= 0 ? `Resta ${brl(l.left)}` : `Passou ${brl(-l.left)}`}
-                    </Text>
-                  </HStack>
-                  <Bar ratio={l.ratio} tone="auto" />
-                </VStack>
-              )) : <Text size="sm" className="text-muted-foreground">Diga até quanto quer gastar, por exemplo, com mercado. O app soma os gastos e mostra quanto resta.</Text>}
-            </Section>
+            {lines.length ? (
+              <Section title="Orçamento do mês" action="Ver tudo" onAction={() => router.push('/orcamento')}>
+                {lines.map(l => (
+                  <VStack key={l.category.id} className="gap-1.5">
+                    <HStack className="justify-between">
+                      <Text size="sm" className="text-foreground">{l.category.nome}</Text>
+                      <Text size="sm" className={l.left < 0 ? 'font-semibold text-destructive' : 'text-muted-foreground'}>
+                        {l.left >= 0 ? `Resta ${brl(l.left)}` : `Passou ${brl(-l.left)}`}
+                      </Text>
+                    </HStack>
+                    <Bar ratio={l.ratio} tone="auto" />
+                  </VStack>
+                ))}
+              </Section>
+            ) : null}
           </>
         )}
 
