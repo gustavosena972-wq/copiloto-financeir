@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
 import {
-  BarChart3, ArrowLeftRight, ChevronRight, CloudUpload, Crown, Gauge, LogOut, Repeat, UserRound, Users, Bell, MessageCircle } from 'lucide-react-native';
+  BarChart3, ChevronRight, CloudUpload, Crown, Gauge, LogOut, Repeat, UserRound, Users, Bell, MessageCircle } from 'lucide-react-native';
 import React, { useEffect } from 'react';
 import { Linking } from 'react-native';
 
 import { IconTile, ListItem } from '@/components/app/kit';
 import { TabScreen } from '@/components/app/shell';
+import { SwitchAccount } from '@/components/app/switch-account';
 import { ROW } from '@/components/app/touch';
 import { Box } from '@/components/ui/box';
 import { Icon } from '@/components/ui/icon';
@@ -47,9 +48,9 @@ export default function MoreTab() {
   useEffect(() => { if (username && !isDemo()) void rememberAccount(username); }, [username]);
 
   /** Switching keeps the user name on the login screen; leaving forgets it. */
-  async function logout(switching = false) {
-    await signOut(() => queryClient.clear(), switching || isDemo() ? null : username);
-    router.replace('/');
+  async function logout(next?: string) {
+    await signOut(() => queryClient.clear(), next !== undefined || isDemo() ? null : username);
+    router.replace(next === undefined ? '/' : { pathname: '/', params: { usuario: next } });
   }
 
   return (
@@ -85,12 +86,7 @@ export default function MoreTab() {
           </VStack>
         ) : null}
         <VStack className="gap-3">
-        {isDemo() ? null : (
-          <Pressable accessibilityRole="button" onPress={() => logout(true)} className="flex-row items-center justify-center gap-2 rounded-2xl border border-border bg-card hover:bg-secondary active:bg-secondary py-4">
-            <Icon as={ArrowLeftRight} size="md" className="text-foreground" />
-            <Text bold className="text-foreground">Trocar de conta</Text>
-          </Pressable>
-        )}
+        <SwitchAccount current={username} onPick={u => logout(u)} />
         <Pressable accessibilityRole="button" onPress={() => logout()} className="flex-row items-center justify-center gap-2 rounded-2xl border border-border bg-card hover:bg-secondary active:bg-secondary py-4">
           <Icon as={LogOut} size="md" className="text-destructive" />
           <Text bold className="text-destructive">{isDemo() ? 'Sair da demonstração' : 'Sair da conta'}</Text>

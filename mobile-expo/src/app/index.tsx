@@ -1,14 +1,14 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Eye, EyeOff, ShieldCheck } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Brand, RecoveryCodeScreen } from '@/components/app/auth-parts';
-import { Chip, ErrorBox, Field, PrimaryButton } from '@/components/app/form';
+import { ErrorBox, Field, PrimaryButton } from '@/components/app/form';
+import { SwitchAccount } from '@/components/app/switch-account';
 import { LINK } from '@/components/app/touch';
 import { Box } from '@/components/ui/box';
-import { HStack } from '@/components/ui/hstack';
 import { Icon } from '@/components/ui/icon';
 import { Input, InputField, InputSlot } from '@/components/ui/input';
 import { Pressable } from '@/components/ui/pressable';
@@ -25,8 +25,10 @@ import { supabase } from '@/lib/supabase';
 type Step = 'senha' | 'mfa' | 'codigo';
 
 export default function LoginScreen() {
-  const [user, setUser] = useState('');
+  const { usuario } = useLocalSearchParams<{ usuario?: string }>();
   const known = usePhoneAccounts();
+  const [typed, setUser] = useState<string | null>(null);
+  const user = typed ?? usuario ?? known[0] ?? ''; // the last account used here, until something is typed
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
   const [code, setCode] = useState('');
@@ -85,14 +87,6 @@ export default function LoginScreen() {
               <>
                 <Brand title={APP_NAME} subtitle="Seu dinheiro organizado, sozinho ou em família." />
                 <VStack className="mt-10 gap-4">
-                  {known.length ? (
-                    <VStack className="gap-2">
-                      <Text size="sm" className="font-medium text-foreground">Contas neste celular</Text>
-                      <HStack className="flex-wrap gap-2">
-                        {known.map(u => <Chip key={u} label={u} on={user === u} onPress={() => { setUser(user === u ? '' : u); setPassword(''); setError(null); }} />)}
-                      </HStack>
-                    </VStack>
-                  ) : null}
                   <Field label="Usuário" value={user} onChangeText={setUser} placeholder="Seu usuário" autoCapitalize="none" autoCorrect={false} textContentType="username" />
                   <VStack className="gap-2">
                     <Text size="sm" className="font-medium text-foreground">Senha</Text>
@@ -108,6 +102,7 @@ export default function LoginScreen() {
                   <Pressable onPress={() => router.push('/recuperar')} className={`${LINK} items-center py-2`}>
                     <Text size="sm" bold className="text-primary">Esqueci minha senha</Text>
                   </Pressable>
+                  {known.length ? <SwitchAccount current={known.includes(user) ? user : null} mark="Escolhida" onPick={u => { setUser(u); setPassword(''); setError(null); }} /> : null}
                 </VStack>
                 <Box className="min-h-8 flex-1" />
                 <VStack className="items-center gap-3">
