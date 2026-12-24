@@ -14,6 +14,7 @@ import { Input, InputField } from '@/components/ui/input';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import { doneNotice, draftOf } from '@/lib/bank-notices';
 import { ensureCategory } from '@/lib/categories';
 import { afterExpense, limitsOf, NEAR } from '@/lib/limits';
 import { formatDate, parseMoney } from '@/lib/create-rules';
@@ -43,7 +44,7 @@ function Label({ icon, children }: { icon: typeof CalendarDays; children: string
 }
 
 export default function TransactionForm() {
-  const params = useLocalSearchParams<{ tipo?: string; id?: string; y?: string; m?: string }>();
+  const params = useLocalSearchParams<{ tipo?: string; id?: string; y?: string; m?: string; aviso?: string }>();
   const editing = !!params.id;
   const now = new Date();
   const monthQ = useMonthTxs(Number(params.y) || now.getFullYear(), Number(params.m) || now.getMonth() + 1);
@@ -72,6 +73,7 @@ export default function TransactionForm() {
   const before = useRef(kind); // the side chosen when the person started to speak
   const byHand = useRef(new Set<string>()); // what the person chose with a tap is only changed when the voice says it
   const today = useToday();
+  const fromBank = useRef(false);
   const thisYear = useYearTxs(now.getFullYear());
   const lastYear = useYearTxs(now.getFullYear() - 1);
   const history = useMemo(() => [...(lastYear.data ?? []), ...(thisYear.data ?? [])], [lastYear.data, thisYear.data]);
@@ -90,6 +92,16 @@ export default function TransactionForm() {
     setMore(!!existing.note || existing.tagIds.length > 0);
     setLoaded(true);
   }, [existing, loaded]);
+
+  // Opened to correct what a bank notice brought: starts filled, and the notice leaves the list once saved.
+  useEffect(() => {
+    const d = params.aviso && !fromBank.current ? draftOf(params.aviso) : null;
+    if (!d) return;
+    fromBank.current = true;
+    ['kind', 'amount', 'title', 'date', 'category', 'account', 'status', 'installments'].forEach(f => byHand.current.add(f));
+    setKind(d.kind); setAmountText(moneyText(d.amount)); setTitle(d.title); setDateText(isoToBr(d.date)); setCategoryId(d.categoryId);
+    setAccountId(d.accountId); setStatus(d.status); setInstallments(d.installments); setMore(d.installments > 1);
+  }, [params.aviso]);
 
   const save = useWrite(async (input: TxInput) => (editing ? repo().updateTx(params.id!, input) : repo().createTx(input)));
   const remove = useWrite(async () => repo().deleteTx(params.id!));
@@ -185,6 +197,7 @@ export default function TransactionForm() {
         kind, title: v.data.title, amount: v.data.amount, date: v.data.date, status, categoryId: category, accountId, tagIds,
         installments: editing ? 1 : installments, note: v.data.note || null,
       });
+      if (params.aviso) doneNotice(params.aviso);
       const said = editing ? 'Alteração salva' : `${kind === 'despesa' ? 'Gasto anotado' : 'Entrada anotada'}: ${brl(v.data.amount)}`;
       goBack('/lancamentos');
       const limit = await limitText(category, v.data.date).catch(() => null);

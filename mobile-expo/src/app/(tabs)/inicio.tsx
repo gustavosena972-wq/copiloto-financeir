@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { ArrowDownRight, ArrowUpRight, CalendarClock, CreditCard, PieChart } from 'lucide-react-native';
+import { ArrowDownRight, ArrowUpRight, CalendarClock, CreditCard, Landmark, PieChart, ChevronRight } from 'lucide-react-native';
 import { useWindowDimensions } from 'react-native';
 import React, { useEffect, useMemo, useState } from 'react';
 
@@ -17,6 +17,7 @@ import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import { useBankNotices } from '@/lib/bank-notices';
 import { syncOnOpen } from '@/lib/billing';
 import { isDemo } from '@/lib/mode';
 import { usePeriod } from '@/lib/period';
@@ -129,6 +130,24 @@ function OpenCard({ toPay, toReceive, upcoming }: { toPay: number; toReceive: nu
   );
 }
 
+/** Only there while a notice from the bank waits for an answer. */
+function BankNotices() {
+  const n = useBankNotices().items.length;
+  if (!n) return null;
+  return (
+    <Pressable accessibilityRole="button" onPress={() => router.push('/avisos' as never)} className={CARD}>
+      <HStack className="items-center gap-3 rounded-2xl border border-border bg-card p-5">
+        <IconTile icon={Landmark} tone="brand" />
+        <VStack className="min-w-0 flex-1">
+          <Text bold className="text-foreground">{n === 1 ? 'Chegou 1 aviso do banco' : `Chegaram ${n} avisos do banco`}</Text>
+          <Text size="sm" className="text-muted-foreground">Me conta o que foi?</Text>
+        </VStack>
+        <Icon as={ChevronRight} size="md" className="text-muted-foreground" />
+      </HStack>
+    </Pressable>
+  );
+}
+
 /** Offered once, after the first expense: turning reminders on is the person's choice. */
 function ReminderOffer() {
   const prefs = usePrefs();
@@ -232,6 +251,7 @@ export default function Dashboard() {
       <VStack className="gap-6">
         <Hero month={MONTHS[p.month - 1]} balance={t.balance} income={t.income} expenses={t.expenses} spend={isNow && !step ? brain?.canSpend ?? null : null} />
 
+        <BankNotices />
         {step ? <FirstStep step={step} /> : (
           <>
             <ZeloSays tips={tips} />

@@ -1,3 +1,4 @@
+import { stopNotices } from './bank-source';
 import { APP_NAME, LEGAL_VERSION, SUPABASE_KEY, SUPABASE_URL } from './config';
 import { setDemo } from './mode';
 import { inviteCode } from './invite';
@@ -151,7 +152,7 @@ export async function mfaDisable(factorId: string): Promise<string | null> {
  * With `leaving`, this phone also forgets the user name; switching accounts keeps it.
  */
 export async function signOut(clearCache: () => void, leaving?: string | null) {
-  if (leaving) await forgetAccount(leaving);
+  if (leaving) { await forgetAccount(leaving); stopNotices(); } // switching accounts keeps them for whoever turned them on
   await setReminders([]).catch(() => undefined); // no bills on the phone of someone who left
   await watchPromos(false).catch(() => undefined);
   await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);

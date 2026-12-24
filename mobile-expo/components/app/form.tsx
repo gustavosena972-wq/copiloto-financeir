@@ -102,7 +102,7 @@ export function PrimaryButton({ label, onPress, busy, variant = 'default' }: {
   const glow = lit && !busy && variant !== 'destructive';
   return (
     <Button size="lg" variant={variant} onPress={onPress} isDisabled={busy} {...handlers}
-      className={`h-12 rounded-full active:scale-[0.97] web:transition-all web:duration-150 ${glow ? 'border-highlight bg-highlight data-[hover=true]:bg-highlight data-[active=true]:bg-highlight' : ''}`}>
+      className={`h-12 rounded-full px-3 active:scale-[0.97] web:transition-all web:duration-150 ${glow ? 'border-highlight bg-highlight data-[hover=true]:bg-highlight data-[active=true]:bg-highlight' : ''}`}>
       {busy ? <Spinner className={variant === 'outline' ? 'text-primary' : 'text-primary-foreground'} /> : (
         <ButtonText className={`font-semibold ${glow ? 'text-highlight-foreground data-[hover=true]:text-highlight-foreground data-[active=true]:text-highlight-foreground' : variant === 'outline' ? 'text-primary' : ''}`}>{label}</ButtonText>
       )}

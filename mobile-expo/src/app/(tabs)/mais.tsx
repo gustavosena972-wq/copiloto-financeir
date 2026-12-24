@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import {
-  BarChart3, ChevronRight, CloudUpload, Crown, Gauge, LogOut, Repeat, UserRound, Users, Bell, MessageCircle } from 'lucide-react-native';
+  BarChart3, ChevronRight, CloudUpload, Crown, Gauge, LogOut, Repeat, UserRound, Users, Bell, Landmark, MessageCircle } from 'lucide-react-native';
 import React, { useEffect } from 'react';
 import { Linking } from 'react-native';
 
@@ -15,6 +15,7 @@ import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { APP_NAME, supportUrl } from '@/lib/config';
 import { signOut } from '@/lib/auth';
+import { canReadNotices } from '@/lib/bank-notices';
 import { isDemo } from '@/lib/mode';
 import { rememberAccount } from '@/lib/phone-accounts';
 import { queryClient, useProfile } from '@/lib/queries';
@@ -25,6 +26,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
     title: 'Seu dinheiro',
     items: [
       { icon: Bell, title: 'Lembretes', help: 'Avisos de contas e do seu mês', route: '/lembretes' },
+      { icon: Landmark, title: 'Avisos do banco', help: 'O Zelo lê o aviso e pergunta o que foi', route: '/avisos-banco' },
       { icon: Repeat, title: 'Contas fixas', help: 'O que se repete todo mês', route: '/recorrencias' },
       { icon: Gauge, title: 'Limites de gasto', help: 'Um máximo por mês para cada gasto', route: '/limites' },
       { icon: BarChart3, title: 'Relatórios', help: 'Para onde foi o dinheiro no mês e no ano', route: '/relatorios' },
@@ -65,7 +67,7 @@ export default function MoreTab() {
           <VStack key={g.title} className="gap-2">
             <Text size="xs" bold className="px-1 uppercase tracking-wider text-muted-foreground">{g.title}</Text>
             <Box className="rounded-2xl border border-border bg-card px-5">
-              {g.items.map((it, k) => (
+              {g.items.filter(it => it.route !== '/avisos-banco' || canReadNotices()).map((it, k) => (
                 <Pressable key={it.route} accessibilityRole="button" onPress={() => router.push(it.route as never)} className={ROW}>
                   <ListItem divider={k > 0} media={<IconTile icon={it.icon} tone="brand" />} title={it.title} description={it.help}
                     trailing={<Icon as={ChevronRight} size="md" className="text-muted-foreground" />} />

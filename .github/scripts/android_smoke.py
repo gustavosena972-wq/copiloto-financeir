@@ -138,6 +138,36 @@ try:
         asked = find_any(['Ouvindo', 'Parar de ouvir', 'Não ouvi', 'Não deu', 'reconhecimento de voz', 'Baixe o português', 'Sem internet'])
     shot('5-voz'); print('OK botao de falar:', asked['text'] or asked['content-desc'])
     time.sleep(12); find('Falar ', 30); shot('6-voz-fim'); print('OK voltou ao normal depois de ouvir')
+
+    # Bank notices, for real: a notification is posted with the app closed, and the app must ask about it and save it.
+    adb('shell', 'am', 'force-stop', PKG); launch()
+    find('Início', 90); tap(find('Mais')); tap(find('Avisos do banco')); find('Antes de ativar'); shot('7-avisos')
+    # The emulator has no bank, so the phone's own shell plays the bank from here on.
+    box = f'/data/data/{PKG}/no_backup/bank-notices.json'
+    state = json.dumps({'owner': account['session']['user']['id'], 'packages': ['com.android.shell'], 'items': []})
+    who = adb('shell', f'stat -c %u /data/data/{PKG}').strip()
+    adb('shell', f"mkdir -p $(dirname {box}) && echo '{state}' > {box} && chown -R {who}:{who} $(dirname {box}) && restorecon -R $(dirname {box})")
+    adb('shell', f'cmd notification allow_listener {PKG}/br.com.zelo.banknotices.BankNoticeService')
+    adb('shell', 'input', 'keyevent', '3'); time.sleep(5)
+    for n, (title, text) in enumerate([('Compra aprovada', 'Compra de R\\$ 45,90 APROVADA em PADARIA SOL'), ('Bom dia', 'Texto sem dinheiro nenhum')]):
+        adb('shell', f"cmd notification post -t '{title}' t{n} \"{text}\"")
+    for _ in range(20):
+        kept = json.loads(adb('shell', f'cat {box}'))['items']
+        if kept:
+            break
+        time.sleep(1)
+    time.sleep(3)
+    kept = [i['text'] for i in json.loads(adb('shell', f'cat {box}'))['items']]
+    assert kept == ['Compra aprovada\nCompra de R$ 45,90 APROVADA em PADARIA SOL'], f'avisos guardados: {kept}'
+    print('OK guardou so o aviso com dinheiro')
+    adb('shell', 'am', 'force-stop', PKG); launch()
+    tap(find('Chegou 1 aviso do banco', 90)); find('Posso anotar assim?'); shot('8-pergunta')
+    tap(find('Pode anotar')); find('Tudo respondido'); shot('9-respondido')
+    req = urllib.request.Request(URL + '/rest/v1/lancamentos?select=descricao,valor,tipo', headers={'apikey': KEY, 'Authorization': 'Bearer ' + token, 'User-Agent': 'app-smoke-test'})
+    rows = json.loads(urllib.request.urlopen(req, timeout=30).read())
+    assert [(r['descricao'], float(r['valor']), r['tipo']) for r in rows] == [('Padaria Sol', 45.9, 'despesa')], rows
+    assert not json.loads(adb('shell', f'cat {box}'))['items'], 'o texto do aviso nao foi apagado'
+    print('OK aviso do banco virou gasto e o texto foi apagado')
 finally:
     shot('fim')
     api('/rest/v1/rpc/excluir_minha_conta', {}, token)
