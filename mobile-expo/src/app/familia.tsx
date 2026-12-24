@@ -2,16 +2,17 @@ import { Users } from 'lucide-react-native';
 import React, { useState } from 'react';
 import { Platform } from 'react-native';
 
-import { ChipPick, DeleteButton, ErrorBox, Field, FormCard, Notice, PrimaryButton } from '@/components/app/form';
+import { ChipPick, DeleteButton, ErrorBox, Field, FormCard, Notice, PrimaryButton, Switch } from '@/components/app/form';
 import { IconTile, ListItem } from '@/components/app/kit';
 import { InnerScreen } from '@/components/app/shell';
 import { LINK } from '@/components/app/touch';
 import { Box } from '@/components/ui/box';
+import { HStack } from '@/components/ui/hstack';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { linkFamily } from '@/lib/auth';
-import { copyText } from '@/lib/files';
+import { sendText } from '@/lib/files';
 import { inviteCode, inviteMessage } from '@/lib/invite';
 import type { Invite } from '@/lib/types';
 import { isDemo } from '@/lib/mode';
@@ -24,8 +25,7 @@ const ROLE: Record<string, string> = { dono: 'Responsável', editor: 'Pode edita
 export default function FamilyScreen() {
   const members = useMembers();
   const access = useAccess();
-  const [role, setRole] = useState<'editor' | 'leitor'>('editor');
-  const [code, setCode] = useState<string | null>(null);
+  const [canWrite, setCanWrite] = useState(true); // the person being invited
   const [join, setJoin] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
@@ -47,11 +47,15 @@ export default function FamilyScreen() {
   const isOwner = a?.role === 'dono';
   const full = !!a && a.memberLimit !== null && a.memberCount >= a.memberLimit;
 
-  async function newInvite() {
+  async function invite() {
     setError(null); setMsg(null);
     if (full) { setError(a.memberLimit === 1 ? 'Para convidar, escolha um plano.' : `Já são ${a.memberLimit} pessoas, o máximo do seu plano.`); return; }
     setInviting(true);
-    try { setCode(await repo().createInvite(role)); } catch (e) { setError((e as Error).message); }
+    try {
+      const code = await repo().createInvite(canWrite ? 'editor' : 'leitor');
+      if (isDemo()) setMsg('No app de verdade, aqui abre o WhatsApp com o convite pronto para enviar.');
+      else { await sendText(inviteMessage(code)); if (Platform.OS === 'web') setMsg('Convite copiado. Cole na conversa.'); }
+    } catch (e) { setError((e as Error).message); }
     setInviting(false);
   }
   async function run(key: string, action: () => Promise<void>, done: string) {
@@ -68,7 +72,7 @@ export default function FamilyScreen() {
   }
   async function look() {
     setError(null); setMsg(null);
-    if (!join.trim()) { setError('Cole a mensagem ou o código que você recebeu.'); return; }
+    if (!join.trim()) { setError('Cole a mensagem que você recebeu.'); return; }
     setLinking(true);
     try {
       const code = inviteCode(join);
@@ -115,21 +119,22 @@ export default function FamilyScreen() {
 
         {!noFamily && (isOwner || isDemo()) ? (
           <FormCard title="Convidar alguém">
-            <Text size="sm" className="text-muted-foreground">Envie o convite pelo WhatsApp. Serve para quem ainda não tem conta e para quem já usa o Zelo sozinho.</Text>
-            <ChipPick options={[{ key: 'editor', label: 'Pode editar' }, { key: 'leitor', label: 'Só visualiza' }] as const} value={role} onChange={v => v && setRole(v)} allowNone={false} />
-            <PrimaryButton variant={code ? 'outline' : 'default'} label={code ? 'Gerar outro' : 'Gerar convite'} onPress={newInvite} busy={inviting} />
-            {code ? (
-              <VStack className="items-center gap-2 rounded-2xl bg-secondary p-4">
-                <Text className="text-center text-foreground">Convite pronto. Vale por 7 dias, para uma pessoa.</Text>
-                <PrimaryButton label={Platform.OS === 'web' ? 'Copiar convite' : 'Enviar convite'} onPress={() => { copyText(inviteMessage(code)); if (Platform.OS === 'web') setMsg('Convite copiado. Cole na conversa.'); }} />
-              </VStack>
-            ) : null}
+            <Text size="sm" className="text-muted-foreground">Só entra quem recebe o seu convite. Cada convite serve para uma pessoa e vale 7 dias.</Text>
+            <HStack className="items-center justify-between gap-3">
+              <Text className="flex-1 text-foreground">Essa pessoa pode anotar</Text>
+              <Switch on={canWrite} onChange={setCanWrite} label="Essa pessoa pode anotar" />
+            </HStack>
+            <PrimaryButton label="Convidar pelo WhatsApp" onPress={invite} busy={inviting} />
             {full ? <PrimaryButton variant="outline" label="Ver planos" onPress={() => router.push('/planos')} /> : null}
           </FormCard>
         ) : null}
 
-        {!noFamily && !others.length ? (
-          <FormCard title="Recebeu um convite?">
+        {!noFamily && !others.length ? (open !== 'join' ? (
+          <Pressable accessibilityRole="button" onPress={() => { setError(null); setMsg(null); setOpen('join'); }} className={`${LINK} min-h-[44px] items-center justify-center`}>
+            <Text className="text-foreground underline">Recebi um convite</Text>
+          </Pressable>
+        ) : (
+          <FormCard title={guest ? undefined : 'Recebi um convite'}>
             {guest ? (
               <>
                 <VStack className="gap-1">
@@ -144,22 +149,22 @@ export default function FamilyScreen() {
                     : 'Você começa do zero na família, e ninguém vê o que você anotou antes. Se um dia você sair, tudo volta.'}</Text>
                 </VStack>
                 <PrimaryButton label="Entrar na família" onPress={enter} busy={busy === 'join'} />
-                <PrimaryButton variant="outline" label="Agora não" onPress={() => { setGuest(null); setError(null); }} />
+                <PrimaryButton variant="outline" label="Agora não" onPress={() => { setGuest(null); setJoin(''); setOpen(null); setError(null); }} />
               </>
             ) : (
               <>
-                <Field label="Convite" value={join} onChangeText={setJoin} placeholder="Cole a mensagem que você recebeu" autoCapitalize="characters" autoCorrect={false} />
-                <PrimaryButton variant="outline" label="Ver convite" onPress={look} busy={linking} />
+                <Field label="Cole aqui a mensagem que você recebeu" value={join} onChangeText={setJoin} autoCapitalize="characters" autoCorrect={false} />
+                <PrimaryButton label="Continuar" onPress={look} busy={linking} />
               </>
             )}
           </FormCard>
-        ) : null}
+        )) : null}
 
         {noFamily ? (
           <FormCard title="Escolha sua família">
             <Text size="sm" className="text-muted-foreground">Cole o convite que você recebeu ou use só para você.</Text>
-            <Field label="Código do convite" value={join} onChangeText={setJoin} autoCapitalize="characters" autoCorrect={false} />
-            <PrimaryButton label="Entrar com o código" onPress={() => (join.trim() ? link(join) : setError('Digite o código do convite.'))} busy={linking} />
+            <Field label="Convite" value={join} onChangeText={setJoin} autoCapitalize="characters" autoCorrect={false} />
+            <PrimaryButton label="Entrar com o convite" onPress={() => (join.trim() ? link(join) : setError('Cole o convite que você recebeu.'))} busy={linking} />
             <PrimaryButton variant="outline" label="Usar só para mim" onPress={() => link('')} busy={linking} />
           </FormCard>
         ) : null}

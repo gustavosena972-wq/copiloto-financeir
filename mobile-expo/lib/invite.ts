@@ -12,7 +12,7 @@ export function inviteCode(text: string): string {
 export const inviteMessage = (code: string) => [
   `Vamos cuidar do dinheiro da casa juntos no ${APP_NAME}?`,
   `1. Baixe o ${APP_NAME}: ${STORE}`,
-  '2. Crie sua conta e cole esta mensagem em “Convite”. Se você já tem conta, vá em Mais, Família.',
+  '2. Ao criar sua conta, toque em “Recebi um convite” e cole esta mensagem. Já tem conta? Vá em Mais, Família e toque em “Recebi um convite”.',
   `Código: ${code}.`,
   'Vale por 7 dias e serve para uma pessoa.',
 ].join('\n\n');

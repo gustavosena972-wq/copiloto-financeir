@@ -2,7 +2,7 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
-import { Platform, Share } from 'react-native';
+import { Linking, Platform, Share } from 'react-native';
 
 export async function pickTextFile(): Promise<{ name: string; text: string } | null> {
   const r = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: true, multiple: false });
@@ -26,6 +26,12 @@ export async function saveTextFile(name: string, text: string, mime = 'applicati
   file.create({ overwrite: true });
   await file.write(text);
   if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(file.uri, { mimeType: mime, dialogTitle: 'Salvar backup' });
+}
+
+/** Opens WhatsApp with the text ready, to pick who gets it. Without WhatsApp, the phone's own share sheet. */
+export async function sendText(text: string) {
+  if (Platform.OS === 'web') { await navigator.clipboard?.writeText(text); return; }
+  try { await Linking.openURL(`whatsapp://send?text=${encodeURIComponent(text)}`); } catch { await Share.share({ message: text }); }
 }
 
 /** Copies the text on web; on the phone opens the share sheet (copy is one of its options). */

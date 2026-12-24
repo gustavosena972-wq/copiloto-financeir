@@ -30,6 +30,7 @@ export default function SignUpScreen() {
   const [error, setError] = useState<string | null>(null);
   const [code, setCode] = useState<string | null>(null);
   const [convite, setConvite] = useState('');
+  const [invited, setInvited] = useState(false);
   const [familyError, setFamilyError] = useState<string | null>(null);
 
   async function link(invite: string) {
@@ -58,8 +59,8 @@ export default function SignUpScreen() {
           {familyError ? (
             <FormCard title="Falta um passo">
               <ErrorBox message={familyError} />
-              <Field label="Código do convite" value={convite} onChangeText={setConvite} autoCapitalize="characters" autoCorrect={false} />
-              {convite.trim() ? <PrimaryButton label="Entrar com o código" onPress={() => link(convite)} busy={busy} /> : null}
+              <Field label="Convite" value={convite} onChangeText={setConvite} autoCapitalize="characters" autoCorrect={false} />
+              {convite.trim() ? <PrimaryButton label="Entrar com o convite" onPress={() => link(convite)} busy={busy} /> : null}
               <PrimaryButton variant="outline" label="Usar só para mim" onPress={() => { setConvite(''); link(''); }} busy={busy} />
             </FormCard>
           ) : null}
@@ -83,10 +84,15 @@ export default function SignUpScreen() {
           <Field label="Confirmar senha" value={confirmar} onChangeText={setConfirmar} placeholder="Repita a senha" secureTextEntry textContentType="newPassword" />
           <Text size="xs" className="text-muted-foreground">No fim, você recebe um código para guardar. Com ele você cria outra senha, se esquecer esta.</Text>
         </FormCard>
-        <FormCard>
-          <Field label="Convite (opcional)" value={convite} onChangeText={setConvite} autoCapitalize="characters" autoCorrect={false}
-            help="Só se alguém da família já usa o app. Pode colar a mensagem inteira que você recebeu." />
-        </FormCard>
+        {invited ? (
+          <FormCard>
+            <Field label="Cole aqui a mensagem que você recebeu" value={convite} onChangeText={setConvite} autoCapitalize="characters" autoCorrect={false} />
+          </FormCard>
+        ) : (
+          <Pressable accessibilityRole="button" onPress={() => setInvited(true)} className={`${LINK} min-h-[44px] items-center justify-center`}>
+            <Text className="text-foreground underline">Recebi um convite</Text>
+          </Pressable>
+        )}
         <FormCard>
           <VStack className="gap-1">
             <Tick on={maior} label="Tenho 18 anos ou mais" onPress={() => { setMaior(v => !v); setError(null); }} />
