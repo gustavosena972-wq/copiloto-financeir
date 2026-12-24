@@ -37,7 +37,7 @@ function toNumber(s: string): number {
 
 // ---- what each word usually is; the category is the first of the family's that matches
 const MEANS: [RegExp, RegExp[]][] = [
-  [/mercado livre|shopee|shein|amazon|magalu|aliexpress|roupa|sapato|tenis|camis[ae]|calca|vestido|presente|loja|iphone|celular novo|notebook|geladeira|fogao|sofa|televis|eletro/, [/roupa|vestu/, /compra/]],
+  [/mercado livre|shopee|shein|amazon|magalu|aliexpress|roupa|sapato|tenis|camis[ae]|calca|vestido|presente|loja|iphone|^celular$|celular novo|notebook|geladeira|fogao|sofa|televis|eletro/, [/roupa|vestu/, /compra/]],
   [/super ?mercado|mercad|feira|padaria|acougue|hortifruti|atacad|assai|carrefour|\bpao\b|\bpaes\b|leite|\bcarne|fruta|verdura|\bagua mineral/, [/super ?mercad|^mercad|feira/, /aliment|comida/, /mercad/]],
   [/restaurante|almoc|jantar|lanch|rango|pastel|caldo|refri|breja|pizza|ifood|hamburg|cafe|sorvet|acai|marmit|delivery|rappi|esfiha|sushi|churrasc/, [/restaur|lanch/, /aliment|comida/]],
   [/gasolina|combustivel|etanol|diesel|\bposto\b/, [/combust|gasolin/, /transp|carro/]],
@@ -93,8 +93,14 @@ export function learn(title: string, kind: 'receita' | 'despesa' | null, ctx: Pi
 
 const MONTH = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const DAYS = ['domingo', 'segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado'];
-const FILLER = new RegExp(`^(?:(?:${CHAT}|eu|nois|nos|a gente|torrei|larguei|bati|deixei|botei|coloquei|gastou|pagou|comprou|peguei|tomei|comi|dei|deixa|foi|fui|la|fiz|me pagaram|me pagou|me deu|me deram|caiu|veio|hoje|gastei|gasto|gastamos|paguei|pagamos|pagar|comprei|compramos|compra|foi|foram|recebi|recebemos|receber|ganhei|entrou|caiu|anota|anotar|coloca|um|uma|uns|umas|o|a|os|as|no|na|nos|nas|do|da|dos|das|de|em|com|por|pra|pro|para|ao|e|eu|reais|real|conto|contos|pelo|pela|tenho|que|vou|transferi|mandei|meu|minha|deu|custou|valor|esse mes)(?=[\\s,]|$)[\\s,]*)+`);
+const FILLER = new RegExp(`^(?:(?:${CHAT}|eu|nois|nos|a gente|torrei|larguei|bati|deixei|botei|coloquei|gastou|pagou|comprou|peguei|tomei|comi|dei|deixa|foi|fui|la|fiz|me pagaram|me pagou|me deu|me deram|caiu|veio|hoje|gastei|gasto|gastamos|paguei|pagamos|pagar|comprei|compramos|compra(?! d[oa] (?:mes|semana))|foi|foram|recebi|recebemos|receber|ganhei|entrou|caiu|anota|anotar|coloca|um|uma|uns|umas|o|a|os|as|no|na|nos|nas|do|da|dos|das|de|em|com|por|pra|pro|para|ao|e|eu|reais|real|conto|contos|pelo|pela|tenho|que|vou|transferi|mandei|meu|minha|deu|custou|valor|esse mes)(?=[\\s,]|$)[\\s,]*)+`);
 const TAIL = new RegExp(`(?:[\\s,]+(?:${CHAT}|no|na|do|da|de|em|com|por|pra mim|pra gente|pra|pro|para|ao|e|o|a|eu|foi|deu|deram|custou|valor|reais|dia|pelo|pela|veio|gastei|paguei|coloquei|botei|ganhei|recebi|ficou|saiu|me|esse mes|este mes|so))+$`);
+
+// A sentence comes in parts: what it was, when, how much, "I want to save it"... in any order.
+const THING = '(?:gastos?|despesas?|compras?|entradas?|receitas?|ganhos?|lancamentos?|pagamentos?|valor|isso)';
+const ASK = new RegExp(String.raw`\b(?:eu )?(?:(?:quero|queria|gostaria de|preciso|vou|pode|poderia|pra|para|da pra) (?:que voce )?)?(?:salvar?|salve|anotar?|anote|registrar?|registre|adicionar?|adicione|lancar|lance|guardar|guarde)\b(?: ai\b)?(?: (?:pra|para) mim\b)?(?: (?:esse|essa|este|esta|um|uma|o|a|como|meu|minha|mais um|mais uma)\b)*(?: ${THING}\b)?(?: por favor\b)?`);
+const CLAUSE = String.raw`\b(?:e )?(?:foi|foram|custou|custaram|deu|saiu|ficou|parcel\w+|divid\w+|paguei|pagamos|gastei|gastamos|comprei|compramos|coloquei|recebi|ganhei|quero|que eu)\b`;
+const BREAK = new RegExp(String.raw`[,.;:!?]+|${CLAUSE}|\s{3,}(?!\s|(?:no|na|nos|nas|do|da|dos|das|de|com|em|pro|pra|para|ao|pelo|pela)\b)`, 'g');
 
 function named(s: string): string {
   const t = s.replace(/\s+/g, ' ').trim();
@@ -138,7 +144,7 @@ export function readNote(input: string, ctx: NoteContext): Note {
   }
 
   if (has(/\b(?:recebi|recebemos|ganhei|ganhamos|vendi|entrou|caiu|recebeu|receber|recebid[oa]|me (?:deu|deram|pagou|pagaram|mandou|mandaram|devolveu|devolveram))\b/)) note.kind = 'receita';
-  else if (has(/\b(?:gastei|gastou|gastamos|torrei|larguei|bati|deixei|botei|coloquei|almocei|jantei|comi|tomei|rachei|morri|comprou|paguei|pagamos|comprei|compramos|pagar|gasto|compra|pagou|enviad[oa]|enviou|transferiu|transferi|emprestei|doei|dei|mandei|vence|debito|pix (?:pra|pro|para))\b/)) note.kind = 'despesa';
+  else if (has(/\b(?:gastei|gastou|gastamos|torrei|larguei|bati|deixei|botei|coloquei|almocei|jantei|comi|tomei|rachei|morri|comprou|paguei|pagamos|comprei|compramos|pagar|gasto|despesa|compra|pagou|enviad[oa]|enviou|transferiu|transferi|emprestei|doei|dei|mandei|vence|debito|pix (?:pra|pro|para))\b/)) note.kind = 'despesa';
   if (has(/\b(?:a pagar|vou pagar|tenho que pagar|preciso pagar|para pagar|pra pagar|vence|a receber|vou receber|para receber|pra receber|ainda nao (?:paguei|recebi)|nao (?:paguei|recebi))\b/)) note.status = 'pendente';
   take(/\bainda nao (?:paguei|recebi)\b|\bnao (?:paguei|recebi)\b|\b(?:para|pra|a) (?:pagar|receber)\b|\bvence(?: em| no)?\b/);
 
@@ -183,7 +189,10 @@ export function readNote(input: string, ctx: NoteContext): Note {
   const times = each ?? take(/\b(?:parcelad[ao] )?(?:em )?(\d{1,2}) ?(?:x\b|vezes\b|parcelas?\b)(?: sem juros)?/);
   if (said) note.installments = said[1] === 'duas' ? 2 : WORDS[said[1]];
   else if (times) note.installments = Math.min(30, Math.max(1, Number(times[1])));
-  if (each) note.amount = Math.round(toNumber(each[2]) * note.installments * 100) / 100;
+  if (each) {
+    note.amount = Math.round(toNumber(each[2]) * note.installments * 100) / 100;
+    take(new RegExp(String.raw`(?:r\$ ?)?(?<![\w.,])(?:${NUM}) ?${UNIT}\b|r\$ ?(?:${NUM})`)); // the total, said as well
+  }
   else {
     const cents = take(new RegExp(String.raw`(?:r\$ ?)?\b(\d+)(?: reais)? e (\d{2}(?: centavos)?|\d centavos)(?!\w)`));
     const mil = cents ? null : take(/(?:r\$ ?)?\b(\d{1,3}(?:,\d{1,2})?) mil(?: e (\d{1,3}))?(?: reais)?\b/);
@@ -220,19 +229,41 @@ export function readNote(input: string, ctx: NoteContext): Note {
   }
   take(/\b(?:no |na |com o |com |pelo |em |por |via )(?:cartao(?: de (?:credito|debito))?|credito|debito|dinheiro|pix)\b(?! de aniversario)/);
 
-  // ---- what is left is the name
-  let start = low.match(/^\s*/)![0].length;
-  const filler = low.slice(start).match(FILLER);
-  if (filler) start += filler[0].length;
-  const end = start + low.slice(start).replace(/[\s.,;:!?-]+$/, '').replace(TAIL, '').replace(/[\s.,;:!?-]+$/, '').length;
-  const rest = text.slice(start, end).replace(/^[\s.,;:!-]+/, '');
-  // "rango de [28] no centro": the word that was tied to the amount goes away with it.
-  note.title = named(bank && who ? who : bank ? 'Compra' : rest.replace(/ de (?=\s*(?:no|na|do|da|com|em|pro|pra) )/gi, ' '));
+  // ---- what is left is the name, and maybe the category
+  const tidy = (from: number, to: number): string => {
+    const part = low.slice(from, to);
+    let start = from + part.match(/^\s*/)![0].length;
+    const filler = low.slice(start, to).match(FILLER);
+    if (filler) start += filler[0].length;
+    const end = start + low.slice(start, to).replace(/[\s.,;:!?-]+$/, '').replace(TAIL, '').replace(/[\s.,;:!?-]+$/, '').length;
+    return text.slice(start, end).replace(/^[\s.,;:!-]+/, '').replace(/ (com|por) \s+de /gi, ' $1 ').replace(/ de (?=\s*(?:no|na|do|da|com|em|pro|pra) )/gi, ' ').replace(/\s+/g, ' ');
+  };
+  const mine = ctx.cats.filter(c => !note.kind || c.tipo === note.kind).map(c => ({ id: c.id, tipo: c.tipo, name: key(c.nome) })).filter(c => c.name.length > 2).sort((a, b) => b.name.length - a.name.length);
+  let category: (typeof mine)[number] | undefined;
+  let rest = '';
+  if (!bank) {
+    while (take(ASK));
+    take(/\b(?:a|em) vista\b/);
+    const told = low.match(/\b(?:(?:na|a|da|em|de) )?categoria(?: (?:de|do|da|e))? ([a-z].*)/);
+    if (told) {
+      category = mine.find(c => key(told[1]).startsWith(c.name));
+      if (category) take(new RegExp(String.raw`\b(?:(?:na|a|da|em|de) )?categoria(?: (?:de|do|da|e))? ${category.name.replace(/ /g, '[^a-z0-9]+')}`));
+    }
+    const cuts: [number, number][] = []; let at = 0;
+    for (const m of low.matchAll(BREAK)) { cuts.push([at, m.index]); at = m.index + m[0].length; }
+    cuts.push([at, low.length]);
+    const parts = cuts.map(([a, b]) => tidy(a, b)).filter(x => key(x).length > 1);
+    const isCategory = (x: string) => mine.find(c => c.name === key(x));
+    rest = parts.find(x => !isCategory(x)) ?? parts[0] ?? '';
+    // "mercado, alimentação": what is not the name may be the category, said as it is written in the app.
+    category ??= parts.filter(x => x !== rest).map(x => mine.find(c => ` ${key(x)} `.includes(` ${c.name} `))).find(Boolean);
+  }
+  note.title = named(bank && who ? who : bank ? 'Compra' : rest);
   if (bank && !who && note.kind === 'receita') note.title = 'Pix recebido';
 
   const known = learn(note.title, note.kind, ctx);
-  note.kind ??= known.kind;
-  note.categoryId = known.categoryId;
+  note.kind ??= category?.tipo ?? known.kind;
+  note.categoryId = category?.id ?? known.categoryId;
   note.accountId = account?.id ?? (open.some(a => a.id === known.accountId) ? known.accountId : null);
   const card = open.find(a => a.id === note.accountId)?.tipo === 'cartao';
   if (card && note.kind === 'receita') note.accountId = null;

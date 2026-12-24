@@ -233,7 +233,7 @@ export default function TransactionForm() {
             </HStack>
           </VStack>
           <Field label={kind === 'despesa' ? 'Com o que foi?' : 'De onde veio?'} value={title} onChangeText={typeTitle} placeholder={kind === 'despesa' ? 'Ex.: Mercado' : 'Ex.: Salário'} maxLength={160}
-            help={editing ? undefined : voice.problem ?? (voice.listening ? 'Ouvindo... Diga, por exemplo: ' + (kind === 'despesa' ? '“mercado 50 ontem”' : '“salário 2 mil”') : heard ? understood : undefined)}
+            help={editing ? undefined : voice.problem ?? (voice.listening ? 'Ouvindo... Diga, por exemplo: ' + (kind === 'despesa' ? '“mercado, 200 reais, hoje, em 2 vezes”' : '“salário, 2 mil reais, hoje”') : heard ? understood : undefined)}
             end={editing ? null : <MicButton label={kind === 'despesa' ? 'Falar o gasto' : 'Falar a entrada'} listening={voice.listening} level={voice.level} onPress={speak} />} />
         </FormCard>
 
