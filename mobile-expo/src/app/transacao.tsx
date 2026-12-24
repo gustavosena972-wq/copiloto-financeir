@@ -13,8 +13,9 @@ import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { ensureCategory } from '@/lib/categories';
+import { afterExpense, limitsOf, NEAR } from '@/lib/limits';
 import { formatDate, parseMoney } from '@/lib/create-rules';
-import { useAccounts, useCategories, useMonthTxs, useTags, useWrite } from '@/lib/queries';
+import { useAccounts, useCategories, useMonthTxs, usePeople, useTags, useWrite } from '@/lib/queries';
 import { repo } from '@/lib/repo';
 import { check, txSchema } from '@/lib/schemas';
 import { brl, getCurrency } from '@/lib/stats';
@@ -41,6 +42,7 @@ export default function TransactionForm() {
   const cats = useCategories();
   const tags = useTags();
   const accounts = useAccounts();
+  const who = usePeople();
 
   const [kind, setKind] = useState<'despesa' | 'receita'>(params.tipo === 'receita' ? 'receita' : 'despesa');
   const [amountText, setAmountText] = useState('');
@@ -89,6 +91,15 @@ export default function TransactionForm() {
     if (!editing && next !== isCard) setStatus(next ? 'pendente' : 'pago');
   }
 
+  /** When the category has a limit, saving says how the month stands against it. */
+  async function limitText(category: string | null, date: string): Promise<{ text: string; near: boolean } | null> {
+    const cat = kind === 'despesa' && cats.data?.find(c => c.id === category && c.limite);
+    if (!cat) return null;
+    const month = await repo().month(Number(date.slice(0, 4)), Number(date.slice(5, 7)));
+    const l = limitsOf(month, [cat])[0];
+    return { text: afterExpense(l), near: l.ratio >= NEAR };
+  }
+
   async function submit() {
     setError(null);
     const v = check(txSchema, { title, amount: amountText, date: dateText, installments, note });
@@ -99,8 +110,10 @@ export default function TransactionForm() {
         kind, title: v.data.title, amount: v.data.amount, date: v.data.date, status, categoryId: category, accountId, tagIds,
         installments: editing ? 1 : installments, note: v.data.note || null,
       });
-      toast(editing ? 'Alteração salva' : `${kind === 'despesa' ? 'Gasto anotado' : 'Entrada anotada'}: ${brl(v.data.amount)}`);
+      const said = editing ? 'Alteração salva' : `${kind === 'despesa' ? 'Gasto anotado' : 'Entrada anotada'}: ${brl(v.data.amount)}`;
       goBack('/lancamentos');
+      const limit = await limitText(category, v.data.date).catch(() => null);
+      toast(limit?.text ?? said, undefined, limit?.near);
     } catch (e) { setError((e as Error).message); }
   }
   async function del() {
@@ -166,6 +179,7 @@ export default function TransactionForm() {
           {isCard ? <Text size="xs" className="text-muted-foreground">Compra no cartão fica “A pagar” e entra na fatura.</Text> : null}
         </FormCard>
 
+        {existing && who.many ? <Text size="sm" className="px-1 text-muted-foreground">Quem anotou: {who.nameOf(existing.byId)}</Text> : null}
         {existing?.installment ? (
           <Text size="sm" className="px-1 text-muted-foreground">Parcela {existing.installment.n} de {existing.installment.total}. A alteração vale só para esta parcela.</Text>
         ) : null}

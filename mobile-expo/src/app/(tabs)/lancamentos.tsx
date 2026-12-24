@@ -17,7 +17,7 @@ import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { usePeriod } from '@/lib/period';
-import { useAccounts, useCategories, useMonthTxs, useTags, useWrite } from '@/lib/queries';
+import { useAccounts, useCategories, useMonthTxs, usePeople, useTags, useWrite } from '@/lib/queries';
 import { repo } from '@/lib/repo';
 import { brl, cap, filterTxs, groupByDay, MONTHS, totals, TxFilter } from '@/lib/stats';
 
@@ -36,6 +36,7 @@ export default function Transactions() {
   const cats = useCategories();
   const tags = useTags();
   const accounts = useAccounts();
+  const who = usePeople();
   const [kind, setKind] = useState<TxFilter>('todos');
   const [search, setSearch] = useState('');
   const narrow = useWindowDimensions().width < 340;
@@ -53,13 +54,15 @@ export default function Transactions() {
   const [tagId, setTagId] = useState<string | null>(null);
   const [accountId, setAccountId] = useState<string | null>(null);
 
+  const [byId, setById] = useState<string | null>(null);
+
   const catName = useMemo(() => new Map((cats.data ?? []).map(c => [c.id, c.nome])), [cats.data]);
   const accountName = useMemo(() => new Map((accounts.data ?? []).map(a => [a.id, a.nome])), [accounts.data]);
-  const list = filterTxs(txs.data ?? [], { kind, search, categoryId, tagId, accountId });
+  const list = filterTxs(txs.data ?? [], { kind, search, categoryId, tagId, accountId, byId });
   const groups = groupByDay(list);
   const t = totals(list);
-  const extra = [categoryId, tagId, accountId].filter(Boolean).length;
-  const clear = () => { setCategoryId(null); setTagId(null); setAccountId(null); setSearch(''); };
+  const extra = [categoryId, tagId, accountId, byId].filter(Boolean).length;
+  const clear = () => { setCategoryId(null); setTagId(null); setAccountId(null); setById(null); setSearch(''); };
 
   return (
     <TabScreen tab="lancamentos"
@@ -103,6 +106,12 @@ export default function Transactions() {
               <VStack className="gap-2">
                 <Text size="xs" bold className="uppercase tracking-wider text-muted-foreground">Conta ou cartão</Text>
                 <ChipPick options={(accounts.data ?? []).map(c => ({ key: c.id, label: c.nome }))} value={accountId} onChange={setAccountId} />
+              </VStack>
+            ) : null}
+            {who.many ? (
+              <VStack className="gap-2">
+                <Text size="xs" bold className="uppercase tracking-wider text-muted-foreground">Quem anotou</Text>
+                <ChipPick options={who.list} value={byId} onChange={setById} />
               </VStack>
             ) : null}
             {extra || search ? (
@@ -149,7 +158,7 @@ export default function Transactions() {
               {g.items.length > 1 && g.net ? <Text size="xs" className="text-muted-foreground">{g.net > 0 ? '+ ' : '− '}{brl(Math.abs(g.net))}</Text> : null}
             </HStack>
             <Box className="rounded-2xl border border-border bg-card px-5">
-              {g.items.map((tx, i) => <TxRow key={tx.id} tx={tx} category={catName.get(tx.categoryId ?? '')} account={accountName.get(tx.accountId ?? '')} divider={i > 0} onPay={kind === 'apagar' ? () => pay.mutate(tx.id, { onSuccess: () => toastUndo('Marcado como pago', () => repo().setPaid([tx.id], false)) }) : undefined} />)}
+              {g.items.map((tx, i) => <TxRow key={tx.id} tx={tx} category={catName.get(tx.categoryId ?? '')} account={accountName.get(tx.accountId ?? '')} divider={i > 0} by={who.other(tx.byId)} onPay={kind === 'apagar' ? () => pay.mutate(tx.id, { onSuccess: () => toastUndo('Marcado como pago', () => repo().setPaid([tx.id], false)) }) : undefined} />)}
             </Box>
           </VStack>
         ))}

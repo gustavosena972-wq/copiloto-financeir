@@ -1,5 +1,6 @@
 import { Users } from 'lucide-react-native';
 import React, { useState } from 'react';
+import { Platform } from 'react-native';
 
 import { ChipPick, DeleteButton, ErrorBox, Field, FormCard, Notice, PrimaryButton } from '@/components/app/form';
 import { IconTile, ListItem } from '@/components/app/kit';
@@ -11,6 +12,8 @@ import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { linkFamily } from '@/lib/auth';
 import { copyText } from '@/lib/files';
+import { inviteCode, inviteMessage } from '@/lib/invite';
+import type { Invite } from '@/lib/types';
 import { isDemo } from '@/lib/mode';
 import { queryClient, useAccess, useMembers } from '@/lib/queries';
 import { repo } from '@/lib/repo';
@@ -33,6 +36,9 @@ export default function FamilyScreen() {
   const [open, setOpen] = useState<string | null>(null);
   const [heir, setHeir] = useState<string | null>(null);
 
+  const [guest, setGuest] = useState<(Invite & { code: string }) | null>(null); // the invite being looked at
+  const [bring, setBring] = useState<'levar' | 'guardar'>('levar');
+
   const a = access.data;
   const people = members.data ?? [];
   const others = people.filter(m => !m.eu);
@@ -43,21 +49,36 @@ export default function FamilyScreen() {
 
   async function newInvite() {
     setError(null); setMsg(null);
-    if (a?.state === 'trial') { setError('Convidar pessoas faz parte do plano. O teste grátis inclui 1 pessoa.'); return; }
-    if (full) { setError(`Seu plano permite ${a?.memberLimit} pessoas. Mude de plano para convidar mais.`); return; }
+    if (full) { setError(a.memberLimit === 1 ? 'Para convidar, escolha um plano.' : `Já são ${a.memberLimit} pessoas, o máximo do seu plano.`); return; }
     setInviting(true);
     try { setCode(await repo().createInvite(role)); } catch (e) { setError((e as Error).message); }
     setInviting(false);
   }
   async function run(key: string, action: () => Promise<void>, done: string) {
     setError(null); setMsg(null); setBusy(key);
-    try { await action(); setOpen(null); setMsg(done); } catch (e) { setError((e as Error).message); }
+    let ok = false;
+    try { await action(); ok = true; } catch (e) { setError((e as Error).message); }
     await queryClient.invalidateQueries();
+    if (ok) { setOpen(null); setMsg(done); }
     setBusy(null);
   }
   function leave() {
     if (isOwner && !heir) { setError('Escolha quem vai cuidar da família no seu lugar.'); return; }
     run('leave', () => repo().leaveFamily(isOwner ? heir : null), 'Você saiu da família.');
+  }
+  async function look() {
+    setError(null); setMsg(null);
+    if (!join.trim()) { setError('Cole a mensagem ou o código que você recebeu.'); return; }
+    setLinking(true);
+    try {
+      const code = inviteCode(join);
+      const found = await repo().readInvite(code);
+      if (found) setGuest({ ...found, code }); else setError('Este convite não vale mais. Peça um novo.');
+    } catch (e) { setError((e as Error).message); }
+    setLinking(false);
+  }
+  async function enter() {
+    await run('join', async () => { await repo().joinFamily(guest!.code, bring === 'levar'); setGuest(null); setJoin(''); }, `Pronto! Agora você está na família de ${guest!.de}.`);
   }
   async function link(invite: string) {
     setError(null); setMsg(null); setLinking(true);
@@ -94,23 +115,49 @@ export default function FamilyScreen() {
 
         {!noFamily && (isOwner || isDemo()) ? (
           <FormCard title="Convidar alguém">
-            <Text size="sm" className="text-muted-foreground">Gere um código e envie para a pessoa. Ela digita esse código ao criar a conta. Quem já tem conta própria no app precisa criar outra para entrar.</Text>
+            <Text size="sm" className="text-muted-foreground">Envie o convite pelo WhatsApp. Serve para quem ainda não tem conta e para quem já usa o Zelo sozinho.</Text>
             <ChipPick options={[{ key: 'editor', label: 'Pode editar' }, { key: 'leitor', label: 'Só visualiza' }] as const} value={role} onChange={v => v && setRole(v)} allowNone={false} />
-            <PrimaryButton label="Gerar convite" onPress={newInvite} busy={inviting} />
+            <PrimaryButton variant={code ? 'outline' : 'default'} label={code ? 'Gerar outro' : 'Gerar convite'} onPress={newInvite} busy={inviting} />
             {code ? (
               <VStack className="items-center gap-2 rounded-2xl bg-secondary p-4">
-                <Text size="xs" className="text-muted-foreground">Código do convite</Text>
-                <Text selectable bold size="xl" className="tracking-wider text-foreground">{code}</Text>
-                <PrimaryButton variant="outline" label="Copiar ou enviar código" onPress={() => { copyText(code); setMsg('Pronto.'); }} />
+                <Text className="text-center text-foreground">Convite pronto. Vale por 7 dias, para uma pessoa.</Text>
+                <PrimaryButton label={Platform.OS === 'web' ? 'Copiar convite' : 'Enviar convite'} onPress={() => { copyText(inviteMessage(code)); if (Platform.OS === 'web') setMsg('Convite copiado. Cole na conversa.'); }} />
               </VStack>
             ) : null}
-            {full || a?.state === 'trial' ? <PrimaryButton variant="outline" label="Ver planos" onPress={() => router.push('/planos')} /> : null}
+            {full ? <PrimaryButton variant="outline" label="Ver planos" onPress={() => router.push('/planos')} /> : null}
+          </FormCard>
+        ) : null}
+
+        {!noFamily && !others.length ? (
+          <FormCard title="Recebeu um convite?">
+            {guest ? (
+              <>
+                <VStack className="gap-1">
+                  <Text bold size="lg" className="text-foreground">{guest.de} convidou você</Text>
+                  <Text size="sm" className="text-muted-foreground">Vocês vão ver e anotar o dinheiro da casa juntos.</Text>
+                </VStack>
+                <VStack className="gap-2">
+                  <Text size="sm" className="font-medium text-foreground">E o que você já anotou?</Text>
+                  <ChipPick allowNone={false} value={bring} onChange={v => v && setBring(v)} options={[{ key: 'levar', label: 'Levar comigo' }, { key: 'guardar', label: 'Deixar guardado' }] as const} />
+                  <Text size="sm" className="text-muted-foreground">{bring === 'levar'
+                    ? 'A família vai ver seus gastos, contas e metas, e eles ficam com ela se você sair depois. Contas marcadas como “Só eu vejo” continuam só suas.'
+                    : 'Você começa do zero na família, e ninguém vê o que você anotou antes. Se um dia você sair, tudo volta.'}</Text>
+                </VStack>
+                <PrimaryButton label="Entrar na família" onPress={enter} busy={busy === 'join'} />
+                <PrimaryButton variant="outline" label="Agora não" onPress={() => { setGuest(null); setError(null); }} />
+              </>
+            ) : (
+              <>
+                <Field label="Convite" value={join} onChangeText={setJoin} placeholder="Cole a mensagem que você recebeu" autoCapitalize="characters" autoCorrect={false} />
+                <PrimaryButton variant="outline" label="Ver convite" onPress={look} busy={linking} />
+              </>
+            )}
           </FormCard>
         ) : null}
 
         {noFamily ? (
           <FormCard title="Escolha sua família">
-            <Text size="sm" className="text-muted-foreground">Digite o código que você recebeu ou use só para você.</Text>
+            <Text size="sm" className="text-muted-foreground">Cole o convite que você recebeu ou use só para você.</Text>
             <Field label="Código do convite" value={join} onChangeText={setJoin} autoCapitalize="characters" autoCorrect={false} />
             <PrimaryButton label="Entrar com o código" onPress={() => (join.trim() ? link(join) : setError('Digite o código do convite.'))} busy={linking} />
             <PrimaryButton variant="outline" label="Usar só para mim" onPress={() => link('')} busy={linking} />
@@ -119,7 +166,7 @@ export default function FamilyScreen() {
         {!noFamily && heirs.length && others.length ? (
           open === 'leave' ? (
             <FormCard title="Sair da família">
-              <Text size="sm" className="text-muted-foreground">Você deixa de ver os dados da família. Suas contas marcadas como “Só eu vejo” vão com você.</Text>
+              <Text size="sm" className="text-muted-foreground">Você deixa de ver os dados da família. Suas contas marcadas como “Só eu vejo” vão com você. Se você deixou algo guardado ao entrar, volta também.</Text>
               {isOwner ? (
                 <VStack className="gap-2">
                   <Text size="sm" className="font-medium text-foreground">Quem fica responsável?</Text>

@@ -1,5 +1,6 @@
 import { APP_NAME, LEGAL_VERSION, SUPABASE_KEY, SUPABASE_URL } from './config';
 import { setDemo } from './mode';
+import { inviteCode } from './invite';
 import { setReminders } from './notify';
 import { watchPromos } from './promo-watch';
 import { resetFamilyCache } from './repo-supabase';
@@ -59,7 +60,7 @@ export async function signIn(name: string, password: string): Promise<Result<{ r
 
 /** Gives a new account its family: joins the one that invited it, or creates its own. An account belongs to only one. */
 export async function linkFamily(nome: string, invite: string): Promise<string | null> {
-  const code = invite.trim().toUpperCase();
+  const code = inviteCode(invite);
   const { error } = code
     ? await supabase.rpc('aceitar_convite', { p_codigo: code })
     : await supabase.rpc('criar_familia', { p_nome: `Família de ${nome.trim().split(/\s+/)[0] || 'casa'}` });

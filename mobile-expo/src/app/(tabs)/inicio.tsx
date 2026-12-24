@@ -22,6 +22,7 @@ import { isDemo } from '@/lib/mode';
 import { usePeriod } from '@/lib/period';
 import { askPermission } from '@/lib/notify';
 import { savePrefs, usePrefs } from '@/lib/reminder-prefs';
+import { limitsOf, limitText } from '@/lib/limits';
 import type { Tip } from '@/lib/advisor';
 import { toast } from '@/components/app/toast';
 import { usePromo, useZelo } from '@/lib/zelo';
@@ -179,6 +180,7 @@ export default function Dashboard() {
   const month = useMemo(() => (txs.data ?? []).filter(t => t.year === p.year && t.month === p.month), [txs.data, p.year, p.month]);
   const t = totals(month);
   const slices = byCategory(month, cats.data ?? [], 4);
+  const limits = limitsOf(month, cats.data ?? []).slice(0, 3);
   const bars = byMonth(txs.data ?? [], months);
   const limit = isoOf(new Date(Date.now() + 7 * 864e5));
   const thisOne = `${p.year}-${String(p.month).padStart(2, '0')}`;
@@ -235,6 +237,20 @@ export default function Dashboard() {
             <ZeloSays tips={tips} />
             <OpenCard toPay={t.toPay} toReceive={t.toReceive} upcoming={upcoming} />
             <ReminderOffer />
+
+            {limits.length ? (
+              <Section title="Limites do mês" action="Ver todos" onAction={() => router.push('/limites')}>
+                {limits.map(l => (
+                  <VStack key={l.categoryId} className="gap-2">
+                    <HStack className="flex-wrap items-center justify-between gap-x-3">
+                      <Text className="text-foreground">{l.name}</Text>
+                      <Text size="sm" bold className={l.left < 0 ? 'text-destructive' : 'text-foreground'}>{limitText(l)}</Text>
+                    </HStack>
+                    <Bar ratio={l.ratio} tone="auto" />
+                  </VStack>
+                ))}
+              </Section>
+            ) : null}
 
             <Section title="Últimos 6 meses">
               <MonthBars data={bars} />

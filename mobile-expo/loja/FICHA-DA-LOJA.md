@@ -4,14 +4,14 @@ Copie cada campo para o Play Console. As imagens estão nesta pasta.
 
 ## Presença na loja → Página principal
 - **Nome:** Zelo: finanças da família
-- **Descrição curta (até 80):** Anote o que entra e o que sai, veja o mês e junte para suas metas em família.
+- **Descrição curta (até 80):** Seu dinheiro organizado, sozinho ou em família: gastos, limites e metas.
 - **Ícone:** `icone-512.png`
 - **Imagem de destaque:** `destaque-1024x500.png`
 - **Capturas de tela de telefone:** todos os arquivos de `capturas/`
 - **Categoria:** Finanças
 
 ### Descrição completa
-Saiba para onde vai o dinheiro da família e o que ainda falta pagar neste mês.
+Saiba para onde vai o seu dinheiro e o que ainda falta pagar neste mês. Serve para quem mora só e para a família toda.
 
 O Zelo reúne entradas, gastos, cartões e metas em telas simples.
 
@@ -26,11 +26,18 @@ CARTEIRA E CARTÕES
 • Fatura pelo dia de fechamento, com limite disponível
 
 PLANEJAMENTO
+• Limite por categoria, com aviso quando estiver perto
+• Reserva para imprevistos calculada pelo que você gasta
 • Quanto falta pagar e quanto deve sobrar no mês
 • Metas com prazo e quanto guardar por mês
 • Relatórios do mês, do ano e por categoria
 • O Zelo compara o mês com o seu normal e mostra onde economizar
 • Lembretes no celular: contas para pagar e fechamento do mês (você liga se quiser)
+
+EM FAMÍLIA
+• Cada pessoa com o próprio login, e o app mostra quem anotou cada gasto
+• Convite pelo WhatsApp, também para quem já usa o Zelo sozinho
+• Contas que só você vê
 
 SEUS DADOS
 • Importação de extrato em OFX e CSV

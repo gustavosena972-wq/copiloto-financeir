@@ -25,10 +25,10 @@ const todayIso = iso(TY, TM, TD);
 
 const categories: Category[] = [
   { id: 'c1', nome: 'Moradia', tipo: 'despesa', cor: '#101114' },
-  { id: 'c2', nome: 'Alimentação', tipo: 'despesa', cor: '#1d63d8' },
+  { id: 'c2', nome: 'Alimentação', tipo: 'despesa', cor: '#1d63d8', limite: 1300 },
   { id: 'c3', nome: 'Transporte', tipo: 'despesa', cor: '#f2a93b' },
   { id: 'c4', nome: 'Saúde', tipo: 'despesa', cor: '#12805c' },
-  { id: 'c5', nome: 'Lazer', tipo: 'despesa', cor: '#8b919b' },
+  { id: 'c5', nome: 'Lazer', tipo: 'despesa', cor: '#8b919b', limite: 300 },
   { id: 'c6', nome: 'Assinaturas', tipo: 'despesa', cor: '#7a5af0' },
   { id: 'c7', nome: 'Salário', tipo: 'receita', cor: '#1d63d8' },
   { id: 'c8', nome: 'Trabalho extra', tipo: 'receita', cor: '#1f3f5c' },
@@ -53,6 +53,13 @@ const recurrences: Recurrence[] = [
   { id: 'r4', descricao: 'Salário', tipo: 'receita', valor: 6500, categoryId: 'c7', accountId: 'a1', frequencia: 'mensal', diaMes: 5, dataInicio: iso(TY - 1, 1, 5), ativa: true },
   { id: 'r5', descricao: 'Seguro do carro', tipo: 'despesa', valor: 1320, categoryId: 'c3', accountId: 'a1', frequencia: 'anual', diaMes: 12, dataInicio: iso(TY - 1, 3, 12), ativa: false },
 ];
+const ME = 'demo';
+// The sample is a house of two people, so it shows how it is to share. Starting from zero is one person.
+const members: Member[] = [
+  { id: 'm1', nome: 'Visitante', papel: 'dono', eu: true, login: true, userId: ME },
+  { id: 'm2', nome: 'Ana', papel: 'editor', eu: false, login: true, userId: 'ana' },
+];
+const BY_ANA = /Supermercado|Farmácia|Streaming|Feira/;
 const profile: Profile = { nome: 'Visitante', emoji: null, username: 'demonstracao', moeda: 'BRL', trialDaysLeft: 5 };
 
 const txs: Tx[] = [];
@@ -61,7 +68,7 @@ function add(y: number, m: number, d: number, kind: 'receita' | 'despesa', title
   const past = date <= todayIso;
   txs.push({
     id: id('x'), kind, title, amount, date, month: m, year: y, categoryId, accountId, tagIds: [], installment: null,
-    recurrent: false, note: null, status: past ? 'pago' : 'pendente', paidAt: past ? date : null, ...extra,
+    recurrent: false, note: null, byId: BY_ANA.test(title) ? 'ana' : ME, status: past ? 'pago' : 'pendente', paidAt: past ? date : null, ...extra,
   });
 }
 
@@ -92,7 +99,7 @@ for (let back = 5; back >= 0; back--) {
 }
 
 // The sample is saved once, so each visit to the demo starts the same way.
-const lists: unknown[][] = [categories, tags, accounts, goals, recurrences, txs];
+const lists: unknown[][] = [categories, tags, accounts, goals, recurrences, txs, members];
 const sample = JSON.stringify([...lists, profile]);
 let isSample = true;
 
@@ -110,6 +117,8 @@ export function resetDemo() {
 export function clearDemo() {
   resetDemo();
   for (const l of [tags, accounts, goals, recurrences, txs]) l.length = 0;
+  members.length = 1;
+  for (const c of categories) c.limite = null;
   isSample = false;
 }
 
@@ -125,11 +134,13 @@ function addMonths(isoDate: string, n: number) {
 export const demoRepo: Repo = {
   profile: () => wait(profile),
   async updateProfile(p) { Object.assign(profile, p); setCurrency(profile.moeda); },
-  access: () => wait<Access>({ state: 'trial', plan: null, until: null, daysLeft: 5, role: 'dono', userId: 'demo', familyId: 'demo', memberCount: 1, memberLimit: 1, renews: false, yearly: false }),
-  members: () => wait<Member[]>([{ id: 'm1', nome: profile.nome, papel: 'dono', eu: true, login: true }]),
-  async createInvite() { return 'DEMO-4821'; },
-  async removeMember() { /* the sample has one person */ },
-  async leaveFamily() { /* the sample has one person */ },
+  access: () => wait<Access>({ state: 'trial', plan: null, until: null, daysLeft: 5, role: 'dono', userId: 'demo', familyId: 'demo', memberCount: members.length, memberLimit: 6, renews: false, yearly: false, fits: true }),
+  members: () => wait<Member[]>(members.map(m => (m.eu ? { ...m, nome: profile.nome } : m))),
+  async createInvite() { return 'DE40DE40DE40DE40DE40DE40'; },
+  readInvite: () => wait({ de: 'Ana', pessoas: 1 }),
+  async joinFamily() { members.splice(0, members.length, { id: 'm2', nome: 'Ana', papel: 'dono', eu: false, login: true, userId: 'ana' }, { id: 'm1', nome: profile.nome, papel: 'editor', eu: true, login: true, userId: ME }); },
+  async removeMember(mid) { const k = members.findIndex(m => m.id === mid); if (k >= 0) members.splice(k, 1); },
+  async leaveFamily() { members.splice(0, members.length, { id: 'm1', nome: profile.nome, papel: 'dono', eu: true, login: true, userId: ME }); },
   async deleteMyAccount() { /* nothing stored */ },
 
   month: (y, m) => wait(txs.filter(t => t.year === y && t.month === m)),
@@ -144,7 +155,7 @@ export const demoRepo: Repo = {
         id: id('x'), kind: i.kind, title: i.title, amount: (n === total ? cents - part * (total - 1) : part) / 100, date: at.date, month: at.m, year: at.y,
         status: n === 1 ? i.status : 'pendente', paidAt: n === 1 && i.status === 'pago' ? todayIso : null,
         categoryId: i.categoryId, accountId: i.accountId, tagIds: [...i.tagIds],
-        installment: total > 1 ? { n, total } : null, recurrent: false, note: i.note,
+        installment: total > 1 ? { n, total } : null, recurrent: false, note: i.note, byId: ME,
       });
     }
   },
@@ -163,7 +174,7 @@ export const demoRepo: Repo = {
     const row = { title: i.title, amount: i.amount, date: i.date, paidAt: i.date, year: y, month: m, accountId: i.fromId, toAccountId: i.toId, note: i.note };
     const cur = txs.find(t => t.id === txId);
     if (cur) { Object.assign(cur, row); return; }
-    txs.push({ id: id('x'), kind: 'transferencia', status: 'pago', categoryId: null, tagIds: [], installment: null, recurrent: false, ...row });
+    txs.push({ id: id('x'), kind: 'transferencia', status: 'pago', categoryId: null, tagIds: [], installment: null, recurrent: false, byId: ME, ...row });
   },
   async deleteTx(txId) {
     const k = txs.findIndex(x => x.id === txId);
@@ -181,6 +192,7 @@ export const demoRepo: Repo = {
     const k = categories.findIndex(c => c.id === cid); if (k >= 0) categories.splice(k, 1);
     for (const t of txs) if (t.categoryId === cid) t.categoryId = null;
   },
+  async setLimit(cid, limit) { const c = categories.find(x => x.id === cid); if (c) c.limite = limit; },
   tags: () => wait([...tags].sort((a, b) => a.nome.localeCompare(b.nome))),
   async createTag(nome) { tags.push({ id: id('t'), nome }); },
   async renameTag(tid, nome) { const t = tags.find(x => x.id === tid); if (t) t.nome = nome; },

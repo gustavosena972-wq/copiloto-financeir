@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
-import { Target } from 'lucide-react-native';
+import { ShieldCheck, Target } from 'lucide-react-native';
 import React from 'react';
 import { View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
-import { Bar } from '@/components/app/form';
+import { Bar, PrimaryButton } from '@/components/app/form';
 import { useNarrow } from '@/components/app/grid';
 import { EmptyState, IconTile } from '@/components/app/kit';
 import { TabScreen } from '@/components/app/shell';
@@ -13,6 +13,8 @@ import { HStack } from '@/components/ui/hstack';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import { coverText, reserveTarget } from '@/lib/reserve';
+import { useZelo } from '@/lib/zelo';
 import { useGoals } from '@/lib/queries';
 import { brl, MONTHS } from '@/lib/stats';
 import { goalIcon, perMonth } from '@/components/app/goals';
@@ -38,6 +40,7 @@ export default function GoalsTab() {
   const target = list.reduce((a, g) => a + g.alvo, 0);
   const left = list.reduce((a, g) => a + Math.max(0, g.alvo - g.atual), 0);
   const narrow = useNarrow();
+  const reserve = useZelo()?.reserve;
 
   return (
     <TabScreen tab="metas"
@@ -77,6 +80,7 @@ export default function GoalsTab() {
                   <Text bold className={done ? 'text-success' : 'text-primary'}>{Math.round(ratio * 100)}%</Text>
                 </HStack>
                 <Bar ratio={ratio} />
+                {reserve && g.tipo === 'reserva_emergencia' && g.id === reserve.goal?.id && g.atual > 0 ? <Text size="sm" className="text-foreground">{coverText(g.atual / reserve.perMonth)}</Text> : null}
                 <HStack className="flex-wrap justify-between gap-x-3">
                   <Text size="sm" className="text-foreground">{brl(g.atual)} <Text size="sm" className="text-muted-foreground">de {brl(g.alvo)}</Text></Text>
                   {done ? <Text size="sm" bold className="text-success">Alcançada</Text>
@@ -86,6 +90,17 @@ export default function GoalsTab() {
             </Pressable>
           );
         }) : <EmptyState icon={Target} buddy="moeda" title="O que você quer realizar?" help="Uma viagem, um carro, uma reserva. Toque em +, diga quanto precisa e até quando. O Zelo mostra quanto guardar por mês." />}
+
+        {reserve && !reserve.goal ? (
+          <VStack className="gap-4 rounded-2xl border border-border bg-card p-5">
+            <HStack className="items-center gap-3">
+              <IconTile icon={ShieldCheck} tone="brand" />
+              <Text bold className="flex-1 text-foreground">Reserva para imprevistos</Text>
+            </HStack>
+            <Text className="text-muted-foreground">Você gasta perto de {brl(reserve.perMonth)} por mês. Com {brl(reserveTarget(reserve.perMonth, 3))} guardados, dá para passar 3 meses mesmo se ficar sem renda.</Text>
+            <PrimaryButton variant="outline" label="Criar minha reserva" onPress={() => router.push('/meta?tipo=reserva' as never)} />
+          </VStack>
+        ) : null}
       </VStack>
     </TabScreen>
   );

@@ -89,6 +89,14 @@ export function byCategory(items: Tx[], cats: Category[], top = 5): Slice[] {
   return slices;
 }
 
+/** Expenses grouped by who wrote them down, biggest first. */
+export function byPerson(items: Tx[], nameOf: (id: string | null | undefined) => string): Slice[] {
+  const sums = new Map<string, number>();
+  for (const t of items) if (t.kind === 'despesa') { const n = nameOf(t.byId); sums.set(n, (sums.get(n) ?? 0) + t.amount); }
+  const total = [...sums.values()].reduce((a, v) => a + v, 0);
+  return [...sums.entries()].sort((a, b) => b[1] - a[1]).map(([name, amount], k) => ({ id: name, name, amount, share: total ? amount / total : 0, color: PALETTE[k % PALETTE.length] }));
+}
+
 export type CategoryChange = { id: string | null; name: string; now: number; before: number };
 /** Each category's expenses next to the month before. In the current month both count only up to today's day. */
 export function compareMonths(items: Tx[], cats: Category[], y: number, m: number, today = isoToday()) {
@@ -215,7 +223,7 @@ export function cardBill(items: Tx[], card: Account, y: number, m: number) {
 }
 
 export type TxFilter = 'todos' | 'entradas' | 'saidas' | 'apagar';
-export function filterTxs(items: Tx[], f: { kind: TxFilter; search?: string; categoryId?: string | null; tagId?: string | null; accountId?: string | null }) {
+export function filterTxs(items: Tx[], f: { kind: TxFilter; search?: string; categoryId?: string | null; tagId?: string | null; accountId?: string | null; byId?: string | null }) {
   const q = (f.search ?? '').trim().toLowerCase();
   return items.filter(t => {
     if (f.kind === 'entradas' && t.kind !== 'receita') return false;
@@ -224,6 +232,7 @@ export function filterTxs(items: Tx[], f: { kind: TxFilter; search?: string; cat
     if (f.categoryId && t.categoryId !== f.categoryId) return false;
     if (f.tagId && !t.tagIds.includes(f.tagId)) return false;
     if (f.accountId && t.accountId !== f.accountId) return false;
+    if (f.byId && t.byId !== f.byId) return false;
     if (q && !t.title.toLowerCase().includes(q)) return false;
     return true;
   });

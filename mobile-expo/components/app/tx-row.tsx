@@ -15,8 +15,8 @@ import { brl, effectiveStatus } from '@/lib/stats';
 import type { Tx } from '@/lib/types';
 
 /** `onPay` puts a button in place of the situation, to settle the entry without opening it. */
-export function TxRow({ tx, category, account, divider, showDate, seenFrom, onPay }: {
-  tx: Tx; category?: string; account?: string; divider?: boolean; showDate?: boolean; seenFrom?: string; onPay?: () => void;
+export function TxRow({ tx, category, account, divider, showDate, seenFrom, by, onPay }: {
+  tx: Tx; category?: string; account?: string; divider?: boolean; showDate?: boolean; seenFrom?: string; /** Who else in the family wrote it. */ by?: string; onPay?: () => void;
 }) {
   const status = effectiveStatus(tx);
   const income = tx.kind === 'receita';
@@ -24,6 +24,7 @@ export function TxRow({ tx, category, account, divider, showDate, seenFrom, onPa
   const plus = income || (transfer && !!seenFrom && tx.toAccountId === seenFrom);
   const sign = plus ? '+ ' : transfer && !seenFrom ? '' : '− ';
   const detail = [
+    by,
     showDate && tx.date ? `${tx.date.slice(8, 10)}/${tx.date.slice(5, 7)}` : null,
     transfer ? 'Transferência' : category ?? 'Sem categoria',
     tx.installment ? `parcela ${tx.installment.n} de ${tx.installment.total}` : account,

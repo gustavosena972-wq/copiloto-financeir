@@ -11,11 +11,13 @@ const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').
 const names = (list: string[]) => (list.length === 1 ? list[0] : list.length === 2 ? `${list[0]} e ${list[1]}` : `${list[0]}, ${list[1]} e mais ${list.length - 2}`);
 
 /** Amounts stay out of the text on purpose: a notification can be read on a locked screen. */
-export function planReminders({ txs, recurrences, access, prefs, over = null, now = new Date() }: {
+export function planReminders({ txs, recurrences, access, prefs, over = null, limit = null, now = new Date() }: {
   txs: Tx[]; recurrences: (Recurrence & { cartao?: boolean })[]; // `cartao`: paid with the card's bill
   access: Pick<Access, 'state' | 'until' | 'daysLeft' | 'role' | 'renews' | 'yearly'> | null; prefs: ReminderPrefs;
   /** A category that is above the person's normal, to say something useful instead of a generic call. */
-  over?: string | null; now?: Date;
+  over?: string | null;
+  /** A category that is close to the limit the person chose, or past it. */
+  limit?: string | null; now?: Date;
 }): Reminder[] {
   const list: Reminder[] = [];
   const at = (y: number, m: number, d: number, hour = prefs.hour) => new Date(y, m - 1, d, hour, 0, 0);
@@ -50,7 +52,7 @@ export function planReminders({ txs, recurrences, access, prefs, over = null, no
   }
   if (prefs.conferir) {
     // Planned again each time the app opens, so they only arrive when the person has been away.
-    add({ id: 'conferir-3', at: inDays(3, 19), title: 'Vamos conferir seu mês?', body: over ? `Seus gastos com ${over} passaram do seu normal. Vem ver como está.` : 'Faz 3 dias que você não aparece por aqui. Leva um minutinho.', href: '/inicio' });
+    add({ id: 'conferir-3', at: inDays(3, 19), title: 'Vamos conferir seu mês?', body: limit ? `Seu limite de ${limit} está perto do fim. Vem ver como está.` : over ? `Seus gastos com ${over} passaram do seu normal. Vem ver como está.` : 'Faz 3 dias que você não aparece por aqui. Leva um minutinho.', href: '/inicio' });
     add({ id: 'conferir-10', at: inDays(10, 19), title: 'O Zelo está guardando seu lugar', body: 'Anote os gastos da semana e veja como está o mês.', href: '/inicio' });
   }
   if (prefs.mes) {
@@ -58,7 +60,7 @@ export function planReminders({ txs, recurrences, access, prefs, over = null, no
     add({ id: 'mes', at: at(next.year, next.month, 1, 10), title: `${cap(MONTHS[now.getMonth()])} fechou`, body: 'O Zelo já olhou tudo. Veja como foi e onde dá para melhorar.', href: '/inicio' });
   }
   if (prefs.plano && access) {
-    const end = access.state === 'trial' && access.daysLeft !== null ? new Date(now.getTime() + access.daysLeft * 864e5)
+    const end = access.state === 'trial' && access.role === 'dono' && access.daysLeft !== null ? new Date(now.getTime() + access.daysLeft * 864e5)
       : access.state === 'paid' && access.until && access.role === 'dono' ? new Date(access.until) : null;
     const what = access.state === 'trial' ? 'seus dias grátis' : 'seu plano';
     // Being charged is never a surprise: a week before in the yearly plan, 3 days before in the monthly one.

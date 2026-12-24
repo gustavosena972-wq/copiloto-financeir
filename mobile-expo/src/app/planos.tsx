@@ -108,7 +108,8 @@ export default function PlansScreen() {
                   </HStack>
                 ))}
               </VStack>
-              {current ? <Text bold className="text-center text-success">É o seu plano</Text>
+              {a && plan.key === 'pro' && a.memberCount > 2 ? <Text size="sm" className="text-center text-muted-foreground">Sua família tem {a.memberCount} pessoas. Este plano é para até 2.</Text>
+                : current ? <Text bold className="text-center text-success">É o seu plano</Text>
                 : canBuy && offer && owner ? (
                   <PrimaryButton label={a?.renews ? `Mudar para ${plan.name}` : `Assinar ${plan.name}`} variant={plan.key === 'max' ? 'default' : 'outline'}
                     onPress={() => purchase(plan)} busy={busy === plan.key} />

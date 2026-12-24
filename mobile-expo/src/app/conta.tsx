@@ -15,7 +15,7 @@ import { Text } from '@/components/ui/text';
 import { toastUndo } from '@/components/app/toast';
 import { VStack } from '@/components/ui/vstack';
 import { usePeriod, visitMonth } from '@/lib/period';
-import { useAccounts, useBalances, useCategories, useMonthsTxs, useWrite } from '@/lib/queries';
+import { useAccounts, useBalances, useCategories, useMonthsTxs, usePeople, useWrite } from '@/lib/queries';
 import { repo } from '@/lib/repo';
 import { brl, cardBill, isoToday, lastMonths, shortDate, totals } from '@/lib/stats';
 
@@ -28,6 +28,7 @@ export default function AccountDetail() {
   const balances = useBalances();
   const month = useMonthsTxs(lastMonths(p.year, p.month, 2));
   const cats = useCategories();
+  const who = usePeople();
   const pay = useWrite((ids: string[]) => repo().setPaid(ids, true));
   const move = useWrite((from: string) => repo().saveTransfer({ fromId: from, toId: id, amount: bill!.open, date: isoToday(), title: `Fatura ${a!.nome}`, note: null }));
   const [payFrom, setPayFrom] = useState<string | null>(null);
@@ -115,7 +116,7 @@ export default function AccountDetail() {
             <Text size="xs" bold className="px-1 uppercase tracking-wider text-muted-foreground">{card ? 'Compras na fatura' : 'Movimentações'}</Text>
             {items.length ? (
               <Box className="rounded-2xl border border-border bg-card px-5">
-                {items.map((tx, k) => <TxRow key={tx.id} tx={tx} seenFrom={id} category={catName.get(tx.categoryId ?? '')} divider={k > 0} showDate />)}
+                {items.map((tx, k) => <TxRow key={tx.id} tx={tx} seenFrom={id} category={catName.get(tx.categoryId ?? '')} divider={k > 0} showDate by={who.other(tx.byId)} />)}
               </Box>
             ) : <EmptyState icon={ReceiptText} title="Nada neste mês" help={card ? 'Ao lançar uma despesa, escolha este cartão em "Pago com".' : 'Ao lançar, escolha esta conta para ver aqui.'} />}
           </VStack>

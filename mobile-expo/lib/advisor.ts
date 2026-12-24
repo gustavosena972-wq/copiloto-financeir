@@ -2,6 +2,8 @@
 // for them (past full months), compares this month with it and says what to do, in plain words.
 // Everything runs on the phone and is made of rules, so the same data always gives the same answer.
 import type { Access, Category, Goal, Tx } from './types';
+import { limitsOf, NEAR } from './limits.ts';
+import { reserveOf, reserveTarget } from './reserve.ts';
 import { brl, byCategory, cap, isoToday, MONTHS, shiftMonth, toPayList, totals } from './stats.ts';
 
 export type Bill = { title: string; amount: number; date: string; late: boolean };
@@ -62,7 +64,7 @@ export function advisor(input: AdvisorInput) {
   const bills = (within: number): Bill[] => toPayList(txs, today).filter(x => daysTo(x.date, today) <= within);
   function accessText(): string | null {
     const a = input.access;
-    if (a?.state === 'trial' && a.daysLeft !== null && a.daysLeft <= 3) return a.daysLeft <= 1 ? 'Seus dias grátis acabam em menos de 1 dia.' : `Faltam ${a.daysLeft} dias para acabar seus dias grátis.`;
+    if (a?.state === 'trial' && a.role === 'dono' && a.daysLeft !== null && a.daysLeft <= 3) return a.daysLeft <= 1 ? 'Seus dias grátis acabam em menos de 1 dia.' : `Faltam ${a.daysLeft} dias para acabar seus dias grátis.`;
     if (a?.state === 'paid' && a.until && a.role === 'dono' && !a.renews) {
       const left = daysTo(a.until.slice(0, 10), today);
       if (left <= 3) return left <= 0 ? 'Seu plano acaba hoje.' : `${left === 1 ? 'Falta 1 dia' : `Faltam ${left} dias`} para acabar seu plano.`;
@@ -74,7 +76,7 @@ export function advisor(input: AdvisorInput) {
   function savings(): Saving[] {
     const list: Saving[] = [];
     for (const c of cats) {
-      if (c.tipo !== 'despesa' || ESSENTIAL.test(plain(c.nome))) continue;
+      if (c.tipo !== 'despesa' || c.limite || ESSENTIAL.test(plain(c.nome))) continue;
       const mine = out(now).filter(x => x.categoryId === c.id && !x.installment);
       const spent = sum(mine.filter(x => dayOf(x) <= day));
       const usual = usualOf(c.id);
@@ -111,6 +113,11 @@ export function advisor(input: AdvisorInput) {
     return spare >= need ? `${ask} Costumam sobrar ${money(spare)}, então dá!` : `${ask} Hoje costuma sobrar menos que isso. Vale esticar o prazo.`;
   }
 
+  /** What a month usually costs, from full months only. Zero while there is none. */
+  const monthCost = usualSpend;
+  const reserve = reserveOf(monthCost, input.goals);
+  const limits = limitsOf(now, cats);
+
   /** What the character says, most useful first. */
   function tips(): Tip[] {
     const list: Tip[] = [];
@@ -122,6 +129,12 @@ export function advisor(input: AdvisorInput) {
     if (late.length) list.push({ key: 'atrasado', text: late.length === 1 ? `${late[0].title} ${whenText(daysTo(late[0].date, today))}. Já pagou?` : `Tem ${late.length} contas que passaram do dia. Já pagou?`, go: toBills });
     const next = soon.filter(b => !b.late);
     if (next.length) list.push({ key: 'vence', text: next.length === 1 ? `${next[0].title} ${whenText(daysTo(next[0].date, today))}: ${brl(next[0].amount)}.` : `${next.length} contas vencem até daqui a 3 dias. Juntas, somam ${brl(next.reduce((a, b) => a + b.amount, 0))}.`, go: toBills });
+
+    const passed = limits.filter(l => l.left < 0);
+    const close = limits.filter(l => l.left >= 0 && l.ratio >= NEAR);
+    const toLimits = { label: 'Ver limites', href: '/limites' };
+    if (passed.length) list.push({ key: 'limite', text: passed.length === 1 ? `Você passou ${money(-passed[0].left)} do limite de ${passed[0].name}. Dá para segurar até o fim do mês?` : `Você passou do limite em ${passed.length} categorias. Vamos ver quais?`, go: toLimits });
+    if (close.length) list.push({ key: 'limite-perto', text: close[0].left > 0 ? `Só restam ${money(close[0].left)} para o seu limite de ${close[0].name}, e ainda ${daysLeft === 1 ? 'falta 1 dia' : `faltam ${daysLeft} dias`} no mês.` : `Você chegou no limite de ${close[0].name}.`, go: toLimits });
 
     const last = shiftMonth(year, month, -1);
     const ended = of(last.year, last.month);
@@ -148,6 +161,7 @@ export function advisor(input: AdvisorInput) {
     if (none > t.expenses * 0.3 && none > 0) list.push({ key: 'categoria', text: `${money(none)} dos seus gastos estão sem categoria. Com ela, eu mostro onde economizar.`, go: { label: 'Ver meus gastos', href: '/lancamentos' } });
     const g = goalText();
     if (g && goal) list.push({ key: 'meta', text: g, go: { label: 'Abrir a meta', href: `/meta?id=${goal.id}` } });
+    if (reserve && n >= 2 && !reserve.goal) list.push({ key: 'reserva', text: `Você gasta perto de ${money(monthCost)} por mês. Que tal juntar uma reserva de 3 meses, ${money(reserveTarget(monthCost, 3))}, para imprevistos?`, go: { label: 'Criar reserva', href: '/meta?tipo=reserva' } });
     const top = byCategory(now, cats, 1)[0];
     if (top?.id) list.push({ key: 'maior', text: `Seu maior gasto do mês é ${top.name}: ${money(top.amount)}.${n >= 2 && usualOf(top.id) > 0 ? ` O seu normal é ${money(usualOf(top.id))}.` : ''}` });
     if (!list.length) list.push({ key: 'nada', text: 'Anote o que entra e o que sai. Com isso eu te mostro como vai o mês.' });
@@ -157,5 +171,5 @@ export function advisor(input: AdvisorInput) {
   /** What can still be spent this month. Null without an entry of money: there is nothing to compare with. */
   const canSpend = t.income ? { total: Math.max(0, forecast), perDay: Math.max(0, forecast) / daysLeft, daysLeft, lastDay } : null;
 
-  return { tips, bills, savings, forecast, canSpend };
+  return { tips, bills, savings, forecast, canSpend, limits, monthCost, reserve, usualOf };
 }

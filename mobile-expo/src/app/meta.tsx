@@ -11,6 +11,8 @@ import { HStack } from '@/components/ui/hstack';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { parseDate, parseMoney } from '@/lib/create-rules';
+import { coverText, reserveTarget } from '@/lib/reserve';
+import { useZelo } from '@/lib/zelo';
 import { useGoals, useWrite } from '@/lib/queries';
 import { repo } from '@/lib/repo';
 import { check, depositSchema, goalSchema } from '@/lib/schemas';
@@ -25,11 +27,13 @@ const inMonths = (n: number) => { const d = new Date(); return brDate(isoOf(new 
 const monthYear = (iso: string) => `${MONTHS[Number(iso.slice(5, 7)) - 1]} de ${iso.slice(0, 4)}`;
 
 export default function GoalScreen() {
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, tipo: asked } = useLocalSearchParams<{ id?: string; tipo?: string }>();
+  const toReserve = !id && asked === 'reserva';
+  const monthCost = useZelo()?.monthCost ?? 0;
   const goals = useGoals();
   const g = id ? goals.data?.find(x => x.id === id) : undefined;
-  const [nome, setNome] = useState('');
-  const [tipo, setTipo] = useState<GoalType>('economia');
+  const [nome, setNome] = useState(toReserve ? 'Reserva de emergência' : '');
+  const [tipo, setTipo] = useState<GoalType>(toReserve ? 'reserva_emergencia' : 'economia');
   const [alvo, setAlvo] = useState('');
   const [guardado, setGuardado] = useState('');
   const [term, setTerm] = useState<Term>('0');
@@ -107,6 +111,7 @@ export default function GoalScreen() {
                 <VStack className="h-3 rounded-full bg-white" style={{ width: `${Math.max(2, Math.min(100, (g.atual / g.alvo) * 100))}%` }} />
               </HStack>
               <Text size="sm" className="text-white/80">{done ? `Você juntou os ${brl(g.alvo)}.` : `Faltam ${brl(g.alvo - g.atual)} para ${brl(g.alvo)}.`}</Text>
+              {g.tipo === 'reserva_emergencia' && monthCost > 0 && g.atual > 0 ? <Text size="sm" bold className="text-white">{coverText(g.atual / monthCost)}</Text> : null}
             </VStack>
             <HStack className="items-center gap-3 rounded-2xl border border-border bg-card p-5">
               <Buddy size={72} mood={done ? 'feliz' : 'moeda'} quiet />
@@ -141,6 +146,14 @@ export default function GoalScreen() {
             </FormCard>
             <FormCard>
               <Field label={inMoney('Quanto você precisa?')} value={alvo} onChangeText={setAlvo} placeholder="0,00" keyboardType="decimal-pad" />
+              {tipo === 'reserva_emergencia' && monthCost > 0 ? (
+                <VStack className="gap-2">
+                  <Text size="sm" className="text-muted-foreground">Você gasta perto de {brl(monthCost)} por mês. Para quantos meses quer guardar?</Text>
+                  <HStack className="flex-wrap gap-2">
+                    {[1, 3, 6].map(n => { const v = reserveTarget(monthCost, n); return <Chip key={n} label={`${n} ${n === 1 ? 'mês' : 'meses'}: ${brl(v).replace(/[,.]00$/, '')}`} on={parseMoney(alvo) === v} onPress={() => setAlvo(String(v))} />; })}
+                  </HStack>
+                </VStack>
+              ) : null}
               {!id ? <Field label={inMoney('Já tem algum guardado?')} value={guardado} onChangeText={setGuardado} placeholder="0,00" keyboardType="decimal-pad" help="Se ainda não tem, deixe em branco." /> : null}
             </FormCard>
             <FormCard>

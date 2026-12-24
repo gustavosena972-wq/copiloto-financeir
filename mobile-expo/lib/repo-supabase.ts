@@ -3,10 +3,10 @@
 import { setCurrency } from './stats';
 import { supabase } from './supabase';
 import {
-  Access, Account, AccountInput, Category, Goal, GoalInput, ImportItem, Kind, Member, PlanKey, Profile, Recurrence, RecurrenceInput, Repo, Status, Tag, TransferInput, Tx, TxInput,
+  Access, Account, AccountInput, Category, Goal, GoalInput, ImportItem, Invite, Kind, Member, PlanKey, Profile, Recurrence, RecurrenceInput, Repo, Status, Tag, TransferInput, Tx, TxInput,
 } from './types';
 
-type Fam = { familyId: string; userId: string; username: string | null; emoji: string | null; createdAt: string; accessUntil: string | null };
+type Fam = { familyId: string; userId: string; username: string | null; emoji: string | null; trialEnds: string | null; accessUntil: string | null };
 let famCache: Promise<Fam> | null = null;
 
 /** Forget the cached family, e.g. after logout or when another account signs in. */
@@ -22,15 +22,16 @@ async function loadFam(): Promise<Fam> {
   const user = u.user;
   if (!user) throw new Error('Sessão expirada. Entre novamente.');
   // The currency comes first, so no amount ever shows with the wrong symbol.
-  const [{ data: member, error }, { data: perfil }] = await Promise.all([
+  const [{ data: member, error }, { data: perfil }, { data: mine }] = await Promise.all([
     supabase.from('membros').select('familia_id,familias(acesso_ate)').eq('usuario_id', user.id).maybeSingle(),
     supabase.from('perfis').select('moeda').eq('id', user.id).maybeSingle(),
+    supabase.rpc('meu_acesso'),
   ]);
   setCurrency(perfil?.moeda as string | undefined);
   if (error) throw error;
   if (!member) throw new Error('Sua conta ainda não está ligada a uma família. Abra Mais → Família para concluir.');
   const fam = member.familias as { acesso_ate?: string | null } | null;
-  return { familyId: member.familia_id, userId: user.id, username: usernameFrom(user.email), emoji: (user.user_metadata?.emoji as string | undefined) || null, createdAt: user.created_at, accessUntil: fam?.acesso_ate ?? null };
+  return { familyId: member.familia_id, userId: user.id, username: usernameFrom(user.email), emoji: (user.user_metadata?.emoji as string | undefined) || null, trialEnds: (mine as { teste_ate?: string } | null)?.teste_ate ?? null, accessUntil: fam?.acesso_ate ?? null };
 }
 function fam(): Promise<Fam> {
   if (!famCache) famCache = loadFam().catch(e => { famCache = null; throw e; });
@@ -65,11 +66,11 @@ async function ensureMonth(familyId: string, year: number, month: number): Promi
   return r.data as string;
 }
 
-const TX_COLUMNS = 'id,tipo,descricao,valor,status,data_vencimento,data_pagamento,mes_id,categoria_id,conta_id,conta_destino_id,parcela_atual,parcelas_total,recorrente,observacao';
+const TX_COLUMNS = 'id,tipo,descricao,valor,status,data_vencimento,data_pagamento,mes_id,categoria_id,conta_id,conta_destino_id,parcela_atual,parcelas_total,recorrente,observacao,criado_por';
 type TxRow = {
   id: string; tipo: string; descricao: string; valor: number | string; status: string; data_vencimento: string | null;
   data_pagamento: string | null; mes_id: string; categoria_id: string | null; conta_id: string | null; conta_destino_id: string | null;
-  parcela_atual: number | null; parcelas_total: number | null; recorrente: boolean; observacao: string | null;
+  parcela_atual: number | null; parcelas_total: number | null; recorrente: boolean; observacao: string | null; criado_por: string | null;
 };
 
 /** The server returns at most 1000 rows per request, so long lists are read in pages. */
@@ -107,6 +108,7 @@ async function loadTxs(months: Map<string, number>, year: number): Promise<Tx[]>
     installment: r.parcela_atual && r.parcelas_total ? { n: r.parcela_atual, total: r.parcelas_total } : null,
     recurrent: r.recorrente,
     note: r.observacao,
+    byId: r.criado_por,
   }));
 }
 
@@ -117,6 +119,7 @@ async function setTags(familyId: string, txId: string, tagIds: string[]) {
   }
 }
 
+const daysLeft = (ends: string | null) => (ends ? Math.ceil((new Date(ends).getTime() - Date.now()) / 864e5) : 0);
 const todayIso = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -134,19 +137,20 @@ export const supabaseRepo: Repo = {
     const { data: p } = await supabase.from('perfis').select('nome,moeda').eq('id', f.userId).maybeSingle();
     let trialDaysLeft: number | null = null;
     if (!(f.accessUntil && new Date(f.accessUntil) > new Date())) {
-      const left = Math.ceil((new Date(f.createdAt).getTime() + 7 * 864e5 - Date.now()) / 864e5);
+      const left = daysLeft(f.trialEnds);
       trialDaysLeft = left > 0 ? left : 0;
     }
     return { nome: p?.nome ?? '', emoji: f.emoji, moeda: p?.moeda ?? 'BRL', username: f.username, trialDaysLeft };
   },
   async access(): Promise<Access> {
     const f = await fam();
-    const [mem, tester, admin, count, sub] = await Promise.all([
+    const [mem, tester, admin, count, sub, mine] = await Promise.all([
       supabase.from('membros').select('papel,familias(acesso_ate,plano)').eq('usuario_id', f.userId).maybeSingle(),
       supabase.rpc('is_internal_tester'),
       supabase.rpc('eh_admin'),
       supabase.from('membros').select('id', { count: 'exact', head: true }).eq('familia_id', f.familyId).is('saiu_em', null),
       supabase.rpc('minha_assinatura'),
+      supabase.rpc('meu_acesso'),
     ]);
     const fm = mem.data?.familias as { acesso_ate?: string | null; plano?: string | null } | null | undefined;
     const role = (mem.data?.papel as string | undefined) ?? 'dono';
@@ -155,29 +159,39 @@ export const supabaseRepo: Repo = {
     const plan = (['pro', 'max', 'ultra'].includes(fm?.plano ?? '') ? fm?.plano : null) as PlanKey | null;
     // Before the subscription tables exist on the server this only answers with an error, and there is nothing to renew.
     const s = sub.data as { renova?: boolean; plano_base?: string } | null;
-    const left = Math.ceil((new Date(f.createdAt).getTime() + 7 * 864e5 - Date.now()) / 864e5);
+    // The trial and the number of people belong to the family, so a guest gets the same answer as who created it.
+    const m = mine.data as { teste_ate: string; limite: number | null; cabe: boolean } | null;
+    const left = daysLeft(m?.teste_ate ?? null);
     let state: Access['state'] = 'ended';
     if (paid) state = 'paid';
     else if (tester.data === true || admin.data === true) state = 'free';
-    else if (role === 'dono' && left > 0) state = 'trial';
-    const limits: Record<string, number | null> = { trial: 1, pro: 2, max: 6, ultra: null };
-    const memberLimit = state === 'paid' ? (plan ? limits[plan] : 2) : state === 'trial' ? 1 : state === 'free' ? null : 1;
+    else if (left > 0) state = 'trial';
     return {
       state, plan: paid ? plan : null, until, daysLeft: state === 'trial' ? left : null, role,
-      userId: f.userId, familyId: f.familyId, memberCount: count.count ?? 1, memberLimit,
-      renews: paid && s?.renova === true, yearly: s?.plano_base === 'anual',
+      userId: f.userId, familyId: f.familyId, memberCount: count.count ?? 1, memberLimit: m ? m.limite : 1,
+      renews: paid && s?.renova === true, yearly: s?.plano_base === 'anual', fits: m?.cabe !== false,
     };
   },
   async members(): Promise<Member[]> {
     const f = await fam();
     const rows = check(await supabase.from('membros').select('id,nome,papel,usuario_id').eq('familia_id', f.familyId).is('saiu_em', null).order('criado_em')) ?? [];
-    return rows.map(r => ({ id: r.id as string, nome: (r.nome as string) || 'Sem nome', papel: r.papel as string, eu: r.usuario_id === f.userId, login: !!r.usuario_id }));
+    return rows.map(r => ({ id: r.id as string, nome: (r.nome as string) || 'Sem nome', papel: r.papel as string, eu: r.usuario_id === f.userId, login: !!r.usuario_id, userId: r.usuario_id as string | null }));
   },
   async createInvite(role) {
     const f = await fam();
     const r = await supabase.rpc('criar_convite', { p_familia: f.familyId, p_papel: role });
     if (r.error) throw friendly(r.error);
     return String(r.data);
+  },
+  async readInvite(code) {
+    const r = await supabase.rpc('ver_convite', { p_codigo: code });
+    if (r.error) throw friendly(r.error);
+    return (r.data as Invite | null) ?? null;
+  },
+  async joinFamily(code, bring) {
+    const r = await supabase.rpc('entrar_na_familia', { p_codigo: code, p_trazer: bring });
+    if (r.error) throw new Error(r.error.message || 'Não foi possível entrar na família.');
+    resetFamilyCache();
   },
   async removeMember(mid) {
     const r = await supabase.rpc('remover_da_familia', { p_membro: mid });
@@ -270,7 +284,8 @@ export const supabaseRepo: Repo = {
 
   async categories(): Promise<Category[]> {
     const f = await fam();
-    return (check(await supabase.from('categorias').select('id,nome,tipo,cor').eq('familia_id', f.familyId).order('nome')) ?? []) as Category[];
+    const rows = check(await supabase.from('categorias').select('id,nome,tipo,cor,meta_mensal').eq('familia_id', f.familyId).order('nome')) ?? [];
+    return rows.map(({ meta_mensal, ...c }) => ({ ...c, limite: Number(meta_mensal) > 0 ? Number(meta_mensal) : null })) as Category[];
   },
   async createCategory(nome, tipo) {
     const f = await fam();
@@ -278,6 +293,10 @@ export const supabaseRepo: Repo = {
   },
   async renameCategory(cid, nome) { check(await supabase.from('categorias').update({ nome }).eq('id', cid)); },
   async deleteCategory(cid) { check(await supabase.from('categorias').delete().eq('id', cid)); },
+  async setLimit(cid, limit) {
+    const done = check(await supabase.from('categorias').update({ meta_mensal: limit }).eq('id', cid).select('id'));
+    if (!done?.length) throw new Error('Só quem pode editar muda os limites da família.');
+  },
   async tags(): Promise<Tag[]> {
     const f = await fam();
     return (check(await supabase.from('tags').select('id,nome').eq('familia_id', f.familyId).order('nome')) ?? []) as Tag[];

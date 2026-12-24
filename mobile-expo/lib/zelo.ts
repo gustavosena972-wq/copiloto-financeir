@@ -4,6 +4,7 @@ import { useEffect, useMemo } from 'react';
 
 import { advisor } from './advisor';
 import { isDemo } from './mode';
+import { NEAR } from './limits';
 import { setReminders } from './notify';
 import { OFFERS_READY } from './config';
 import { fetchPromos } from './promo';
@@ -42,14 +43,16 @@ export function usePlannedReminders() {
   const recurrences = useRecurrences();
   const accounts = useAccounts();
   const access = useAccess();
-  const over = useZelo()?.savings().find(x => x.over)?.name ?? null;
+  const brain = useZelo();
+  const over = brain?.savings().find(x => x.over)?.name ?? null;
+  const limit = brain?.limits.find(l => l.ratio >= NEAR)?.name ?? null;
   const list = useMemo(
     () => (prefs && txs.data && recurrences.data && !access.isLoading ? planReminders({
       txs: txs.data, recurrences: recurrences.data.map(r => ({ ...r, cartao: accounts.data?.some(a => a.id === r.accountId && a.tipo === 'cartao') })),
-      access: access.data ?? null, prefs, over,
+      access: access.data ?? null, prefs, over, limit,
     }) : null),
     // `today` rebuilds the list when the day turns.
-    [today, prefs, txs.data, recurrences.data, accounts.data, access.data, access.isLoading, over],
+    [today, prefs, txs.data, recurrences.data, accounts.data, access.data, access.isLoading, over, limit],
   );
   return { prefs, list };
 }

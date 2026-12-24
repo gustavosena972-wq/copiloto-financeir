@@ -4,9 +4,10 @@
 
 ## O que a versão 1.0.40 faz
 - Todo responsável (papel `dono`) sem acesso pago tem **7 dias de teste** contados a partir da criação da conta. O servidor aplica a mesma regra em `private.em_teste_gratis()` (migração `20261221024857`), então sair e criar outra família não reinicia o teste.
-- Durante o teste: lançamentos, categorias, importação, metas (até 3) e 1 pessoa. Ficam bloqueados: convidar membros, exportar Excel/CSV e os recursos Ultra. "Baixar meus dados" (LGPD) continua disponível.
+- Durante o teste (desde a migração `20261224010000`): tudo liberado para a família inteira, até 6 pessoas, contando da criação da conta do responsável. "Baixar meus dados" (LGPD) continua disponível.
 - Ao fim do teste o app fica em **somente leitura**: os dados são preservados e um aviso convida a assinar. No servidor, `private.eh_membro()` continua liberando a leitura da própria família, e as gravações dependem de `private.pode_editar()`, que exige acesso ativo.
-- Membros convidados de uma família sem acesso pago continuam vendo a tela "Aguardando aprovação".
+- Quem passa do limite do plano (ex.: 4 pessoas no plano Pessoal) continua vendo tudo, mas não anota: `private.cabe_no_plano()`. O responsável e quem entrou primeiro têm a vez.
+- Quem já usa o app sozinho entra em uma família por `entrar_na_familia()`, levando o que anotou ou deixando guardado para quando sair.
 - Testadores internos e administradores não são afetados.
 
 ## Limitações conhecidas (importante)

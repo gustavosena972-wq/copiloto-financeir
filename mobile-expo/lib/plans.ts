@@ -7,11 +7,11 @@ export type Plan = { key: PlanKey; product: string; name: string; people: string
 export const PLANS: Plan[] = [
   {
     key: 'max', product: 'zelo_familia', name: 'Família', people: 'Até 6 pessoas', price: { mensal: 24.9, anual: 179.9 },
-    perks: ['Cada pessoa com o próprio login', 'Contas que só você vê', 'Tudo do plano Pessoal'],
+    perks: ['Cada pessoa com o próprio login', 'Veja quem anotou cada gasto', 'Contas que só você vê', 'Tudo do plano Pessoal'],
   },
   {
     key: 'pro', product: 'zelo_pessoal', name: 'Pessoal', people: 'Até 2 pessoas', price: { mensal: 16.9, anual: 119.9 },
-    perks: ['Gastos, contas, cartões e metas', 'Contas fixas anotadas sozinhas', 'Relatórios e importação de extrato'],
+    perks: ['Gastos, contas, cartões e metas', 'Limite de gasto por categoria', 'Reserva para emergência calculada para você', 'Contas fixas anotadas sozinhas', 'Relatórios e importação de extrato'],
   },
 ];
 

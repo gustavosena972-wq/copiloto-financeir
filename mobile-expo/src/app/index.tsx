@@ -80,7 +80,7 @@ export default function LoginScreen() {
           <VStack className="flex-1 px-6 pb-8 pt-16">
             {step === 'senha' ? (
               <>
-                <Brand title={APP_NAME} subtitle="Organize o dinheiro da família em um só lugar." />
+                <Brand title={APP_NAME} subtitle="Seu dinheiro organizado, sozinho ou em família." />
                 <VStack className="mt-10 gap-4">
                   <Field label="Usuário" value={user} onChangeText={setUser} placeholder="Seu usuário" autoCapitalize="none" autoCorrect={false} textContentType="username" />
                   <VStack className="gap-2">

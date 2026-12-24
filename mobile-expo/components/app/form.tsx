@@ -134,7 +134,7 @@ export function DeleteButton({ label = 'Excluir', confirm = 'Toque de novo para 
 /** Thin progress bar; turns red past 100%. */
 export function Bar({ ratio, tone = 'brand' }: { ratio: number; tone?: 'brand' | 'auto' }) {
   const over = ratio > 1;
-  const color = tone === 'auto' ? (over ? 'bg-destructive' : ratio > 0.85 ? 'bg-amber-500' : 'bg-primary') : 'bg-primary';
+  const color = tone === 'auto' ? (over ? 'bg-destructive' : ratio >= 0.8 ? 'bg-amber-500' : 'bg-primary') : 'bg-primary';
   return (
     <Box className="h-2 overflow-hidden rounded-full bg-muted">
       <Box className={`h-2 rounded-full ${color}`} style={{ width: `${Math.max(2, Math.min(100, ratio * 100))}%` }} />

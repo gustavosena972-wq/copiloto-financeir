@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { BarChart3 } from 'lucide-react-native';
 import React, { useState } from 'react';
 
@@ -11,8 +12,8 @@ import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { usePeriod } from '@/lib/period';
-import { useCategories, useMonthsTxs, useYearTxs } from '@/lib/queries';
-import { brl, byCategory, byMonth, cap, compareMonths, lastMonths, MONTHS, totals } from '@/lib/stats';
+import { useCategories, useMonthsTxs, usePeople, useYearTxs } from '@/lib/queries';
+import { brl, byCategory, byMonth, byPerson, cap, compareMonths, lastMonths, MONTHS, totals } from '@/lib/stats';
 
 type View = 'mensal' | 'anual';
 
@@ -32,6 +33,7 @@ export default function Reports() {
   const shownYear = view === 'anual' ? year : p.year;
   const txs = useYearTxs(shownYear);
   const cats = useCategories();
+  const who = usePeople();
 
   const all = txs.data ?? [];
   const month = all.filter(t => t.month === p.month);
@@ -107,7 +109,8 @@ export default function Reports() {
               </Section>
             ) : null}
 
-            <Section title="Para onde foi o dinheiro">{slices.length ? <RankBars slices={slices} /> : <Text size="sm" className="text-muted-foreground">Sem despesas.</Text>}</Section>
+            <Section title="Para onde foi o dinheiro" action="Definir limites" onAction={() => router.push('/limites')}>{slices.length ? <RankBars slices={slices} /> : <Text size="sm" className="text-muted-foreground">Sem despesas.</Text>}</Section>
+            {who.many && t.expenses ? <Section title="Quem anotou os gastos"><RankBars slices={byPerson(scope, who.nameOf)} /></Section> : null}
             <Section title="De onde veio">{incomeByCat.length ? <RankBars slices={incomeByCat} /> : <Text size="sm" className="text-muted-foreground">Sem receitas.</Text>}</Section>
           </>
         )}

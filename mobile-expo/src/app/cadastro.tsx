@@ -84,8 +84,8 @@ export default function SignUpScreen() {
           <Text size="xs" className="text-muted-foreground">No fim, você recebe um código para guardar. Com ele você cria outra senha, se esquecer esta.</Text>
         </FormCard>
         <FormCard>
-          <Field label="Código de convite (opcional)" value={convite} onChangeText={setConvite} autoCapitalize="characters" autoCorrect={false}
-            help="Só se alguém da família já usa o app e te enviou um código." />
+          <Field label="Convite (opcional)" value={convite} onChangeText={setConvite} autoCapitalize="characters" autoCorrect={false}
+            help="Só se alguém da família já usa o app. Pode colar a mensagem inteira que você recebeu." />
         </FormCard>
         <FormCard>
           <VStack className="gap-1">

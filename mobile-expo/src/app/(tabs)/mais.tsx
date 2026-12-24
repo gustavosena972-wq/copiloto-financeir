@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import {
-  BarChart3, ChevronRight, CloudUpload, Crown, LogOut, Repeat, UserRound, Users, Bell, MessageCircle } from 'lucide-react-native';
+  BarChart3, ChevronRight, CloudUpload, Crown, Gauge, LogOut, Repeat, UserRound, Users, Bell, MessageCircle } from 'lucide-react-native';
 import React from 'react';
 import { Linking } from 'react-native';
 
@@ -24,6 +24,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
     items: [
       { icon: Bell, title: 'Lembretes', help: 'Avisos de contas e do seu mês', route: '/lembretes' },
       { icon: Repeat, title: 'Contas fixas', help: 'O que se repete todo mês', route: '/recorrencias' },
+      { icon: Gauge, title: 'Limites de gasto', help: 'Um máximo por mês para cada gasto', route: '/limites' },
       { icon: BarChart3, title: 'Relatórios', help: 'Para onde foi o dinheiro no mês e no ano', route: '/relatorios' },
     ],
   },
