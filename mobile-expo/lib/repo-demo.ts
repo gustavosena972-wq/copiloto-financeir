@@ -254,7 +254,7 @@ export const demoRepo: Repo = {
   async importItems(items: ImportItem[]) {
     for (const it of items) {
       const [y, m, d] = it.data.split('-').map(Number);
-      add(y, m, d, it.tipo, it.descricao, it.valor, null, null, { status: 'pago', paidAt: it.data });
+      add(y, m, d, it.tipo, it.descricao, it.valor, it.categoryId ?? null, null, { status: 'pago', paidAt: it.data });
     }
     return items.length;
   },

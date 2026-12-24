@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import {
-  BarChart3, ChevronRight, CloudUpload, Crown, Gauge, LogOut, Repeat, UserRound, Users, Bell, MessageCircle } from 'lucide-react-native';
-import React from 'react';
+  BarChart3, ArrowLeftRight, ChevronRight, CloudUpload, Crown, Gauge, LogOut, Repeat, UserRound, Users, Bell, MessageCircle } from 'lucide-react-native';
+import React, { useEffect } from 'react';
 import { Linking } from 'react-native';
 
 import { IconTile, ListItem } from '@/components/app/kit';
@@ -15,7 +15,8 @@ import { VStack } from '@/components/ui/vstack';
 import { APP_NAME, supportUrl } from '@/lib/config';
 import { signOut } from '@/lib/auth';
 import { isDemo } from '@/lib/mode';
-import { queryClient } from '@/lib/queries';
+import { rememberAccount } from '@/lib/phone-accounts';
+import { queryClient, useProfile } from '@/lib/queries';
 
 type Item = { icon: typeof Crown; title: string; help: string; route: string };
 const GROUPS: { title: string; items: Item[] }[] = [
@@ -42,8 +43,12 @@ const GROUPS: { title: string; items: Item[] }[] = [
 export default function MoreTab() {
   const help = supportUrl();
 
-  async function logout() {
-    await signOut(() => queryClient.clear());
+  const username = useProfile().data?.username;
+  useEffect(() => { if (username && !isDemo()) void rememberAccount(username); }, [username]);
+
+  /** Switching keeps the user name on the login screen; leaving forgets it. */
+  async function logout(switching = false) {
+    await signOut(() => queryClient.clear(), switching || isDemo() ? null : username);
     router.replace('/');
   }
 
@@ -79,10 +84,18 @@ export default function MoreTab() {
             </Box>
           </VStack>
         ) : null}
-        <Pressable accessibilityRole="button" onPress={logout} className="flex-row items-center justify-center gap-2 rounded-2xl border border-border bg-card hover:bg-secondary active:bg-secondary py-4">
+        <VStack className="gap-3">
+        {isDemo() ? null : (
+          <Pressable accessibilityRole="button" onPress={() => logout(true)} className="flex-row items-center justify-center gap-2 rounded-2xl border border-border bg-card hover:bg-secondary active:bg-secondary py-4">
+            <Icon as={ArrowLeftRight} size="md" className="text-foreground" />
+            <Text bold className="text-foreground">Trocar de conta</Text>
+          </Pressable>
+        )}
+        <Pressable accessibilityRole="button" onPress={() => logout()} className="flex-row items-center justify-center gap-2 rounded-2xl border border-border bg-card hover:bg-secondary active:bg-secondary py-4">
           <Icon as={LogOut} size="md" className="text-destructive" />
           <Text bold className="text-destructive">{isDemo() ? 'Sair da demonstração' : 'Sair da conta'}</Text>
         </Pressable>
+        </VStack>
         <Text size="xs" className="text-center text-muted-foreground">{APP_NAME} 2.0.0, para maiores de 18 anos</Text>
       </VStack>
     </TabScreen>

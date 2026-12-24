@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { CalendarDays, ChevronDown, ChevronUp, Landmark, Minus, Plus, Tag as TagIcon, Tags } from 'lucide-react-native';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 import { Chip, ChipMulti, ChipPick, DeleteButton, ErrorBox, Field, FormCard, PrimaryButton } from '@/components/app/form';
 import { IconTile, SegmentedTabs } from '@/components/app/kit';
@@ -15,14 +15,20 @@ import { VStack } from '@/components/ui/vstack';
 import { ensureCategory } from '@/lib/categories';
 import { afterExpense, limitsOf, NEAR } from '@/lib/limits';
 import { formatDate, parseMoney } from '@/lib/create-rules';
-import { useAccounts, useCategories, useMonthTxs, usePeople, useTags, useWrite } from '@/lib/queries';
+import { learn, readNote, usualNotes } from '@/lib/quick-note';
+import { useAccounts, useCategories, useMonthTxs, usePeople, useTags, useWrite, useYearTxs } from '@/lib/queries';
 import { repo } from '@/lib/repo';
 import { check, txSchema } from '@/lib/schemas';
 import { brl, getCurrency } from '@/lib/stats';
+import { useToday } from '@/lib/today';
 import type { TxInput } from '@/lib/types';
 
 const isoToBr = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 const moneyText = (v: number) => v.toFixed(2).replace('.', ',');
+
+// For who has nothing written yet: what people spend on almost every day comes first.
+const EVERYDAY = [/^(super)?mercado/i, /^aliment/i, /^restaur/i, /^transporte$/i, /^combust/i, /^farm/i, /^lazer/i, /^compras/i];
+const everyday = (name: string) => (EVERYDAY.findIndex(re => re.test(name)) + EVERYDAY.length + 1) % (EVERYDAY.length + 1);
 
 function Label({ icon, children }: { icon: typeof CalendarDays; children: string }) {
   return (
@@ -58,6 +64,15 @@ export default function TransactionForm() {
   const [more, setMore] = useState(false); // installments, tags and note stay folded until needed
   const [error, setError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(!editing);
+  const [phrase, setPhrase] = useState('');
+  const [allCats, setAllCats] = useState(false);
+  const phraseField = useRef<{ focus: () => void } | null>(null);
+  const byHand = useRef(new Set<string>()); // what the person chose with a tap is never changed by the phrase
+  const today = useToday();
+  const thisYear = useYearTxs(now.getFullYear());
+  const lastYear = useYearTxs(now.getFullYear() - 1);
+  const history = useMemo(() => [...(lastYear.data ?? []), ...(thisYear.data ?? [])], [lastYear.data, thisYear.data]);
+  const usual = useMemo(() => (editing ? [] : usualNotes(history)), [editing, history]);
 
   useEffect(() => {
     if (!existing || loaded) return;
@@ -77,18 +92,66 @@ export default function TransactionForm() {
   const save = useWrite(async (input: TxInput) => (editing ? repo().updateTx(params.id!, input) : repo().createTx(input)));
   const remove = useWrite(async () => repo().deleteTx(params.id!));
 
-  const visibleCats = useMemo(() => (cats.data ?? []).filter(c => (kind === 'receita' ? c.tipo === 'receita' : c.tipo === 'despesa')), [cats.data, kind]);
+  // The ones in use come first; the rest wait behind "Ver todas".
+  const kindCats = useMemo(() => {
+    const uses = new Map<string, number>();
+    for (const t of history) if (t.categoryId) uses.set(t.categoryId, (uses.get(t.categoryId) ?? 0) + 1);
+    return (cats.data ?? []).filter(c => c.tipo === kind).sort((a, b) => (uses.get(b.id) ?? 0) - (uses.get(a.id) ?? 0) || everyday(a.nome) - everyday(b.nome));
+  }, [cats.data, kind, history]);
+  const FEW = 8;
+  const visibleCats = allCats || kindCats.length <= FEW + 2 ? kindCats : kindCats.filter((c, k) => k < FEW || c.id === categoryId);
   const amount = parseMoney(amountText);
   const yesterday = formatDate(new Date(now.getTime() - 864e5));
   const noun = kind === 'despesa' ? 'gasto' : 'entrada';
-  const changeKind = (k: 'despesa' | 'receita') => { setKind(k); setCategoryId(null); setNewCat(null); if (k === 'receita') setInstallments(1); };
+  const changeKind = (k: 'despesa' | 'receita') => {
+    byHand.current.add('kind');
+    byHand.current.delete('category');
+    setKind(k); setNewCat(null);
+    setCategoryId(editing ? null : learn(title, k, { cats: cats.data ?? [], history }).categoryId);
+    if (k === 'receita') setInstallments(1);
+  };
+
+  /** "mercado 50 ontem" fills the form below, leaving alone what was already chosen by hand. */
+  function readPhrase(text: string) {
+    setPhrase(text); setError(null);
+    const hand = byHand.current;
+    const list = accounts.data ?? [];
+    const n = readNote(text, { cats: cats.data ?? [], accounts: list, history, today });
+    const side = hand.has('kind') ? kind : n.kind ?? (params.tipo === 'receita' ? 'receita' : 'despesa');
+    if (!hand.has('kind')) setKind(side);
+    if (!hand.has('amount')) setAmountText(n.amount ? moneyText(n.amount) : '');
+    if (!hand.has('title')) setTitle(n.title);
+    if (!hand.has('date')) setDateText(n.date ? isoToBr(n.date) : formatDate(now));
+    if (!hand.has('category')) { setNewCat(null); setCategoryId(side === n.kind ? n.categoryId : learn(n.title, side, { cats: cats.data ?? [], history }).categoryId); }
+    if (!hand.has('account')) setAccountId(side === 'receita' && list.find(a => a.id === n.accountId)?.tipo === 'cartao' ? null : n.accountId);
+    if (!hand.has('status')) setStatus(n.status ?? 'pago');
+    if (!hand.has('installments')) { setInstallments(side === 'despesa' ? n.installments : 1); if (n.installments > 1) setMore(true); }
+  }
+
+  // Said right under the phrase, because the keyboard covers the rest of the form.
+  const understood = [
+    cats.data?.find(c => c.id === categoryId)?.nome ?? 'Sem categoria',
+    accounts.data?.find(a => a.id === accountId)?.nome,
+    dateText === formatDate(now) ? null : dateText === yesterday ? 'ontem' : `dia ${dateText.slice(0, 5)}`,
+    installments > 1 ? `em ${installments}x` : null,
+    status === 'pendente' ? (kind === 'despesa' ? 'a pagar' : 'a receber') : null,
+  ].filter(Boolean).join(', ');
+
+  /** Typing only the name also brings the category and the account used last time. */
+  function typeTitle(text: string) {
+    byHand.current.add('title'); setTitle(text);
+    if (editing) return;
+    const known = learn(text, kind, { cats: cats.data ?? [], history });
+    if (!byHand.current.has('category') && newCat === null) setCategoryId(known.categoryId);
+    if (!byHand.current.has('account')) pickAccount((accounts.data ?? []).some(a => a.id === known.accountId && a.ativa) ? known.accountId : null);
+  }
 
   // A card purchase is owed until the bill is paid.
   const isCard = accounts.data?.find(a => a.id === accountId)?.tipo === 'cartao';
   function pickAccount(v: string | null) {
     setAccountId(v);
     const next = accounts.data?.find(a => a.id === v)?.tipo === 'cartao';
-    if (!editing && next !== isCard) setStatus(next ? 'pendente' : 'pago');
+    if (!editing && next !== isCard && !byHand.current.has('status')) setStatus(next ? 'pendente' : 'pago');
   }
 
   /** When the category has a limit, saving says how the month stands against it. */
@@ -102,7 +165,8 @@ export default function TransactionForm() {
 
   async function submit() {
     setError(null);
-    const v = check(txSchema, { title, amount: amountText, date: dateText, installments, note });
+    const catName = newCat?.trim() || cats.data?.find(c => c.id === categoryId)?.nome;
+    const v = check(txSchema, { title: title.trim() || catName || '', amount: amountText, date: dateText, installments, note });
     if (!v.ok) { setError(v.error); return; }
     try {
       const category = newCat?.trim() ? await ensureCategory(newCat, kind) : categoryId;
@@ -131,6 +195,17 @@ export default function TransactionForm() {
       footer={<PrimaryButton label={editing ? 'Salvar alterações' : `Salvar ${noun}`} onPress={submit} busy={save.isPending} />}
     >
       <VStack className="gap-4">
+        {editing ? null : (
+          <VStack className="gap-2">
+            <Field label="Escreva ou fale" value={phrase} onChangeText={readPhrase} placeholder="Ex.: mercado 50 ontem" autoFocus maxLength={400} returnKeyType="done"
+              ref={phraseField as never} help={phrase ? understood : 'O resto se preenche sozinho. Para falar, use o microfone do teclado.'} />
+            {!phrase && usual.length ? (
+              <HStack className="flex-wrap gap-2">
+                {usual.map(u => <Chip key={u.title} label={u.title} on={false} onPress={() => { readPhrase(`${u.title} ${u.amount ? moneyText(u.amount) : ''}`); phraseField.current?.focus(); }} />)}
+              </HStack>
+            ) : null}
+          </VStack>
+        )}
         <SegmentedTabs options={[{ key: 'receita', label: 'Entrada' }, { key: 'despesa', label: 'Gasto' }] as const} value={kind} onChange={changeKind}
           tone={k => (k === 'despesa' ? 'text-destructive' : 'text-success')} />
 
@@ -140,40 +215,41 @@ export default function TransactionForm() {
             <HStack className="items-center gap-2 border-b border-border">
               <Text size="2xl" bold className="text-foreground">{getCurrency().symbol}</Text>
               <Input className="h-16 flex-1 border-0 bg-transparent px-0 shadow-none">
-                <InputField value={amountText} onChangeText={setAmountText} placeholder="0,00" keyboardType="decimal-pad" autoFocus={!editing} aria-label="Valor" className={`min-w-0 px-0 ${amountText.length > 9 ? 'text-3xl' : 'text-4xl'} font-bold text-foreground`} />
+                <InputField value={amountText} onChangeText={t => { byHand.current.add('amount'); setAmountText(t); }} placeholder="0,00" keyboardType="decimal-pad" aria-label="Valor" className={`min-w-0 px-0 ${amountText.length > 9 ? 'text-3xl' : 'text-4xl'} font-bold text-foreground`} />
               </Input>
             </HStack>
           </VStack>
-          <Field label={kind === 'despesa' ? 'Com o que foi?' : 'De onde veio?'} value={title} onChangeText={setTitle} placeholder={kind === 'despesa' ? 'Ex.: Mercado' : 'Ex.: Salário'} maxLength={160} />
+          <Field label={kind === 'despesa' ? 'Com o que foi?' : 'De onde veio?'} value={title} onChangeText={typeTitle} placeholder={kind === 'despesa' ? 'Ex.: Mercado' : 'Ex.: Salário'} maxLength={160} />
         </FormCard>
 
         <FormCard>
           <VStack className="gap-2">
             <Label icon={CalendarDays}>{status === 'pago' ? 'Quando?' : kind === 'despesa' ? 'Vence quando?' : 'Vai receber quando?'}</Label>
             <HStack className="flex-wrap items-center gap-2">
-              <ChipPick options={[{ key: formatDate(now), label: 'Hoje' }, { key: yesterday, label: 'Ontem' }]} value={dateText} onChange={v => v && setDateText(v)} allowNone={false} />
+              <ChipPick options={[{ key: formatDate(now), label: 'Hoje' }, { key: yesterday, label: 'Ontem' }]} value={dateText} onChange={v => { if (v) { byHand.current.add('date'); setDateText(v); } }} allowNone={false} />
               <Input className="h-10 w-36 rounded-full">
-                <InputField value={dateText} onChangeText={setDateText} placeholder="dd/mm/aaaa" keyboardType="numbers-and-punctuation" aria-label="Data" />
+                <InputField value={dateText} onChangeText={t => { byHand.current.add('date'); setDateText(t); }} placeholder="dd/mm/aaaa" keyboardType="numbers-and-punctuation" aria-label="Data" />
               </Input>
             </HStack>
           </VStack>
           <VStack className="gap-2">
             <Text size="sm" className="font-medium text-foreground">{kind === 'despesa' ? 'Já pagou?' : 'Já recebeu?'}</Text>
-            <ChipPick allowNone={false} options={[...statusTabs]} value={status} onChange={v => v && setStatus(v)} />
+            <ChipPick allowNone={false} options={[...statusTabs]} value={status} onChange={v => { if (v) { byHand.current.add('status'); setStatus(v); } }} />
           </VStack>
         </FormCard>
 
         <FormCard>
           <Label icon={TagIcon}>Categoria</Label>
           <HStack className="flex-wrap gap-2">
-            {visibleCats.map(c => <Chip key={c.id} label={c.nome} on={categoryId === c.id} onPress={() => { setNewCat(null); setCategoryId(categoryId === c.id ? null : c.id); }} />)}
-            <Chip label={newCat === null ? '+ Nova' : 'Nova'} on={newCat !== null} onPress={() => { setNewCat(n => (n === null ? '' : null)); setCategoryId(null); }} />
+            {visibleCats.map(c => <Chip key={c.id} label={c.nome} on={categoryId === c.id} onPress={() => { byHand.current.add('category'); setNewCat(null); setCategoryId(categoryId === c.id ? null : c.id); }} />)}
+            {visibleCats.length < kindCats.length ? <Chip label="Ver todas" on={false} onPress={() => setAllCats(true)} /> : null}
+            <Chip label={newCat === null ? '+ Nova' : 'Nova'} on={newCat !== null} onPress={() => { byHand.current.add('category'); setNewCat(n => (n === null ? '' : null)); setCategoryId(null); }} />
           </HStack>
           {newCat !== null ? <Field label="Nome da nova categoria" value={newCat} onChangeText={setNewCat} placeholder={kind === 'despesa' ? 'Ex.: Mercado' : 'Ex.: Vendas'} maxLength={40} /> : null}
           {(accounts.data ?? []).length ? (
             <>
               <Label icon={Landmark}>{kind === 'despesa' ? 'Pagou com' : 'Entrou em'}</Label>
-              <ChipPick options={(accounts.data ?? []).filter(a => a.ativa && (kind === 'despesa' || a.tipo !== 'cartao')).map(a => ({ key: a.id, label: a.nome }))} value={accountId} onChange={pickAccount} />
+              <ChipPick options={(accounts.data ?? []).filter(a => a.ativa && (kind === 'despesa' || a.tipo !== 'cartao')).map(a => ({ key: a.id, label: a.nome }))} value={accountId} onChange={v => { byHand.current.add('account'); pickAccount(v); }} />
             </>
           ) : null}
           {isCard ? <Text size="xs" className="text-muted-foreground">Compra no cartão fica “A pagar” e entra na fatura.</Text> : null}
@@ -201,11 +277,11 @@ export default function TransactionForm() {
               </Text>
             </VStack>
             <HStack className="items-center gap-2 rounded-full bg-muted p-1">
-              <Pressable accessibilityLabel="Menos parcelas" onPress={() => setInstallments(n => Math.max(1, n - 1))} className="hover:bg-border h-9 w-9 items-center justify-center rounded-full bg-card">
+              <Pressable accessibilityLabel="Menos parcelas" onPress={() => { byHand.current.add('installments'); setInstallments(n => Math.max(1, n - 1)); }} className="hover:bg-border h-9 w-9 items-center justify-center rounded-full bg-card">
                 <Icon as={Minus} size="sm" className="text-foreground" />
               </Pressable>
               <Text bold className="w-6 text-center text-foreground">{installments}</Text>
-              <Pressable accessibilityLabel="Mais parcelas" onPress={() => setInstallments(n => Math.min(30, n + 1))} className="hover:bg-border h-9 w-9 items-center justify-center rounded-full bg-card">
+              <Pressable accessibilityLabel="Mais parcelas" onPress={() => { byHand.current.add('installments'); setInstallments(n => Math.min(30, n + 1)); }} className="hover:bg-border h-9 w-9 items-center justify-center rounded-full bg-card">
                 <Icon as={Plus} size="sm" className="text-foreground" />
               </Pressable>
             </HStack>

@@ -394,6 +394,7 @@ export const supabaseRepo: Repo = {
       for (let k = 0; k < list.length; k += 1000) {
         const chunk = list.slice(k, k + 1000).map(it => ({
           tipo: it.tipo, descricao: it.descricao.slice(0, 160), valor: it.valor.toFixed(2), status: 'pago', data_vencimento: it.data,
+          ...(it.categoryId ? { categoria_id: it.categoryId } : {}),
         }));
         const r = await supabase.rpc('importar_itens', { p_mes: mesId, p_itens: chunk, p_modo: 'mesclar' });
         if (r.error) throw friendly(r.error);

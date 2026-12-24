@@ -102,7 +102,7 @@ export type Access = {
 export type Member = { id: string; nome: string; papel: string; /** This is the signed-in person. */ eu: boolean; /** Has a login, so it can take over the family. */ login: boolean; userId: string | null };
 export type Invite = { de: string; pessoas: number };
 
-export type ImportItem = { tipo: 'receita' | 'despesa'; descricao: string; valor: number; data: string };
+export type ImportItem = { tipo: 'receita' | 'despesa'; descricao: string; valor: number; data: string; categoryId?: string | null };
 
 export interface Repo {
   profile(): Promise<Profile>;

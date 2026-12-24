@@ -1,0 +1,226 @@
+// Turns a sentence ("mercado 50 ontem no nubank"), typed or spoken, or a notice pasted from the bank,
+// into an entry. It learns from what the person already wrote down. Everything runs on the phone.
+import type { Account, Category, Tx } from './types';
+
+export type Note = {
+  kind: 'receita' | 'despesa' | null; amount: number | null; title: string; date: string | null;
+  status: 'pago' | 'pendente' | null; installments: number; categoryId: string | null; accountId: string | null;
+};
+export type NoteContext = { cats: Category[]; accounts: Pick<Account, 'id' | 'nome' | 'tipo' | 'ativa'>[]; history: Tx[]; today: string };
+
+/** Lower case without accents, keeping the length, so a position found here is the same in the original. */
+const plain = (s: string) => Array.from(s, c => (c.length > 1 ? ' ' : c.normalize('NFD')[0].toLowerCase()[0] ?? ' ')).join('');
+const key = (s: string) => plain(s.normalize('NFC')).replace(/[^a-z0-9]+/g, ' ').trim();
+const pad = (n: number) => String(n).padStart(2, '0');
+
+// ---- numbers said in words, only next to "reais"
+const WORDS: Record<string, number> = {
+  um: 1, dois: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10, onze: 11, doze: 12, treze: 13, quatorze: 14, catorze: 14, quinze: 15,
+  dezesseis: 16, dezessete: 17, dezoito: 18, dezenove: 19, vinte: 20, trinta: 30, quarenta: 40, cinquenta: 50, sessenta: 60, setenta: 70, oitenta: 80, noventa: 90,
+  cem: 100, cento: 100, duzentos: 200, trezentos: 300, quatrocentos: 400, quinhentos: 500, seiscentos: 600, setecentos: 700, oitocentos: 800, novecentos: 900,
+};
+const WORD = `(?:${[...Object.keys(WORDS), 'mil'].join('|')})`;
+function wordsToNumber(s: string): number {
+  let total = 0; let part = 0;
+  for (const w of s.split(/\s+/)) { if (w === 'mil') { total += (part || 1) * 1000; part = 0; } else part += WORDS[w] ?? 0; }
+  return total + part;
+}
+const NUM = String.raw`\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?`;
+function toNumber(s: string): number {
+  const t = s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : /^\d{1,3}(\.\d{3})+$/.test(s) ? s.replace(/\./g, '') : s;
+  return Math.round(Number(t) * 100) / 100;
+}
+
+// ---- what each word usually is; the category is the first of the family's that matches
+const MEANS: [RegExp, RegExp[]][] = [
+  [/mercado livre|shopee|shein|amazon|magalu|aliexpress|roupa|sapato|tenis|camis[ae]|calca|vestido|presente|loja|iphone|celular novo|notebook|geladeira|fogao|sofa|televis|eletro/, [/roupa|vestu/, /compra/]],
+  [/super ?mercado|mercad|feira|padaria|acougue|hortifruti|atacad|assai|carrefour|\bpao\b|\bpaes\b|leite|\bcarne|fruta|verdura|\bagua mineral/, [/super ?mercad|^mercad|feira/, /aliment|comida/, /mercad/]],
+  [/restaurante|almoc|jantar|lanch|pizza|ifood|hamburg|cafe|sorvet|acai|marmit|delivery|rappi|esfiha|sushi|churrasc/, [/restaur|lanch/, /aliment|comida/]],
+  [/gasolina|combustivel|etanol|diesel|\bposto\b/, [/combust|gasolin/, /transp|carro/]],
+  [/onibus|metro|trem|bilhete unico/, [/transporte publico/, /transp/]],
+  [/uber|taxi|\b99 ?(?:pop|app|taxi)|passagem|estacionamento|pedagio|oficina|pneu|mecanico|transporte/, [/^transporte$/, /transp|carro/]],
+  [/farmacia|remedio|drogaria|drogasil/, [/farmac|remed/, /saude/]],
+  [/plano de saude|convenio/, [/plano de saude/, /saude/]],
+  [/medico|dentista|consulta|exame|psicolog|terapia|academia/, [/^saude$/, /saude/]],
+  [/aluguel|financiamento da casa/, [/alugu/, /morad|casa/]], [/condominio|iptu/, [/condom/, /morad|casa/]],
+  [/\bluz\b|energia|enel|cemig|copel|\blight\b/, [/luz|energia/, /contas basicas/, /morad|casa/]], [/\bagua\b|sabesp|copasa|saneamento/, [/^agua/, /contas basicas/, /morad|casa/]],
+  [/internet|(?:conta|plano|recarga)(?: d[eo])? celular|recarga|telefone|wi ?fi/, [/internet|telef/, /contas basicas/, /morad|casa/]], [/\bgas\b|botijao/, [/^gas$/, /contas basicas/, /morad|casa/]],
+  [/netflix|spotify|prime video|disney|\bhbo\b|globoplay|youtube|stream|assinatura/, [/stream/, /assinat/, /lazer/]],
+  [/viagem|hotel|airbnb|hospedagem/, [/viage/, /lazer/]], [/cinema|\bbar\b|show|festa|cerveja|balada|jogo|passeio/, [/lazer|divers/]],
+  [/escola|faculdade|curso|livro|material escolar|creche/, [/educa|escol|curso/]], [/racao|veterinari|pet ?shop|cachorro|gato/, [/pet|cachorr|animal/]],
+  [/fatura/, [/cartao/]], [/divida|emprestimo|acordo|serasa/, [/divida|emprest/]],
+];
+const MEANS_IN: [RegExp, RegExp[]][] = [[/salario|pagamento da empresa|holerite|adiantamento|decimo terceiro/, [/salar/]], [/freela|bico|extra|venda|vendi|servico|diaria/, [/extra|freela|trabalh/, /salar/]]];
+
+/** The most used value among the entries, the recent ones weighing a little more. */
+function favourite(list: Tx[], of: (t: Tx) => string | null): string | null {
+  const score = new Map<string, number>();
+  list.forEach((t, k) => { const v = of(t); if (v) score.set(v, (score.get(v) ?? 0) + 1 + k / (list.length * 2)); });
+  return [...score].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+}
+const COMMON = new Set(['conta', 'compra', 'cartao', 'loja', 'casa', 'pagamento', 'pago', 'para', 'novo', 'nova', 'mensal', 'banco', 'pix', 'enviado', 'recebido']);
+
+/** Category and account for a name: first what the person did before, then what the word usually means. */
+export function learn(title: string, kind: 'receita' | 'despesa' | null, ctx: Pick<NoteContext, 'cats' | 'history'>): { kind: 'receita' | 'despesa' | null; categoryId: string | null; accountId: string | null } {
+  const name = key(title);
+  if (name.length < 2) return { kind, categoryId: null, accountId: null };
+  const catKind = new Map(ctx.cats.map(c => [c.id, c.tipo]));
+  const past = ctx.history.filter(t => t.kind !== 'transferencia' && (!kind || t.kind === kind)).sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''));
+  const same = past.filter(t => key(t.title) === name);
+  const words = name.split(' ').filter(w => w.length > 3 && !COMMON.has(w));
+  const close = same.length ? same : past.filter(t => { const w = new Set(key(t.title).split(' ')); return words.some(x => w.has(x)); });
+  const side = kind ?? (same.length ? favourite(same, t => t.kind) as 'receita' | 'despesa' : null);
+  const learned = favourite(close.filter(t => !side || t.kind === side), t => (t.categoryId && catKind.get(t.categoryId) === t.kind ? t.categoryId : null));
+  const accountId = favourite(same, t => t.accountId);
+  if (learned) return { kind: side ?? catKind.get(learned)!, categoryId: learned, accountId };
+
+  const find = (rules: [RegExp, RegExp[]][], tipo: 'receita' | 'despesa') => {
+    const mine = ctx.cats.filter(c => c.tipo === tipo).map(c => ({ id: c.id, name: key(c.nome) }));
+    const said = mine.find(c => c.name.length > 2 && ` ${name} `.includes(` ${c.name} `));
+    if (said) return said.id;
+    const rule = rules.find(([re]) => re.test(name));
+    for (const re of rule?.[1] ?? []) { const c = mine.find(x => re.test(x.name)); if (c) return c.id; }
+    return rule ? '' : null; // '' means: I know what it is, but there is no category for it
+  };
+  if (side !== 'receita') { const c = find(MEANS, 'despesa'); if (c !== null) return { kind: 'despesa', categoryId: c || null, accountId }; }
+  if (side !== 'despesa') { const c = find(MEANS_IN, 'receita'); if (c !== null) return { kind: 'receita', categoryId: c || null, accountId }; }
+  return { kind: side, categoryId: null, accountId };
+}
+
+const DAYS = ['domingo', 'segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado'];
+const FILLER = /^(?:(?:hoje|gastei|gasto|gastamos|paguei|pagamos|pagar|comprei|compramos|compra|foi|foram|recebi|recebemos|receber|ganhei|entrou|caiu|anota|anotar|coloca|um|uma|uns|umas|o|a|os|as|no|na|nos|nas|do|da|dos|das|de|em|com|por|pra|pro|para|ao|e|eu|reais|real|conto|contos|pelo|pela|tenho|que|vou|transferi|mandei|meu|minha|deu|custou|valor)(?=\s|$)\s*)+/;
+const TAIL = /(?:\s+(?:no|na|nos|nas|do|da|de|em|com|por|pra|pro|para|ao|e|o|a|foi|deu|custou|valor|reais|dia|pelo|pela))+$/;
+
+function named(s: string): string {
+  const t = s.replace(/\s+/g, ' ').trim();
+  // Banks shout; people do not.
+  const calm = t.length > 3 && t === t.toUpperCase() ? t.toLowerCase().replace(/(^|\s)(\S)(?=\S{2})/g, (_, a: string, b: string) => a + b.toUpperCase()) : t;
+  return (calm.charAt(0).toUpperCase() + calm.slice(1)).slice(0, 160);
+}
+
+export function readNote(input: string, ctx: NoteContext): Note {
+  let text = input.normalize('NFC').replace(/\s+/g, ' ').slice(0, 400);
+  let low = plain(text);
+  if (low.length !== text.length) { text = text.replace(/[\ud800-\udfff]/g, ' '); low = plain(text); }
+  const take = (re: RegExp): RegExpMatchArray | null => {
+    const m = low.match(re);
+    if (m?.index === undefined) return null;
+    const cut = (s: string) => s.slice(0, m.index) + ' '.repeat(m[0].length) + s.slice(m.index! + m[0].length);
+    text = cut(text); low = cut(low);
+    return m;
+  };
+  const has = (re: RegExp) => re.test(low);
+  const note: Note = { kind: null, amount: null, title: '', date: null, status: null, installments: 1, categoryId: null, accountId: null };
+  const [ty, tm, td] = ctx.today.split('-').map(Number);
+  const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const shift = (n: number) => iso(new Date(ty, tm - 1, td + n));
+
+  // A notice from the bank has its own way of saying who was paid.
+  const bank = /compra (?:aprovada|realizada|no|efetuada|de r\$|com)|pix (?:enviado|recebido|realizado|de r\$)|transferencia (?:enviada|recebida|de r\$)|voce (?:recebeu|pagou|enviou|transferiu)|debito aprovado|cartao final/.test(low) && /r\$ ?\d/.test(low);
+  let who = '';
+  if (bank) {
+    const m = low.match(/(?:r\$ ?[\d.,]*\d)[^a-z0-9]*(?:foi )?(?:aprovada |realizada |enviado |recebido )?(?:em|no estabelecimento|na loja|para|de|a|no|na) (?!\d)(.+?)(?= (?:dia|em|as|no dia|no cartao|com o|para o|por|foi|na conta|via|aprovada) | com pix|\. |[;,!]|\.$|$| \d{2}\/\d{2}| as \d| - )/);
+    if (m?.index !== undefined) { const at = m.index + m[0].length - m[1].length; who = text.slice(at, at + m[1].length).replace(/\*/g, ' ').replace(/^(?:estabelecimento|loja) /i, ''); }
+  }
+
+  if (has(/\b(?:recebi|recebemos|ganhei|ganhamos|vendi|entrou|caiu|recebeu|receber|recebid[oa])\b/)) note.kind = 'receita';
+  else if (has(/\b(?:gastei|gastamos|paguei|pagamos|comprei|compramos|pagar|gasto|compra|pagou|enviad[oa]|enviou|transferiu|transferi|emprestei|doei|dei|mandei|vence|debito|pix (?:pra|pro|para))\b/)) note.kind = 'despesa';
+  if (has(/\b(?:a pagar|vou pagar|tenho que pagar|preciso pagar|para pagar|pra pagar|vence|a receber|vou receber|para receber|pra receber|ainda nao (?:paguei|recebi)|nao (?:paguei|recebi))\b/)) note.status = 'pendente';
+  take(/\bainda nao (?:paguei|recebi)\b|\bnao (?:paguei|recebi)\b|\b(?:para|pra|a) (?:pagar|receber)\b|\bvence(?: em| no)?\b/);
+
+  take(/\b(?:todo|cada|por) mes\b/);
+
+  // ---- when
+  if (bank) { take(/\b(?:as )?\d{1,2}(?::|h)\d{2}(?::\d{2})?\b/); take(/\bfinal \d{3,4}\b/); }
+  const full = take(/\b(?:no dia |dia |em )?(\d{1,2})\/(\d{1,2})(?:\/(\d{4}|\d{2}))?\b/);
+  if (full) {
+    const [d, m] = [Number(full[1]), Number(full[2])];
+    const at = (y: number) => { const x = new Date(y, m - 1, d); return x.getMonth() === m - 1 && x.getDate() === d ? iso(x) : null; };
+    if (full[3]) note.date = at(Number(full[3].length === 2 ? `20${full[3]}` : full[3]));
+    else { note.date = at(ty); if (note.date && note.date > ctx.today && note.status !== 'pendente') note.date = at(ty - 1); }
+  } else if (take(/\banteontem\b|\bantes de ontem\b/)) note.date = shift(-2);
+  else if (take(/\bontem\b/)) note.date = shift(-1);
+  else if (take(/\bdepois de amanha\b/)) note.date = shift(2);
+  else if (take(/\bamanha\b/)) note.date = shift(1);
+  else if (take(/\bhoje\b/)) note.date = ctx.today;
+  else {
+    const day = take(/\b(?:no )?dia (\d{1,2})\b/);
+    if (day) {
+      const d = Number(day[1]); const later = note.status === 'pendente';
+      const back = d <= td ? 0 : -1;
+      const x = new Date(ty, tm - 1 + (later ? (d >= td ? 0 : 1) : back), d);
+      if (d >= 1 && x.getDate() === d) note.date = iso(x);
+    } else {
+      const w = take(/\b(?:na |no |nesta |esta )?(?:ultim[ao] )?(domingo|segunda|terca|quarta|quinta|sexta|sabado)(?:[- ]feira)?(?: passad[ao])?\b(?! parcela| via)/);
+      if (w) { const gap = (new Date(ty, tm - 1, td).getDay() - DAYS.indexOf(w[1]) + 7) % 7; note.date = note.status === 'pendente' ? shift((7 - gap) % 7) : shift(-gap); }
+    }
+  }
+  if (note.date && note.date > ctx.today) note.status = 'pendente';
+
+  // ---- how much, and in how many times
+  const each = take(new RegExp(String.raw`\b(\d{1,2}) ?(?:x|vezes) de (?:r\$ ?)?(${NUM})(?: reais)?(?![\d])`));
+  const times = each ?? take(/\b(?:parcelad[ao] )?(?:em )?(\d{1,2}) ?(?:x\b|vezes\b|parcelas\b)(?: sem juros)?/);
+  if (times) note.installments = Math.min(30, Math.max(1, Number(times[1])));
+  if (each) note.amount = Math.round(toNumber(each[2]) * note.installments * 100) / 100;
+  else {
+    const cents = take(new RegExp(String.raw`(?:r\$ ?)?\b(\d+)(?: reais)? e (\d{2}(?: centavos)?|\d centavos)(?!\w)`));
+    const mil = cents ? null : take(/(?:r\$ ?)?\b(\d{1,3}(?:,\d{1,2})?) mil(?: e (\d{1,3}))?(?: reais)?\b/);
+    const word = cents || mil ? null : take(new RegExp(String.raw`\b(${WORD}(?:(?: e | )${WORD})*) (?:reais|real|conto|contos)\b`));
+    if (cents) note.amount = Number(cents[1]) + parseInt(cents[2], 10) / 100;
+    else if (mil) note.amount = Math.round(toNumber(mil[1]) * 1000) + Number(mil[2] ?? 0);
+    else if (word) note.amount = wordsToNumber(word[1]);
+    else {
+      const n = take(new RegExp(String.raw`r\$ ?(${NUM})(?: ?reais)?(?!\d)`)) ?? take(new RegExp(String.raw`(?<![\w.,])(${NUM}) ?(?:reais|real|contos?)\b`))
+        ?? take(new RegExp(String.raw`(?<![\w.,])(${NUM})(?![\w]|[.,]\d)(?!.*(?<![\w.,])\d)`)); // the last loose number: "99 pop 20"
+      const said = n ? null : take(new RegExp(String.raw`\b(${WORD}(?:(?: e | )${WORD})*)$`)); // "mercado cinquenta"
+      if (n) note.amount = toNumber(n[1]);
+      else if (said) note.amount = wordsToNumber(said[1]);
+    }
+  }
+  if (note.amount !== null && (!Number.isFinite(note.amount) || note.amount <= 0 || note.amount > 1e8)) note.amount = null;
+
+  // ---- with which money
+  const open = ctx.accounts.filter(a => a.ativa);
+  const generic = /^(?:conta|cartao|corrente|banco|principal|reserva|credito|debito|poupanca|dinheiro|carteira)$/;
+  let account = open.find(a => { const n = key(a.nome); return n.length > 2 && !generic.test(n) && ` ${key(text)} `.includes(` ${n} `); })
+    ?? open.find(a => key(a.nome).split(' ').some(w => w.length > 3 && !generic.test(w) && new RegExp(String.raw`\b(?:no|na|do|da|pelo|pela|com|com o|com a|cartao|conta) ${w}\b`).test(low)));
+  if (account) {
+    for (const w of key(account.nome).split(' ')) take(new RegExp(String.raw`(?:\b(?:no|na|do|da|pelo|pela|com|com o|com a|de) )?(?:(?:cartao|conta) )?(?:do |da )?\b${w}\b`));
+  } else {
+    const only = (tipo: string) => { const l = open.filter(a => a.tipo === tipo); return l.length === 1 ? l[0] : undefined; };
+    if (has(/\bcartao de credito\b|\b(?:no|na|com|com o|pelo) (?:cartao|credito)\b|\bcredito\b/) && !has(/fatura/)) account = only('cartao');
+    else if (has(/\b(?:em|no|com) dinheiro\b/)) account = only('dinheiro');
+    else if (has(/\b(?:no|com|por|via|pelo) (?:pix|debito)\b|^ *pix\b/)) account = only('conta');
+  }
+  take(/\b(?:no |na |com o |com |pelo |em |por |via )(?:cartao(?: de (?:credito|debito))?|credito|debito|dinheiro|pix)\b(?! de aniversario)/);
+
+  // ---- what is left is the name
+  let start = low.match(/^\s*/)![0].length;
+  const filler = low.slice(start).match(FILLER);
+  if (filler) start += filler[0].length;
+  const end = start + low.slice(start).replace(/[\s.,;:!-]+$/, '').replace(TAIL, '').replace(/[\s.,;:!-]+$/, '').length;
+  const rest = text.slice(start, end).replace(/^[\s.,;:!-]+/, '');
+  note.title = named(bank && who ? who : bank ? 'Compra' : rest);
+  if (bank && !who && note.kind === 'receita') note.title = 'Pix recebido';
+
+  const known = learn(note.title, note.kind, ctx);
+  note.kind ??= known.kind;
+  note.categoryId = known.categoryId;
+  note.accountId = account?.id ?? (open.some(a => a.id === known.accountId) ? known.accountId : null);
+  const card = open.find(a => a.id === note.accountId)?.tipo === 'cartao';
+  if (card && note.kind === 'receita') note.accountId = null;
+  else if (card && !note.status) note.status = 'pendente'; // owed until the bill is paid
+  return note;
+}
+
+export type Usual = { title: string; amount: number | null; categoryId: string | null; accountId: string | null };
+/** What the person writes down again and again, to do it with one tap. The amount comes along only when it never changes. */
+export function usualNotes(history: Tx[], max = 4): Usual[] {
+  const groups = new Map<string, Tx[]>();
+  for (const t of history) if (t.kind === 'despesa' && !t.recurrent && !t.installment) groups.set(key(t.title), [...(groups.get(key(t.title)) ?? []), t]);
+  return [...groups.values()].filter(g => g.length >= 3).sort((a, b) => b.length - a.length).slice(0, max).map(g => {
+    const list = g.slice().sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''));
+    const last = list[list.length - 1];
+    return { title: last.title, amount: list.every(t => t.amount === last.amount) ? last.amount : null, categoryId: favourite(list, t => t.categoryId), accountId: favourite(list, t => t.accountId) };
+  });
+}

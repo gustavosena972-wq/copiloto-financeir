@@ -5,9 +5,10 @@ import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Brand, RecoveryCodeScreen } from '@/components/app/auth-parts';
-import { ErrorBox, Field, PrimaryButton } from '@/components/app/form';
+import { Chip, ErrorBox, Field, PrimaryButton } from '@/components/app/form';
 import { LINK } from '@/components/app/touch';
 import { Box } from '@/components/ui/box';
+import { HStack } from '@/components/ui/hstack';
 import { Icon } from '@/components/ui/icon';
 import { Input, InputField, InputSlot } from '@/components/ui/input';
 import { Pressable } from '@/components/ui/pressable';
@@ -16,6 +17,7 @@ import { VStack } from '@/components/ui/vstack';
 import { APP_NAME } from '@/lib/config';
 import { mfaLogin, needsSecondFactor, signIn, signOut } from '@/lib/auth';
 import { isDemo, setDemo } from '@/lib/mode';
+import { usePhoneAccounts } from '@/lib/phone-accounts';
 import { resetDemo } from '@/lib/repo-demo';
 import { queryClient } from '@/lib/queries';
 import { supabase } from '@/lib/supabase';
@@ -24,6 +26,7 @@ type Step = 'senha' | 'mfa' | 'codigo';
 
 export default function LoginScreen() {
   const [user, setUser] = useState('');
+  const known = usePhoneAccounts();
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
   const [code, setCode] = useState('');
@@ -82,6 +85,14 @@ export default function LoginScreen() {
               <>
                 <Brand title={APP_NAME} subtitle="Seu dinheiro organizado, sozinho ou em família." />
                 <VStack className="mt-10 gap-4">
+                  {known.length ? (
+                    <VStack className="gap-2">
+                      <Text size="sm" className="font-medium text-foreground">Contas neste celular</Text>
+                      <HStack className="flex-wrap gap-2">
+                        {known.map(u => <Chip key={u} label={u} on={user === u} onPress={() => { setUser(user === u ? '' : u); setPassword(''); setError(null); }} />)}
+                      </HStack>
+                    </VStack>
+                  ) : null}
                   <Field label="Usuário" value={user} onChangeText={setUser} placeholder="Seu usuário" autoCapitalize="none" autoCorrect={false} textContentType="username" />
                   <VStack className="gap-2">
                     <Text size="sm" className="font-medium text-foreground">Senha</Text>

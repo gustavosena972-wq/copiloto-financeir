@@ -14,11 +14,12 @@ import { signOut } from '@/lib/auth';
 import { Linking } from 'react-native';
 import { MANAGE_URL } from '@/lib/billing';
 import { isDemo } from '@/lib/mode';
-import { queryClient, useAccess } from '@/lib/queries';
+import { queryClient, useAccess, useProfile } from '@/lib/queries';
 import { repo } from '@/lib/repo';
 
 export default function DeleteAccountScreen() {
   const access = useAccess();
+  const username = useProfile().data?.username;
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -32,7 +33,7 @@ export default function DeleteAccountScreen() {
     setBusy(true);
     try {
       await repo().deleteMyAccount();
-      await signOut(() => queryClient.clear());
+      await signOut(() => queryClient.clear(), isDemo() ? null : username);
       if (router.canDismiss()) router.dismissAll();
       router.replace('/');
     } catch (e) { setError((e as Error).message); setBusy(false); }

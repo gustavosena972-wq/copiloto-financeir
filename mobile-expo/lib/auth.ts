@@ -2,6 +2,7 @@ import { APP_NAME, LEGAL_VERSION, SUPABASE_KEY, SUPABASE_URL } from './config';
 import { setDemo } from './mode';
 import { inviteCode } from './invite';
 import { setReminders } from './notify';
+import { forgetAccount, rememberAccount } from './phone-accounts';
 import { watchPromos } from './promo-watch';
 import { resetFamilyCache } from './repo-supabase';
 import { supabase } from './supabase';
@@ -52,6 +53,7 @@ export async function signIn(name: string, password: string): Promise<Result<{ r
     if (problem) return { ok: false, error: problem };
     setDemo(false);
     resetFamilyCache();
+    void rememberAccount(username);
     return { ok: true, recoveryCode: data.recoveryCode as string | undefined, needsMfa: await needsSecondFactor() };
   } catch {
     return { ok: false, error: 'Sem conexão com o servidor. Confira a internet.' };
@@ -84,6 +86,7 @@ export async function signUp(input: { nome: string; usuario: string; senha: stri
     if (problem) return { ok: false, error: problem };
     setDemo(false);
     resetFamilyCache();
+    void rememberAccount(input.usuario);
     const familyError = await linkFamily(input.nome, input.convite).catch(() => 'Sem conexão para concluir esta etapa.');
     return { ok: true, recoveryCode: String(data.recoveryCode ?? ''), familyError };
   } catch {
@@ -143,11 +146,15 @@ export async function mfaDisable(factorId: string): Promise<string | null> {
   return error ? 'Para desativar, entre de novo usando o código do app autenticador.' : null;
 }
 
-/** Ends the session on this device and drops every cached figure. */
-export async function signOut(clearCache: () => void) {
+/**
+ * Ends the session on this device and drops every cached figure. The other phones of the person stay in.
+ * With `leaving`, this phone also forgets the user name; switching accounts keeps it.
+ */
+export async function signOut(clearCache: () => void, leaving?: string | null) {
+  if (leaving) await forgetAccount(leaving);
   await setReminders([]).catch(() => undefined); // no bills on the phone of someone who left
   await watchPromos(false).catch(() => undefined);
-  await supabase.auth.signOut().catch(() => undefined);
+  await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
   resetFamilyCache();
   setDemo(false);
   clearCache();

@@ -15,6 +15,11 @@ Saiba para onde vai o seu dinheiro e o que ainda falta pagar neste mês. Serve p
 
 O Zelo reúne entradas, gastos, cartões e metas em telas simples.
 
+ANOTAR SEM TRABALHO
+• Escreva ou fale “mercado 50 ontem” e o Zelo preenche valor, data e categoria
+• Ele aprende com o que você já anotou
+• Importe o extrato e as categorias já vêm escolhidas
+
 NO DIA A DIA
 • Resumo do mês com saldo, entradas, saídas e gráficos
 • Transações com categorias, tags, busca e filtros
@@ -45,9 +50,6 @@ SEUS DADOS
 • Real, dólar, euro e outras moedas (sem conversão)
 • Verificação em duas etapas opcional
 • Exclusão da conta dentro do aplicativo
-
-EM FAMÍLIA
-• Convite por código, para editar ou só visualizar
 
 São 7 dias grátis, sem pedir cartão. Depois, você assina por mês ou por ano. A assinatura renova sozinha e você cancela quando quiser na Google Play.
 
