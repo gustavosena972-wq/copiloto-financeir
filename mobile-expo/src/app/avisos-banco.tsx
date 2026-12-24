@@ -84,7 +84,7 @@ export default function BankNoticesScreen() {
             {direct.map(([key, k], i) => (
               <HStack key={key} className={`items-center justify-between gap-3 ${i ? 'border-t border-border pt-4' : ''}`}>
                 <Text className="min-w-0 flex-1 text-foreground" numberOfLines={1}>{key.slice(key.indexOf(':') + 1).replace(/(^|\s)\S/g, c => c.toUpperCase())}</Text>
-                <Switch on onChange={() => rememberAnswer(key, k.answer, false)} label={`Anotar direto ${key.slice(key.indexOf(':') + 1)}`} />
+                <Switch on onChange={() => rememberAnswer(key, k.answer, false, k.title)} label={`Anotar direto ${key.slice(key.indexOf(':') + 1)}`} />
               </HStack>
             ))}
           </FormCard>

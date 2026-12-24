@@ -14,7 +14,7 @@ type Native = {
 const phone = requireOptionalNativeModule<Native>('BankNotices');
 
 /** `known`: what the person said about each name, and whether to write it down without asking. */
-export type Known = Record<string, { answer: Answer; direct: boolean }>;
+export type Known = Record<string, { answer: Answer; direct: boolean; /** What the person calls it: "João" is "Faxina". */ title?: string }>;
 export type NoticeState = { owner: string | null; access: boolean; packages: string[]; installed: string[]; items: RawNotice[]; known: Known; /** The app's account of each bank, when the person had to say it. */ chosen: Record<string, string> };
 const EMPTY: NoticeState = { owner: null, access: false, packages: [], installed: [], items: [], known: {}, chosen: {} };
 const KEY = 'zelo.avisos';
@@ -70,8 +70,8 @@ export function removeNotices(ids: string[]) {
   else phone?.remove(ids);
   state.set({ ...state.get(), items: state.get().items.filter(i => !ids.includes(i.id)) });
 }
-export function rememberAnswer(name: string, answer: Answer, direct: boolean) {
-  keep({ known: { ...state.get().known, [name]: { answer, direct } } });
+export function rememberAnswer(name: string, answer: Answer, direct: boolean, title = '') {
+  keep({ known: { ...state.get().known, [name]: { answer, direct, title } } });
 }
 /** An empty id means "none of them": it is not asked again. */
 export const rememberAccountOf = (pkg: string, accountId: string) => keep({ chosen: { ...state.get().chosen, [pkg]: accountId } });

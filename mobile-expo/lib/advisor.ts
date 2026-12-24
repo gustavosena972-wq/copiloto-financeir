@@ -6,10 +6,10 @@ import { limitsOf, NEAR } from './limits.ts';
 import { reserveOf, reserveTarget } from './reserve.ts';
 import { brl, byCategory, cap, isoToday, MONTHS, shiftMonth, toPayList, totals } from './stats.ts';
 
-export type Bill = { title: string; amount: number; date: string; late: boolean };
+export type Bill = { title: string; amount: number; date: string; late: boolean; id: string | null };
 export type Saving = { categoryId: string; name: string; perMonth: number; over: boolean; text: string; how: string };
 /** One line the character says; `go` is where to solve it, when there is something to do. */
-export type Tip = { key: string; text: string; go?: { label: string; href: string } };
+export type Tip = { key: string; text: string; go?: { label: string; href: string }; /** A bill the question is about: it is answered right there. */ bill?: string };
 export type AdvisorInput = { txs: Tx[]; cats: Category[]; goals: Goal[]; access: Pick<Access, 'state' | 'until' | 'daysLeft' | 'role' | 'renews'> | null; today?: string };
 
 const DAY = 864e5;
@@ -61,7 +61,7 @@ export function advisor(input: AdvisorInput) {
   const forecast = t.balance - toCome;
 
   // ---- what cannot be forgotten
-  const bills = (within: number): Bill[] => toPayList(txs, today).filter(x => daysTo(x.date, today) <= within);
+  const bills = (within: number): Bill[] => toPayList(txs, today).filter(x => daysTo(x.date, today) <= within).map(x => ({ ...x, id: x.card ? null : x.tx.id }));
   function accessText(): string | null {
     const a = input.access;
     if (a?.state === 'trial' && a.role === 'dono' && a.daysLeft !== null && a.daysLeft <= 3) return a.daysLeft <= 1 ? 'Seus dias grátis acabam em menos de 1 dia.' : `Faltam ${a.daysLeft} dias para acabar seus dias grátis.`;
@@ -126,14 +126,15 @@ export function advisor(input: AdvisorInput) {
     const toBills = { label: 'Ver contas a pagar', href: '/lancamentos?ver=apagar' };
     const soon = bills(3);
     const late = soon.filter(b => b.late);
-    if (late.length) list.push({ key: 'atrasado', text: late.length === 1 ? `${late[0].title} ${whenText(daysTo(late[0].date, today))}. Já pagou?` : `Tem ${late.length} contas que passaram do dia. Já pagou?`, go: toBills });
+    // One question at a time, so each one can be answered on the spot.
+    for (const b of late) list.push({ key: `atrasado-${b.id ?? b.title}`, text: `${b.title} ${whenText(daysTo(b.date, today))}. ${b.id ? 'Já pagou?' : 'Pague ou marque como paga.'}`, ...(b.id ? { bill: b.id } : { go: toBills }) });
     const next = soon.filter(b => !b.late);
     if (next.length) list.push({ key: 'vence', text: next.length === 1 ? `${next[0].title} ${whenText(daysTo(next[0].date, today))}: ${brl(next[0].amount)}.` : `${next.length} contas vencem até daqui a 3 dias. Juntas, somam ${brl(next.reduce((a, b) => a + b.amount, 0))}.`, go: toBills });
 
     const passed = limits.filter(l => l.left < 0);
     const close = limits.filter(l => l.left >= 0 && l.ratio >= NEAR);
     const toLimits = { label: 'Ver limites', href: '/limites' };
-    if (passed.length) list.push({ key: 'limite', text: passed.length === 1 ? `Você passou ${money(-passed[0].left)} do limite de ${passed[0].name}. Dá para segurar até o fim do mês?` : `Você passou do limite em ${passed.length} categorias. Vamos ver quais?`, go: toLimits });
+    if (passed.length) list.push({ key: 'limite', text: passed.length === 1 ? `Você passou ${money(-passed[0].left)} do limite de ${passed[0].name}. Segure até o fim do mês.` : `Você passou do limite em ${passed.length} categorias.`, go: toLimits });
     if (close.length) list.push({ key: 'limite-perto', text: close[0].left > 0 ? `Só restam ${money(close[0].left)} para o seu limite de ${close[0].name}, e ainda ${daysLeft === 1 ? 'falta 1 dia' : `faltam ${daysLeft} dias`} no mês.` : `Você chegou no limite de ${close[0].name}.`, go: toLimits });
 
     const last = shiftMonth(year, month, -1);
@@ -172,4 +173,15 @@ export function advisor(input: AdvisorInput) {
   const canSpend = t.income ? { total: Math.max(0, forecast), perDay: Math.max(0, forecast) / daysLeft, daysLeft, lastDay } : null;
 
   return { tips, bills, savings, forecast, canSpend, limits, monthCost, reserve, usualOf };
+}
+
+/** Few things at a time: what needs an answer, then how the month is, then one piece of advice that changes each day. */
+export function focus(tips: Tip[], today: string): Tip[] {
+  const urgent = tips.filter(t => t.bill || /^(?:acesso|atrasado|vence|limite)/.test(t.key)).slice(0, 2);
+  const news = tips.filter(t => /^(?:fechou|fim|entrada|promo)/.test(t.key)).slice(0, 1);
+  const rest = tips.filter(t => !urgent.includes(t) && !/^(?:acesso|atrasado|vence|limite|fechou|fim|entrada|promo|como-)/.test(t.key));
+  const one = rest[Number(today.slice(8, 10)) % (rest.length || 1)];
+  const how = one && tips.find(t => t.key === one.key.replace('gasto-', 'como-') && t !== one);
+  const picked = [...urgent, ...news, ...(one ? [one] : []), ...(how ? [how] : [])];
+  return picked.length ? picked : tips.slice(0, 1);
 }

@@ -69,10 +69,10 @@ export function samePerson(me: string, who: string): boolean {
   return few.slice(1).every(w => { const k = rest.findIndex(x => x === w || (x[0] === w[0] && (x.length === 1 || w.length === 1))); if (k < 0) return false; rest.splice(k, 1); return true; });
 }
 const BANK_NAME = new RegExp(`\\bbanco\\b|^(?:${BANKS.map(b => plain(b.name)).join('|')})(?: s\\.?a\\.?| pagamentos.*)?$|^nu pagamentos|instituicao de pagamento`);
-export function authorOf(i: Pick<Item, 'who'>, me: string): Author | null {
+export function authorOf(i: Pick<Item, 'who' | 'text'>, me: string): Author | null {
   if (!i.who) return null;
   const w = plain(i.who);
-  return samePerson(me, i.who) ? 'voce' : BANK_NAME.test(w) ? 'banco' : COMPANY.test(w) ? 'empresa' : 'pessoa';
+  return samePerson(me, i.who) ? 'voce' : BANK_NAME.test(w) ? 'banco' : COMPANY.test(w) || !/\bpix\b|transf|\bted\b|\bdoc\b|deposit|recebeu|enviou/.test(plain(i.text)) ? 'empresa' : 'pessoa';
 }
 /** The other half of moving one's own money: it left one bank and came into another at about the same time. */
 export function pairOf(i: Item, all: Item[], me: string): Item | null {
@@ -110,8 +110,8 @@ export function accountOf(i: Item, accounts: Account[], kind: 'receita' | 'despe
   return only(banks);
 }
 
-/** What will be saved. Null when nothing should be. */
-export function entryOf(i: Item, answer: Answer | null, ctx: { cats: Category[]; accounts: Account[]; history: Tx[]; chosen?: Record<string, string> }): TxInput | null {
+/** What will be saved. Null when nothing should be. `said` is what the person called it. */
+export function entryOf(i: Item, answer: Answer | null, ctx: { cats: Category[]; accounts: Account[]; history: Tx[]; chosen?: Record<string, string> }, said = ''): TxInput | null {
   if (answer === 'meu' || i.kind === 'fatura' || (choices(i).length && !answer)) return null;
   const kind = answer ? (answer === 'gasto' || answer === 'emprestei' || answer === 'paguei' ? 'despesa' : 'receita')
     : i.kind === 'entrada' || i.kind === 'receber' || i.kind === 'estorno' ? 'receita' : 'despesa';
@@ -121,13 +121,13 @@ export function entryOf(i: Item, answer: Answer | null, ctx: { cats: Category[];
     emprestei: ['Emprestei para', 'Emprestei dinheiro'], paguei: ['Devolvi para', 'Paguei o que devia'],
   };
   const words = i.kind === 'estorno' ? ['Estorno de', 'Estorno'] as [string, string] : answer ? loan[answer] : undefined;
-  const title = words ? (who ? `${words[0]} ${who}` : words[1]) : who || (kind === 'receita' ? 'Dinheiro recebido' : 'Gasto');
+  const title = words ? (who ? `${words[0]} ${who}` : words[1]) : said || who || (kind === 'receita' ? 'Dinheiro recebido' : 'Gasto');
   const account = accountOf(i, ctx.accounts, kind, ctx.chosen);
   return {
     kind, title: title.slice(0, 160), amount: i.amount, date: i.date,
     status: later(i) || (kind === 'despesa' && account?.tipo === 'cartao') ? 'pendente' : 'pago',
     categoryId: words ? null : learn(title, kind, { cats: ctx.cats, history: ctx.history }).categoryId,
-    accountId: account?.id ?? null, tagIds: [], installments: kind === 'despesa' ? i.installments : 1, note: `Aviso: ${i.bank}`,
+    accountId: account?.id ?? null, tagIds: [], installments: kind === 'despesa' ? i.installments : 1, note: `Aviso: ${i.bank}${said && who ? `, ${who}` : ''}`,
   };
 }
 

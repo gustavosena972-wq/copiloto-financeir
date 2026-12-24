@@ -1,14 +1,16 @@
 // One notice at a time: what the bank said, the question, and what will be written down.
 import { router } from 'expo-router';
 import { Landmark } from 'lucide-react-native';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Keyboard } from 'react-native';
 
 import { Buddy } from '@/components/app/buddy';
-import { ChipPick, ErrorBox, FormCard, PrimaryButton, Switch } from '@/components/app/form';
+import { ChipPick, ErrorBox, Field, FormCard, PrimaryButton, Switch } from '@/components/app/form';
 import { EmptyState } from '@/components/app/kit';
 import { goBack, InnerScreen } from '@/components/app/shell';
 import { toast, toastUndo } from '@/components/app/toast';
 import { LINK } from '@/components/app/touch';
+import { MicButton } from '@/components/app/voice-button';
 import { Box } from '@/components/ui/box';
 import { HStack } from '@/components/ui/hstack';
 import { Pressable } from '@/components/ui/pressable';
@@ -19,7 +21,9 @@ import { bankColor } from '@/lib/banks';
 import { setDraft, useBankNotices, useNoticeContext } from '@/lib/bank-notices';
 import { refreshNotices, rememberAccountOf, rememberAnswer, removeNotices } from '@/lib/bank-source';
 import { useWrite } from '@/lib/queries';
+import { readReply } from '@/lib/reply';
 import { repo } from '@/lib/repo';
+import { useSpeech } from '@/lib/speech';
 import { brl, dayLabel, isoOf } from '@/lib/stats';
 import type { TxInput } from '@/lib/types';
 
@@ -43,8 +47,12 @@ export default function NoticesScreen() {
 
 const WHO: Record<Author, string> = { voce: 'você mesmo', pessoa: 'pessoa', empresa: 'empresa', banco: 'banco' };
 
-function One({ item, left, before, ctx, pair }: { item: Item; /** The other side of the person's own transfer. */ pair: Item | null; left: number; before?: { answer: Answer; direct: boolean }; ctx: NonNullable<ReturnType<typeof useNoticeContext>> }) {
+function One({ item, left, before, ctx, pair }: { item: Item; /** The other side of the person's own transfer. */ pair: Item | null; left: number; before?: { answer: Answer; direct: boolean; title?: string }; ctx: NonNullable<ReturnType<typeof useNoticeContext>> }) {
   const [answer, setAnswer] = useState<Answer | null>(() => firstAnswer(item, before?.answer, !!pair || authorOf(item, ctx.me) === 'voce'));
+  const [title, setTitle] = useState(() => before?.title ?? '');
+  const [text, setText] = useState('');
+  const [other, setOther] = useState(false); // the person said it is not the one already in the app
+  const [lost, setLost] = useState(false); // did not understand the answer
   const [direct, setDirect] = useState(!!before?.direct);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -55,13 +63,13 @@ function One({ item, left, before, ctx, pair }: { item: Item; /** The other side
   const author = authorOf(item, ctx.me);
   const options = choices(item);
   const name = nameKey(item);
-  const entry = entryOf(item, answer, ctx);
-  const there = entry ? alreadyThere(entry, item, ctx.history) : null;
-  const back = refunded(item, ctx.history);
+  const entry = entryOf(item, answer, ctx, title);
+  const there = entry && !other ? alreadyThere(entry, item, ctx.history) : null;
+  const back = other ? null : refunded(item, ctx.history);
   const cards = ctx.accounts.filter(a => a.ativa && a.tipo === 'cartao');
   const day = (iso: string) => dayLabel(iso).toLowerCase().replace(/^(hoje|ontem|amanhã),.*/, '$1');
 
-  const drop = () => { if (name && answer) rememberAnswer(name, answer, direct); removeNotices([item.id, ...(pair && answer === 'meu' ? [pair.id] : [])]); };
+  const drop = () => { if (name && answer) rememberAnswer(name, answer, direct, title); removeNotices([item.id, ...(pair && answer === 'meu' ? [pair.id] : [])]); };
   async function act(run: Act['run']) {
     setError(null); setBusy(true);
     try { await run(); } catch (e) { setError((e as Error).message); setBusy(false); }
@@ -71,6 +79,7 @@ function One({ item, left, before, ctx, pair }: { item: Item; /** The other side
     run: async () => { await save.mutateAsync(entry!); toast(`${entry!.kind === 'despesa' ? 'Gasto anotado' : 'Entrada anotada'}: ${brl(entry!.amount)}`); drop(); },
   };
 
+  const another: Act = { label: 'É outro', run: () => { setOther(true); setBusy(false); } };
   let ask = ''; let yes: Act | null = null; let no: Act = { label: 'Não anotar', run: () => removeNotices([item.id]) };
   if (item.kind === 'fatura') {
     ask = `Você pagou ${brl(item.amount)} de fatura. As compras já estão anotadas uma por uma. Quer marcar a fatura como paga?`;
@@ -79,7 +88,7 @@ function One({ item, left, before, ctx, pair }: { item: Item; /** The other side
   } else if (back) {
     ask = `O banco devolveu esta compra: ${back.title}, ${day(back.date!)}. Posso apagar ela do app?`;
     yes = { label: 'Pode apagar', run: async () => { toastUndo('Compra apagada', await erase.mutateAsync(back.id)); drop(); } };
-    no = { ...no, label: 'Deixar como está' };
+    no = { ...another, label: 'Não' };
   } else if (answer === 'meu') {
     const [from, to] = item.kind === 'gasto' ? [item, pair] : [pair, item];
     ask = pair ? `Saiu do ${from!.bank} e entrou no ${to!.bank}. É seu dinheiro mudando de conta, então não vou anotar nenhum dos dois.`
@@ -88,15 +97,40 @@ function One({ item, left, before, ctx, pair }: { item: Item; /** The other side
   } else if (entry && there && there.status !== 'pago' && !there.card && entry.status === 'pago') {
     ask = `Isto já está no app, em aberto: ${there.title}, ${day(there.date!)}. Posso marcar como ${entry.kind === 'despesa' ? 'pago' : 'recebido'}?`;
     yes = { label: 'Pode marcar', run: async () => { await pay.mutateAsync(there.id); toast('Pronto, marquei'); drop(); } };
-    no = { ...write, label: 'É outro, anotar' };
+    no = another;
   } else if (entry && there) {
     ask = `Parece que você já anotou: ${there.title}, ${day(there.date!)}. É o mesmo?`;
     yes = { label: 'É o mesmo', run: drop };
-    no = { ...write, label: 'É outro, anotar' };
+    no = another;
   } else if (entry) {
-    ask = item.kind === 'pagar' ? 'Posso anotar como conta a pagar?' : item.kind === 'receber' ? 'Posso anotar como dinheiro a receber?' : 'Posso anotar assim?';
+    ask = item.kind === 'pagar' ? 'Posso anotar como conta a pagar?' : item.kind === 'receber' ? 'Posso anotar como dinheiro a receber?' 
+      : text && answer ? 'Entendi. Posso anotar assim?' : 'Posso anotar assim?';
     yes = write;
+  } else {
+    const whom = item.who ? ` ${item.kind === 'gasto' ? 'para' : item.kind === 'entrada' ? 'de' : 'em'} ${item.who}` : '';
+    ask = lost ? 'Não entendi. Diga com o que foi, ou se foi empréstimo.' : `${item.kind === 'gasto' ? `Saíram ${brl(item.amount)}${whom}` : item.kind === 'entrada' ? `Entraram ${brl(item.amount)}${whom}` : `O banco avisou de ${brl(item.amount)}${whom}`}. Foi o quê?`;
   }
+
+  /** The answer in the person's words. A yes or a no only counts when the sentence is complete. */
+  function understand(said: string, done: boolean) {
+    setText(said); setError(null); setLost(false);
+    const r = readReply(said, item);
+    if (r.answer) { setAnswer(r.answer); setTitle(r.title); return; }
+    if (!done || busy) return;
+    if (r.say === 'pular') { void act(() => removeNotices([item.id])); return; }
+    if (r.say === 'sim' && yes) { void act(yes.run); return; }
+    if (r.say === 'nao') { setText(''); if (item.kind === 'fatura') void act(no.run); else if (there || back) setOther(true); else if (options.length) { setAnswer(null); setTitle(''); } else void act(no.run); return; }
+    if (said.trim()) setLost(true);
+  }
+  const words = useMemo(() => [...ctx.cats.map(c => c.nome), 'emprestei', 'me emprestou', 'devolvi', 'me devolveu', 'pode anotar'], [ctx.cats]);
+  const heard = useRef('');
+  const voice = useSpeech(t => { heard.current = t; understand(t, false); }, words, 'foi|foi um|foi um presente');
+  const listening = useRef(false);
+  useEffect(() => {
+    const ended = listening.current && !voice.listening;
+    listening.current = voice.listening;
+    if (ended && heard.current) { const t = heard.current; heard.current = ''; understand(t, true); }
+  });
   const usable = ctx.accounts.filter(a => a.ativa && (a.tipo !== 'cartao' || entry?.kind === 'despesa'));
   const noAccount = !!entry && usable.length > 0 && ctx.chosen[item.pkg] === undefined && !accountOf(item, ctx.accounts, entry.kind);
   const shown = entry && !back && !there;
@@ -130,25 +164,9 @@ function One({ item, left, before, ctx, pair }: { item: Item; /** The other side
               </VStack>
             </HStack>
             <Text className="text-foreground">{item.text.split('\n').pop()}</Text>
-            {author ? <Text size="sm" className="text-muted-foreground">{item.kind === 'entrada' || item.kind === 'receber' ? 'Veio de' : 'Foi para'}: {item.who} ({WHO[author]})</Text> : null}
+            {author ? <Text size="sm" className="text-muted-foreground">{item.kind === 'entrada' || item.kind === 'receber' || item.kind === 'estorno' ? 'Veio de' : 'Foi para'}: {item.who} ({WHO[author]})</Text> : null}
           </VStack>
         </FormCard>
-
-        {options.length ? (
-          <FormCard title="O que foi?">
-            <HStack className="flex-wrap justify-between gap-y-2">
-              {options.map((o, k) => {
-                const mine = answer === o.key;
-                return (
-                  <Pressable key={o.key} accessibilityRole="radio" accessibilityState={{ checked: mine }} onPress={() => { setAnswer(o.key); setError(null); }}
-                    className={`h-12 ${options.length % 2 && k === options.length - 1 ? 'w-full' : 'w-[48.5%]'} items-center justify-center rounded-full border ${mine ? 'border-highlight bg-highlight/10' : 'border-border bg-card hover:bg-secondary active:bg-secondary'}`}>
-                    <Text size="sm" numberOfLines={1} className={mine ? 'font-medium text-highlight' : 'text-foreground'}>{o.label}</Text>
-                  </Pressable>
-                );
-              })}
-            </HStack>
-          </FormCard>
-        ) : null}
 
         {ask ? (
           <HStack className="items-center gap-3">
@@ -156,6 +174,29 @@ function One({ item, left, before, ctx, pair }: { item: Item; /** The other side
             <Box className="min-w-0 flex-1 rounded-2xl rounded-bl-sm bg-highlight/10 px-4 py-3"><Text className="text-foreground">{ask}</Text></Box>
           </HStack>
         ) : null}
+
+        <VStack className="gap-3 rounded-2xl border border-border bg-card p-5">
+          <Field label="Responda do seu jeito" value={text} onChangeText={t => understand(t, false)} onSubmitEditing={() => { Keyboard.dismiss(); understand(text, true); }} returnKeyType="done" maxLength={160}
+            placeholder={yes ? 'Ex.: pode anotar' : item.kind === 'entrada' ? 'Ex.: ela me devolveu' : 'Ex.: foi o almoço'} help={voice.problem ?? (voice.listening ? 'Ouvindo...' : undefined)}
+            end={<MicButton label="Falar a resposta" listening={voice.listening} level={voice.level} onPress={() => { Keyboard.dismiss(); heard.current = ''; void voice.toggle(); }} />} />
+          {options.length && !answer ? (
+            <HStack className="flex-wrap justify-between gap-y-2">
+              {options.map((o, k) => {
+                const mine = answer === o.key;
+                return (
+                  <Pressable key={o.key} accessibilityRole="radio" accessibilityState={{ checked: mine }} onPress={() => { setAnswer(o.key); setLost(false); setError(null); }}
+                    className={`h-12 ${options.length % 2 && k === options.length - 1 ? 'w-full' : 'w-[48.5%]'} items-center justify-center rounded-full border ${mine ? 'border-highlight bg-highlight/10' : 'border-border bg-card hover:bg-secondary active:bg-secondary'}`}>
+                    <Text size="sm" numberOfLines={1} className={mine ? 'font-medium text-highlight' : 'text-foreground'}>{o.label}</Text>
+                  </Pressable>
+                );
+              })}
+            </HStack>
+          ) : options.length ? (
+            <Pressable accessibilityRole="button" onPress={() => { setAnswer(null); setTitle(''); setText(''); }} className={`${LINK} self-start py-1`}>
+              <Text bold className="text-highlight">Foi outra coisa</Text>
+            </Pressable>
+          ) : null}
+        </VStack>
 
         {shown ? (
           <FormCard>
@@ -165,7 +206,7 @@ function One({ item, left, before, ctx, pair }: { item: Item; /** The other side
               <Text size="sm" className="text-muted-foreground">{details.replace(/^./, c => c.toUpperCase())}</Text>
             </VStack>
             <Pressable accessibilityRole="button" onPress={() => { setDraft(item.id, entry); router.push({ pathname: '/transacao', params: { tipo: entry.kind, aviso: item.id } } as never); }} className={`${LINK} self-start py-1`}>
-              <Text bold className="text-highlight">Corrigir</Text>
+              <Text bold className="text-highlight">Mudar valor, data ou categoria</Text>
             </Pressable>
             {noAccount ? (
               <VStack className="gap-3 border-t border-border pt-4">

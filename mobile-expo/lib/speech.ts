@@ -17,7 +17,7 @@ const NO_VOICE = 'Este celular está sem reconhecimento de voz. Instale ou ative
 const DENIED = 'Para falar, permita o microfone. Toque de novo para abrir as configurações.';
 
 /** `onText` gets the sentence while the person speaks, and once more when it is complete. */
-export function useSpeech(onText: (text: string) => void, words: string[]) {
+export function useSpeech(onText: (text: string) => void, words: string[], example = 'mercado|mercado 50|mercado 50 reais|mercado 50 reais ontem') {
   const [listening, setListening] = useState(false);
   const [level, setLevel] = useState(0); // 0 to 1, how loud the voice is
   const [problem, setProblem] = useState<string | null>(null);
@@ -42,7 +42,7 @@ export function useSpeech(onText: (text: string) => void, words: string[]) {
   function sample() {
     if (Platform.OS !== 'web' || !isDemo()) return false;
     mine.current = true; setListening(true);
-    'mercado|mercado 50|mercado 50 reais|mercado 50 reais ontem'.split('|').forEach((t, k) => timers.current.push(setTimeout(() => { setLevel(k % 2 ? 0.9 : 0.4); onText(t); }, 700 + k * 500)));
+    example.split('|').forEach((t, k) => timers.current.push(setTimeout(() => { setLevel(k % 2 ? 0.9 : 0.4); onText(t); }, 700 + k * 500)));
     timers.current.push(setTimeout(() => { finish(); setProblem('Frase de exemplo: a demonstração não usa o microfone.'); }, 3000));
     return true;
   }

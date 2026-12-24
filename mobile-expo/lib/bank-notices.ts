@@ -69,9 +69,10 @@ export function useBankNoticeSync() {
     if (!ctx || busy.current) return;
     const rule = (i: Item) => { const k = nameKey(i); return k ? known[k] : undefined; };
     removeNotices(items.filter(i => rule(i)?.direct && rule(i)?.answer === 'meu').map(i => i.id)); // own money: nothing to write
-    const item = items.find(i => { const k = nameKey(i); const r = k ? known[k] : undefined; if (!r?.direct || r.answer === 'meu' || authorOf(i, ctx.me) === 'voce' || pairOf(i, items, ctx.me)) return false; const e = entryOf(i, r.answer, ctx); return !!e && !alreadyThere(e, i, ctx.history); });
+    const item = items.find(i => { const k = nameKey(i); const r = k ? known[k] : undefined; if (!r?.direct || r.answer === 'meu' || authorOf(i, ctx.me) === 'voce' || pairOf(i, items, ctx.me)) return false; const e = entryOf(i, r.answer, ctx, r.title); return !!e && !alreadyThere(e, i, ctx.history); });
     if (!item) return;
-    const entry = entryOf(item, known[nameKey(item)!].answer, ctx)!;
+    const said = known[nameKey(item)!];
+    const entry = entryOf(item, said.answer, ctx, said.title)!;
     busy.current = true;
     write(entry)
       .then(() => { removeNotices([item.id]); toast(`Anotei: ${entry.title}, ${brl(entry.amount)}`); busy.current = false; })

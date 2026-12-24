@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { ArrowDownRight, ArrowUpRight, CalendarClock, CreditCard, Landmark, PieChart, ChevronRight } from 'lucide-react-native';
 import { useWindowDimensions } from 'react-native';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 import { CategoryDonut, MonthBars } from '@/components/app/charts';
 import { useNarrow } from '@/components/app/grid';
@@ -24,10 +24,15 @@ import { usePeriod } from '@/lib/period';
 import { askPermission } from '@/lib/notify';
 import { savePrefs, usePrefs } from '@/lib/reminder-prefs';
 import { limitsOf, limitText } from '@/lib/limits';
-import type { Tip } from '@/lib/advisor';
-import { toast } from '@/components/app/toast';
+import { focus, type Tip } from '@/lib/advisor';
+import { readReply } from '@/lib/reply';
+import { repo } from '@/lib/repo';
+import { signal } from '@/lib/signal';
+import { useSpeech } from '@/lib/speech';
+import { toast, toastUndo } from '@/components/app/toast';
+import { MicButton } from '@/components/app/voice-button';
 import { usePromo, useZelo } from '@/lib/zelo';
-import { queryClient, useAccess, useCategories, useGoals, useMonthsTxs, useProfile } from '@/lib/queries';
+import { queryClient, useAccess, useCategories, useGoals, useMonthsTxs, useProfile, useWrite } from '@/lib/queries';
 import { brl, byCategory, byMonth, isoOf, lastMonths, MONTHS, monthTips, shiftMonth, shortDate, type ToPay, toPayList, totals } from '@/lib/stats';
 
 type CanSpend = { total: number; perDay: number; daysLeft: number; lastDay: number };
@@ -70,27 +75,62 @@ function Hero({ month, balance, income, expenses, spend }: { month: string; bala
   );
 }
 
-/** The character talks on its own, outside any card. Each tap brings the next line. */
-function ZeloSays({ tips }: { tips: Tip[] }) {
+/** The character says one thing at a time. When it asks, the answer is given right there; otherwise a tap brings the next line. */
+const later = signal<string[]>([]); // answered "not yet": not asked again until the app is opened anew
+function ZeloSays({ tips: all }: { tips: Tip[] }) {
   const narrow = useNarrow();
+  const waiting = later.use();
   const [n, setN] = useState(0);
+  const tips = all.filter(t => !t.bill || !waiting.includes(t.bill));
+  const pay = useWrite((id: string) => repo().setPaid([id], true));
+  const tip = tips[n % (tips.length || 1)];
+  const answer = (paid: boolean) => {
+    const id = tip?.bill;
+    if (!id || pay.isPending) return;
+    setN(0);
+    if (!paid) { later.set([...later.get(), id]); return; }
+    pay.mutateAsync(id).then(() => toastUndo('Conta marcada como paga', () => repo().setPaid([id], false)), (e: Error) => toast(e.message, undefined, true));
+  };
+  const heard = useRef('');
+  const voice = useSpeech(t => { heard.current = t; }, ['já paguei', 'ainda não', 'sim', 'não'], 'já|já paguei');
+  const was = useRef(false);
+  useEffect(() => {
+    const ended = was.current && !voice.listening;
+    was.current = voice.listening;
+    if (!ended || !heard.current) return;
+    const { say } = readReply(heard.current, null);
+    heard.current = '';
+    if (say === 'sim' || say === 'nao') answer(say === 'sim'); else toast('Não entendi. Diga “já paguei” ou “ainda não”.', undefined, true);
+  });
+  useEffect(() => { if (voice.problem) toast(voice.problem, undefined, true); }, [voice.problem]);
+  if (!tip) return null;
   const next = () => setN(k => k + 1);
-  const tip = tips[n % tips.length];
-  const go = tip.go && !BILL_TIPS.includes(tip.key) ? tip.go : null; // the bills are in the card below
+  const go = tip.go && tip.key !== 'vence' ? tip.go : null; // the next bills are in the card below
+  const choice = 'h-11 min-w-0 flex-1 items-center justify-center rounded-full border border-highlight/40 bg-card hover:opacity-80 active:opacity-70';
   return (
     <HStack className="items-center gap-3">
-      <Buddy size={narrow ? 56 : 88} mood="moeda" quiet onPoke={next} />
+      <Buddy size={narrow ? 56 : 88} mood="moeda" quiet onPoke={tip.bill ? undefined : next} />
       <VStack className="min-w-0 flex-1 rounded-2xl rounded-bl-sm bg-highlight/10">
-        <Pressable accessibilityRole="button" accessibilityHint="Mostra a próxima dica" onPress={next} className={`min-h-[72px] justify-center rounded-2xl px-4 pt-3 hover:opacity-80 active:opacity-70 ${go ? 'pb-1' : 'pb-3'}`}>
-          <Text className="text-foreground">{tip.text}</Text>
-          {tips.length > 1 && !narrow ? <HStack className="mt-3 gap-1.5">{tips.map((t, k) => <Box key={t.key} className={`h-1.5 rounded-full ${k === n % tips.length ? 'w-4 bg-highlight' : 'w-1.5 bg-highlight/25'}`} />)}</HStack> : null}
-        </Pressable>
+        {tip.bill ? (
+          <VStack className="gap-3 px-4 py-3">
+            <Text className="text-foreground">{voice.listening ? 'Ouvindo...' : tip.text}</Text>
+            <HStack className="items-center gap-2">
+              <Pressable accessibilityRole="button" onPress={() => answer(true)} className={choice}><Text size="sm" bold className="text-highlight" numberOfLines={1}>Já paguei</Text></Pressable>
+              <Pressable accessibilityRole="button" onPress={() => answer(false)} className={choice}><Text size="sm" className="text-foreground" numberOfLines={1}>Ainda não</Text></Pressable>
+              {narrow ? null : <Box className="-mr-[5px]"><MicButton label="Falar a resposta" listening={voice.listening} level={voice.level} onPress={() => { heard.current = ''; void voice.toggle(); }} /></Box>}
+            </HStack>
+          </VStack>
+        ) : (
+          <Pressable accessibilityRole="button" accessibilityHint="Mostra a próxima fala" onPress={next} className={`min-h-[72px] justify-center rounded-2xl px-4 pt-3 hover:opacity-80 active:opacity-70 ${go ? 'pb-1' : 'pb-3'}`}>
+            <Text className="text-foreground">{tip.text}</Text>
+            {tips.length > 1 && !narrow ? <HStack className="mt-3 gap-1.5">{tips.map((t, k) => <Box key={t.key} className={`h-1.5 rounded-full ${k === n % tips.length ? 'w-4 bg-highlight' : 'w-1.5 bg-highlight/25'}`} />)}</HStack> : null}
+          </Pressable>
+        )}
         {go ? <Pressable accessibilityRole="button" onPress={() => router.push(go.href as never)} className="min-h-[44px] justify-center px-4 hover:opacity-70 active:opacity-70"><Text bold className="text-highlight">{go.label}</Text></Pressable> : null}
       </VStack>
     </HStack>
   );
 }
-const BILL_TIPS = ['atrasado', 'vence'];
 
 /** What is still open this month: the two sums, the next bills and, last, the way to all of them. */
 function OpenCard({ toPay, toReceive, upcoming }: { toPay: number; toReceive: number; upcoming: ToPay[] }) {
@@ -209,7 +249,7 @@ export default function Dashboard() {
   const before = shiftMonth(p.year, p.month, -1);
   const isNow = isoOf(new Date()).slice(0, 7) === thisOne;
   const promo = usePromo();
-  const said: Tip[] = isNow && brain ? brain.tips()
+  const said: Tip[] = isNow && brain ? focus(brain.tips(), isoOf(new Date()))
     : monthTips(month, (txs.data ?? []).filter(x => x.year === before.year && x.month === before.month), cats.data ?? [], p);
   const tips = promo && isNow ? [{ key: 'promo', text: `${promo.titulo}. ${promo.texto}`, go: { label: 'Ver planos', href: '/planos' } }, ...said] : said;
   const goal = (goals.data ?? []).slice().sort((a, b) => b.atual / b.alvo - a.atual / a.alvo)[0];
