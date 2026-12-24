@@ -70,7 +70,6 @@ O selo é calculado pelo Google e avalia só o conteúdo, então pode sair "Livr
 ## Conteúdo do app → Segurança dos dados
 - **Coleta:** nome, nome de usuário, informações financeiras digitadas pela pessoa e histórico de compras no app.
 - **Microfone:** só quando a pessoa toca em Falar. Quem transforma a voz em texto é o reconhecimento de voz do celular; o Zelo não guarda nem recebe o áudio.
-- **Avisos do banco (acesso a notificações):** desligado até a pessoa ativar em Mais → Avisos do banco, onde o app explica antes o que lê. Só lê os apps de banco escolhidos e só avisos com valor em dinheiro. O texto fica no celular e é apagado depois da resposta; vai para a conta apenas o lançamento que a pessoa confirmar.
 - **Finalidade:** funcionamento do app e gestão da conta. Sem anúncios e sem venda de dados.
 - **Criptografia em trânsito:** sim. **Pedido de exclusão:** sim, em Mais → Perfil e na página `excluir-conta.html`.
 

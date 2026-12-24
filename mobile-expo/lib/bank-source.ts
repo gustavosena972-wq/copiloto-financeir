@@ -11,6 +11,8 @@ type Native = {
   hasAccess(): boolean; installed(pkgs: string[]): string[]; setup(owner: string, pkgs: string[]): void;
   read(): string; remove(ids: string[]): void; openAccess(): void;
 };
+/** Put away for now. To bring it back: true here, and take "bank-notices" out of expo.autolinking.exclude in package.json. */
+const READY = false;
 const phone = requireOptionalNativeModule<Native>('BankNotices');
 
 /** `known`: what the person said about each name, and whether to write it down without asking. */
@@ -35,7 +37,7 @@ function sample(): NoticeState {
   };
 }
 
-export const canReadNotices = () => isDemo() || !!phone;
+export const canReadNotices = () => READY && (isDemo() || !!phone);
 const state = signal<NoticeState>(EMPTY);
 export const useNoticeState = state.use;
 export const noticeState = state.get;
@@ -44,6 +46,7 @@ let known: { owner: string; list: Known; chosen?: Record<string, string> } | nul
 const ready = AsyncStorage.getItem(KEY).then(raw => { known = raw ? (JSON.parse(raw) as typeof known) : null; }).catch(() => undefined);
 
 export async function refreshNotices() {
+  if (!READY) return;
   if (isDemo()) { demo ??= sample(); state.set({ ...demo }); return; }
   demo = null; // the next visit to the demo starts from the examples again
   if (!phone) { state.set(EMPTY); return; }
