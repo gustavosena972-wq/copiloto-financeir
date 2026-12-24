@@ -53,6 +53,16 @@ def find(label, seconds=60, cls=''):
         time.sleep(1)
 
 
+def find_any(labels, seconds=40):
+    end = time.time() + seconds
+    while time.time() < end:
+        for n in nodes():
+            if any(t in (n['text'] + n['content-desc']) for t in labels):
+                return n
+        time.sleep(1)
+    find(labels[0], 1)
+
+
 def tap(node):
     x1, y1, x2, y2 = map(int, re.findall(r'\d+', node['bounds']))
     adb('shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
@@ -120,6 +130,14 @@ try:
     adb('shell', 'am', 'force-stop', PKG); time.sleep(2); launch()
     find('Início', 90); shot('3-reabriu'); print('OK continuou dentro depois de fechar')
     tap(find('Mais')); find('Relatórios'); shot('4-mais'); print('OK abriu outra aba')
+    # The microphone button: asks permission, listens, and never closes the app. The emulator has no voice to hear.
+    tap(find('Início')); tap(find('Anotar gasto ou entrada')); tap(find('Falar o gasto'))
+    asked = find_any(['While using the app', 'Ouvindo', 'reconhecimento de voz'])
+    if 'While using' in asked['text']:
+        tap(asked)
+        asked = find_any(['Ouvindo', 'Parar de ouvir', 'Não ouvi', 'Não deu', 'reconhecimento de voz', 'Baixe o português', 'Sem internet'])
+    shot('5-voz'); print('OK botao de falar:', asked['text'] or asked['content-desc'])
+    time.sleep(12); find('Falar o gasto', 30); shot('6-voz-fim'); print('OK voltou ao normal depois de ouvir')
 finally:
     shot('fim')
     api('/rest/v1/rpc/excluir_minha_conta', {}, token)

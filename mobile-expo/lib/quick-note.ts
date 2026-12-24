@@ -87,6 +87,7 @@ export function learn(title: string, kind: 'receita' | 'despesa' | null, ctx: Pi
   return { kind: side, categoryId: null, accountId };
 }
 
+const MONTH = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const DAYS = ['domingo', 'segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado'];
 const FILLER = /^(?:(?:hoje|gastei|gasto|gastamos|paguei|pagamos|pagar|comprei|compramos|compra|foi|foram|recebi|recebemos|receber|ganhei|entrou|caiu|anota|anotar|coloca|um|uma|uns|umas|o|a|os|as|no|na|nos|nas|do|da|dos|das|de|em|com|por|pra|pro|para|ao|e|eu|reais|real|conto|contos|pelo|pela|tenho|que|vou|transferi|mandei|meu|minha|deu|custou|valor)(?=\s|$)\s*)+/;
 const TAIL = /(?:\s+(?:no|na|nos|nas|do|da|de|em|com|por|pra|pro|para|ao|e|o|a|foi|deu|custou|valor|reais|dia|pelo|pela))+$/;
@@ -133,20 +134,26 @@ export function readNote(input: string, ctx: NoteContext): Note {
   // ---- when
   if (bank) { take(/\b(?:as )?\d{1,2}(?::|h)\d{2}(?::\d{2})?\b/); take(/\bfinal \d{3,4}\b/); }
   const full = take(/\b(?:no dia |dia |em )?(\d{1,2})\/(\d{1,2})(?:\/(\d{4}|\d{2}))?\b/);
+  const spoken = full ? null : take(/\b(?:no )?(?:dia |em )?(\d{1,2}|primeiro) de (janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\b/);
   if (full) {
     const [d, m] = [Number(full[1]), Number(full[2])];
     const at = (y: number) => { const x = new Date(y, m - 1, d); return x.getMonth() === m - 1 && x.getDate() === d ? iso(x) : null; };
     if (full[3]) note.date = at(Number(full[3].length === 2 ? `20${full[3]}` : full[3]));
     else { note.date = at(ty); if (note.date && note.date > ctx.today && note.status !== 'pendente') note.date = at(ty - 1); }
+  } else if (spoken) {
+    const [d, m] = [Number(spoken[1]) || 1, MONTH.indexOf(spoken[2].slice(0, 3))];
+    const at = (y: number) => { const x = new Date(y, m, d); return x.getMonth() === m ? iso(x) : null; };
+    note.date = at(ty);
+    if (note.date && note.date > ctx.today && note.status !== 'pendente') note.date = at(ty - 1);
   } else if (take(/\banteontem\b|\bantes de ontem\b/)) note.date = shift(-2);
   else if (take(/\bontem\b/)) note.date = shift(-1);
   else if (take(/\bdepois de amanha\b/)) note.date = shift(2);
   else if (take(/\bamanha\b/)) note.date = shift(1);
   else if (take(/\bhoje\b/)) note.date = ctx.today;
   else {
-    const day = take(/\b(?:no )?dia (\d{1,2})\b/);
+    const day = take(/\b(?:no )?dia (\d{1,2}|primeiro)\b/);
     if (day) {
-      const d = Number(day[1]); const later = note.status === 'pendente';
+      const d = Number(day[1]) || 1; const later = note.status === 'pendente';
       const back = d <= td ? 0 : -1;
       const x = new Date(ty, tm - 1 + (later ? (d >= td ? 0 : 1) : back), d);
       if (d >= 1 && x.getDate() === d) note.date = iso(x);
@@ -158,9 +165,11 @@ export function readNote(input: string, ctx: NoteContext): Note {
   if (note.date && note.date > ctx.today) note.status = 'pendente';
 
   // ---- how much, and in how many times
+  const said = take(/\b(?:parcelad[ao] )?(?:em )?(duas|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze) (?:vezes|parcelas)\b(?! de)/);
   const each = take(new RegExp(String.raw`\b(\d{1,2}) ?(?:x|vezes) de (?:r\$ ?)?(${NUM})(?: reais)?(?![\d])`));
   const times = each ?? take(/\b(?:parcelad[ao] )?(?:em )?(\d{1,2}) ?(?:x\b|vezes\b|parcelas\b)(?: sem juros)?/);
-  if (times) note.installments = Math.min(30, Math.max(1, Number(times[1])));
+  if (said) note.installments = said[1] === 'duas' ? 2 : WORDS[said[1]];
+  else if (times) note.installments = Math.min(30, Math.max(1, Number(times[1])));
   if (each) note.amount = Math.round(toNumber(each[2]) * note.installments * 100) / 100;
   else {
     const cents = take(new RegExp(String.raw`(?:r\$ ?)?\b(\d+)(?: reais)? e (\d{2}(?: centavos)?|\d centavos)(?!\w)`));
@@ -172,9 +181,9 @@ export function readNote(input: string, ctx: NoteContext): Note {
     else {
       const n = take(new RegExp(String.raw`r\$ ?(${NUM})(?: ?reais)?(?!\d)`)) ?? take(new RegExp(String.raw`(?<![\w.,])(${NUM}) ?(?:reais|real|contos?)\b`))
         ?? take(new RegExp(String.raw`(?<![\w.,])(${NUM})(?![\w]|[.,]\d)(?!.*(?<![\w.,])\d)`)); // the last loose number: "99 pop 20"
-      const said = n ? null : take(new RegExp(String.raw`\b(${WORD}(?:(?: e | )${WORD})*)$`)); // "mercado cinquenta"
+      const last = n ? null : take(new RegExp(String.raw`\b(${WORD}(?:(?: e | )${WORD})*)$`)); // "mercado cinquenta"
       if (n) note.amount = toNumber(n[1]);
-      else if (said) note.amount = wordsToNumber(said[1]);
+      else if (last) note.amount = wordsToNumber(last[1]);
     }
   }
   if (note.amount !== null && (!Number.isFinite(note.amount) || note.amount <= 0 || note.amount > 1e8)) note.amount = null;
@@ -211,16 +220,4 @@ export function readNote(input: string, ctx: NoteContext): Note {
   if (card && note.kind === 'receita') note.accountId = null;
   else if (card && !note.status) note.status = 'pendente'; // owed until the bill is paid
   return note;
-}
-
-export type Usual = { title: string; amount: number | null; categoryId: string | null; accountId: string | null };
-/** What the person writes down again and again, to do it with one tap. The amount comes along only when it never changes. */
-export function usualNotes(history: Tx[], max = 4): Usual[] {
-  const groups = new Map<string, Tx[]>();
-  for (const t of history) if (t.kind === 'despesa' && !t.recurrent && !t.installment) groups.set(key(t.title), [...(groups.get(key(t.title)) ?? []), t]);
-  return [...groups.values()].filter(g => g.length >= 3).sort((a, b) => b.length - a.length).slice(0, max).map(g => {
-    const list = g.slice().sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''));
-    const last = list[list.length - 1];
-    return { title: last.title, amount: list.every(t => t.amount === last.amount) ? last.amount : null, categoryId: favourite(list, t => t.categoryId), accountId: favourite(list, t => t.accountId) };
-  });
 }

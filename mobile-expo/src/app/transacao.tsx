@@ -1,11 +1,13 @@
 import { useLocalSearchParams } from 'expo-router';
 import { CalendarDays, ChevronDown, ChevronUp, Landmark, Minus, Plus, Tag as TagIcon, Tags } from 'lucide-react-native';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Keyboard } from 'react-native';
 
 import { Chip, ChipMulti, ChipPick, DeleteButton, ErrorBox, Field, FormCard, PrimaryButton } from '@/components/app/form';
 import { IconTile, SegmentedTabs } from '@/components/app/kit';
 import { goBack, InnerScreen } from '@/components/app/shell';
 import { toast, toastUndo } from '@/components/app/toast';
+import { VoiceButton } from '@/components/app/voice-button';
 import { HStack } from '@/components/ui/hstack';
 import { Icon } from '@/components/ui/icon';
 import { Input, InputField } from '@/components/ui/input';
@@ -15,11 +17,12 @@ import { VStack } from '@/components/ui/vstack';
 import { ensureCategory } from '@/lib/categories';
 import { afterExpense, limitsOf, NEAR } from '@/lib/limits';
 import { formatDate, parseMoney } from '@/lib/create-rules';
-import { learn, readNote, usualNotes } from '@/lib/quick-note';
+import { learn, readNote } from '@/lib/quick-note';
 import { useAccounts, useCategories, useMonthTxs, usePeople, useTags, useWrite, useYearTxs } from '@/lib/queries';
 import { repo } from '@/lib/repo';
 import { check, txSchema } from '@/lib/schemas';
 import { brl, getCurrency } from '@/lib/stats';
+import { useSpeech } from '@/lib/speech';
 import { useToday } from '@/lib/today';
 import type { TxInput } from '@/lib/types';
 
@@ -64,15 +67,14 @@ export default function TransactionForm() {
   const [more, setMore] = useState(false); // installments, tags and note stay folded until needed
   const [error, setError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(!editing);
-  const [phrase, setPhrase] = useState('');
+  const [heard, setHeard] = useState('');
   const [allCats, setAllCats] = useState(false);
-  const phraseField = useRef<{ focus: () => void } | null>(null);
-  const byHand = useRef(new Set<string>()); // what the person chose with a tap is never changed by the phrase
+  const before = useRef(kind); // the side chosen when the person started to speak
+  const byHand = useRef(new Set<string>()); // what the person chose with a tap is only changed when the voice says it
   const today = useToday();
   const thisYear = useYearTxs(now.getFullYear());
   const lastYear = useYearTxs(now.getFullYear() - 1);
   const history = useMemo(() => [...(lastYear.data ?? []), ...(thisYear.data ?? [])], [lastYear.data, thisYear.data]);
-  const usual = useMemo(() => (editing ? [] : usualNotes(history)), [editing, history]);
 
   useEffect(() => {
     if (!existing || loaded) return;
@@ -111,24 +113,33 @@ export default function TransactionForm() {
     if (k === 'receita') setInstallments(1);
   };
 
-  /** "mercado 50 ontem" fills the form below, leaving alone what was already chosen by hand. */
-  function readPhrase(text: string) {
-    setPhrase(text); setError(null);
-    const hand = byHand.current;
+  /** "mercado 50 ontem" fills the form below. What the voice did not say stays as the person left it. */
+  function hear(text: string) {
+    setHeard(text); setError(null);
     const list = accounts.data ?? [];
     const n = readNote(text, { cats: cats.data ?? [], accounts: list, history, today });
-    const side = hand.has('kind') ? kind : n.kind ?? (params.tipo === 'receita' ? 'receita' : 'despesa');
-    if (!hand.has('kind')) setKind(side);
-    if (!hand.has('amount')) setAmountText(n.amount ? moneyText(n.amount) : '');
-    if (!hand.has('title')) setTitle(n.title);
-    if (!hand.has('date')) setDateText(n.date ? isoToBr(n.date) : formatDate(now));
-    if (!hand.has('category')) { setNewCat(null); setCategoryId(side === n.kind ? n.categoryId : learn(n.title, side, { cats: cats.data ?? [], history }).categoryId); }
-    if (!hand.has('account')) setAccountId(side === 'receita' && list.find(a => a.id === n.accountId)?.tipo === 'cartao' ? null : n.accountId);
-    if (!hand.has('status')) setStatus(n.status ?? 'pago');
-    if (!hand.has('installments')) { setInstallments(side === 'despesa' ? n.installments : 1); if (n.installments > 1) setMore(true); }
+    const side = n.kind ?? before.current;
+    const free = (field: string, said: unknown) => !!said || !byHand.current.has(field);
+    const category = side === n.kind ? n.categoryId : learn(n.title, side, { cats: cats.data ?? [], history }).categoryId;
+    const account = side === 'receita' && list.find(a => a.id === n.accountId)?.tipo === 'cartao' ? null : n.accountId;
+    setKind(side);
+    if (free('amount', n.amount)) setAmountText(n.amount ? moneyText(n.amount) : '');
+    if (free('title', n.title)) setTitle(n.title);
+    if (free('date', n.date)) setDateText(n.date ? isoToBr(n.date) : formatDate(now));
+    if (free('category', category) || side !== kind) { setNewCat(null); setCategoryId(category); }
+    if (free('account', account)) setAccountId(account);
+    if (free('status', n.status)) setStatus(n.status ?? 'pago');
+    if (free('installments', n.installments > 1)) { setInstallments(side === 'despesa' ? n.installments : 1); if (n.installments > 1) setMore(true); }
+  }
+  const words = useMemo(() => [...(cats.data ?? []).map(c => c.nome), ...(accounts.data ?? []).map(a => a.nome)], [cats.data, accounts.data]);
+  const voice = useSpeech(hear, words);
+  function speak() {
+    if (!voice.listening) { before.current = kind; setHeard(''); }
+    Keyboard.dismiss();
+    void voice.toggle();
   }
 
-  // Said right under the phrase, because the keyboard covers the rest of the form.
+  // Said right under what was heard, because these fields are further down.
   const understood = [
     cats.data?.find(c => c.id === categoryId)?.nome ?? 'Sem categoria',
     accounts.data?.find(a => a.id === accountId)?.nome,
@@ -195,19 +206,12 @@ export default function TransactionForm() {
       footer={<PrimaryButton label={editing ? 'Salvar alterações' : `Salvar ${noun}`} onPress={submit} busy={save.isPending} />}
     >
       <VStack className="gap-4">
-        {editing ? null : (
-          <VStack className="gap-2">
-            <Field label="Escreva ou fale" value={phrase} onChangeText={readPhrase} placeholder="Ex.: mercado 50 ontem" autoFocus maxLength={400} returnKeyType="done"
-              ref={phraseField as never} help={phrase ? understood : 'O resto se preenche sozinho. Para falar, use o microfone do teclado.'} />
-            {!phrase && usual.length ? (
-              <HStack className="flex-wrap gap-2">
-                {usual.map(u => <Chip key={u.title} label={u.title} on={false} onPress={() => { readPhrase(`${u.title} ${u.amount ? moneyText(u.amount) : ''}`); phraseField.current?.focus(); }} />)}
-              </HStack>
-            ) : null}
-          </VStack>
-        )}
         <SegmentedTabs options={[{ key: 'receita', label: 'Entrada' }, { key: 'despesa', label: 'Gasto' }] as const} value={kind} onChange={changeKind}
           tone={k => (k === 'despesa' ? 'text-destructive' : 'text-success')} />
+        {editing ? null : (
+          <VoiceButton label={kind === 'despesa' ? 'Falar o gasto' : 'Falar a entrada'} listening={voice.listening} level={voice.level} onPress={speak}
+            heard={heard} detail={understood} problem={voice.problem} />
+        )}
 
         <FormCard>
           <VStack className="gap-1">
@@ -227,7 +231,7 @@ export default function TransactionForm() {
             <Label icon={CalendarDays}>{status === 'pago' ? 'Quando?' : kind === 'despesa' ? 'Vence quando?' : 'Vai receber quando?'}</Label>
             <HStack className="flex-wrap items-center gap-2">
               <ChipPick options={[{ key: formatDate(now), label: 'Hoje' }, { key: yesterday, label: 'Ontem' }]} value={dateText} onChange={v => { if (v) { byHand.current.add('date'); setDateText(v); } }} allowNone={false} />
-              <Input className="h-10 w-36 rounded-full">
+              <Input className="h-10 min-w-[120px] flex-1 rounded-full">
                 <InputField value={dateText} onChangeText={t => { byHand.current.add('date'); setDateText(t); }} placeholder="dd/mm/aaaa" keyboardType="numbers-and-punctuation" aria-label="Data" />
               </Input>
             </HStack>
@@ -261,7 +265,7 @@ export default function TransactionForm() {
         ) : null}
 
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: more }} onPress={() => setMore(m => !m)}
-          className="flex-row items-center justify-center gap-2 rounded-full py-3 hover:bg-secondary active:bg-secondary">
+          className="flex-row items-center justify-center gap-2 rounded-full h-12 hover:bg-secondary active:bg-secondary">
           <Text size="sm" bold className="text-foreground">{more ? 'Menos opções' : kind === 'despesa' && !editing ? 'Parcelar, tags e observação' : 'Tags e observação'}</Text>
           <Icon as={more ? ChevronUp : ChevronDown} size="sm" className="text-foreground" />
         </Pressable>

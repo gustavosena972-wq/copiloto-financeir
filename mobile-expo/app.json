@@ -30,7 +30,8 @@
       "expo-sharing",
       "expo-iap",
       ["expo-secure-store", { "faceIDPermission": false }],
-      ["expo-notifications", { "icon": "./assets/notification.png", "color": "#1d63d8", "enableRemoteNotifications": false }]
+      ["expo-notifications", { "icon": "./assets/notification.png", "color": "#1d63d8", "enableRemoteNotifications": false }],
+      ["expo-speech-recognition", { "microphonePermission": "O Zelo usa o microfone para anotar o que você fala.", "speechRecognitionPermission": "O Zelo transforma sua fala em texto para anotar o gasto." }]
     ],
     "scheme": "copiloto"
   }

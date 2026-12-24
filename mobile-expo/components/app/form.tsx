@@ -43,7 +43,7 @@ export function Chip({ label, on, onPress }: { label: string; on: boolean; onPre
       accessibilityRole="button"
       accessibilityState={{ selected: on }}
       onPress={onPress}
-      className={`flex-row items-center gap-1 rounded-full border px-4 py-2 ${on ? 'border-secondary bg-secondary hover:bg-border' : 'border-border bg-card hover:bg-secondary'}`}
+      className={`h-10 flex-row items-center gap-1 rounded-full border px-4 ${on ? 'border-secondary bg-secondary hover:bg-border' : 'border-border bg-card hover:bg-secondary'}`}
     >
       {on ? <Icon as={Check} size="xs" className="text-secondary-foreground" /> : null}
       <Text size="sm" className={on ? 'font-semibold text-secondary-foreground' : 'text-muted-foreground'}>{label}</Text>

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { learn, type Note, readNote, usualNotes } from '../lib/quick-note.ts';
+import { learn, type Note, readNote } from '../lib/quick-note.ts';
 import type { Category, Tx } from '../lib/types.ts';
 
 const cat = (id: string, nome: string, tipo: 'receita' | 'despesa' = 'despesa'): Category => ({ id, nome, tipo, cor: null });
@@ -65,6 +65,17 @@ test('phrase: when', () => {
   is('mercado 50 em 31/02', { date: null });
 });
 
+test('phrase: the way the phone writes what was spoken', () => {
+  is('gastei R$ 50 no mercado no dia 20 de dezembro', { title: 'Mercado', amount: 50, date: '2026-12-20' });
+  is('Mercado 50 reais dia primeiro', { title: 'Mercado', amount: 50, date: '2026-12-01' });
+  is('Mercado 50 reais 3 de novembro', { title: 'Mercado', amount: 50, date: '2026-11-03' });
+  is('comprei uma geladeira de R$ 3.000 em duas vezes', { title: 'Geladeira', amount: 3000, installments: 2 });
+  is('Recebi meu salário de R$ 2.500', { title: 'Salário', amount: 2500, kind: 'receita', categoryId: 'sal' });
+  is('Gasolina 100 reais.', { title: 'Gasolina', amount: 100 });
+  is('Eu gastei 15 reais com lanche hoje', { title: 'Lanche', amount: 15, date: today });
+  is('Paguei R$ 89,90 de internet', { title: 'Internet', amount: 89.9, categoryId: 'bas' });
+});
+
 test('phrase: installments and which money', () => {
   is('geladeira 3000 em 10x no nubank', { title: 'Geladeira', amount: 3000, installments: 10, accountId: 'nu', status: 'pendente' });
   is('sofá 3x de 200', { title: 'Sofá', amount: 600, installments: 3 });
@@ -88,7 +99,4 @@ test('learns from what the person does', () => {
   is('mercado 40', { categoryId: 'laz', accountId: 'di' }, h);
   is('Bar do Zé 40', { categoryId: 'ali' }, [past('Bar do Tonho', 10, 'laz'), past('Zeca', 1, 'edu'), past('Almoço no tonho', 5, 'ali')].slice(2).concat(past('Lanche bar', 1, 'ali'), past('Bar do Zé', 1, 'ali')));
   assert.equal(learn('Barbeiro', null, { cats, history: [past('Barbeiro', 40, 'apagada')] }).categoryId, null); // the category is gone
-  // Only what repeats becomes a button, and the amount comes along when it never changes.
-  const list = [1, 2, 3].flatMap(() => [past('Ônibus', 5, 'pub')]).concat(h, past('Sofá', 900, 'cmp'), past('Luz', 1, 'luz', { recurrent: true }));
-  assert.deepEqual(usualNotes(list).map(u => [u.title, u.amount]).sort(), [['Mercado', null], ['Ônibus', 5]].sort());
 });

@@ -16,7 +16,7 @@ Saiba para onde vai o seu dinheiro e o que ainda falta pagar neste mês. Serve p
 O Zelo reúne entradas, gastos, cartões e metas em telas simples.
 
 ANOTAR SEM TRABALHO
-• Escreva ou fale “mercado 50 ontem” e o Zelo preenche valor, data e categoria
+• Toque no microfone e fale “mercado 50 ontem”: o Zelo preenche valor, data e categoria
 • Ele aprende com o que você já anotou
 • Importe o extrato e as categorias já vêm escolhidas
 
@@ -69,6 +69,7 @@ O selo é calculado pelo Google e avalia só o conteúdo, então pode sair "Livr
 
 ## Conteúdo do app → Segurança dos dados
 - **Coleta:** nome, nome de usuário, informações financeiras digitadas pela pessoa e histórico de compras no app.
+- **Microfone:** só quando a pessoa toca em Falar. Quem transforma a voz em texto é o reconhecimento de voz do celular; o Zelo não guarda nem recebe o áudio.
 - **Finalidade:** funcionamento do app e gestão da conta. Sem anúncios e sem venda de dados.
 - **Criptografia em trânsito:** sim. **Pedido de exclusão:** sim, em Mais → Perfil e na página `excluir-conta.html`.
 
