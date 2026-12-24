@@ -3,11 +3,13 @@ import { CalendarDays, ChevronDown, ChevronUp, Landmark, Minus, Plus, Tag as Tag
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard } from 'react-native';
 
+import { Buddy } from '@/components/app/buddy';
 import { Chip, ChipMulti, ChipPick, DeleteButton, ErrorBox, Field, FormCard, PrimaryButton } from '@/components/app/form';
 import { IconTile, SegmentedTabs } from '@/components/app/kit';
 import { goBack, InnerScreen } from '@/components/app/shell';
 import { toast, toastUndo } from '@/components/app/toast';
 import { MicButton } from '@/components/app/voice-button';
+import { Box } from '@/components/ui/box';
 import { HStack } from '@/components/ui/hstack';
 import { Icon } from '@/components/ui/icon';
 import { Input, InputField } from '@/components/ui/input';
@@ -18,10 +20,12 @@ import { doneNotice, draftOf } from '@/lib/bank-notices';
 import { ensureCategory } from '@/lib/categories';
 import { afterExpense, limitsOf, NEAR } from '@/lib/limits';
 import { formatDate, parseMoney } from '@/lib/create-rules';
+import { type Filled, followUp } from '@/lib/follow-up';
 import { learn, readNote } from '@/lib/quick-note';
 import { useAccounts, useCategories, useMonthTxs, usePeople, useTags, useWrite, useYearTxs } from '@/lib/queries';
 import { repo } from '@/lib/repo';
 import { check, txSchema } from '@/lib/schemas';
+import { spellOut } from '@/lib/spell-out';
 import { brl, getCurrency } from '@/lib/stats';
 import { useSpeech } from '@/lib/speech';
 import { useToday } from '@/lib/today';
@@ -69,6 +73,9 @@ export default function TransactionForm() {
   const [error, setError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(!editing);
   const [heard, setHeard] = useState('');
+  const [denied, setDenied] = useState(false);
+  const asked = useRef<Filled | null>(null); // how the form was when the character asked something
+  const confirmed = useRef(false); // the person said it is right: saved when they stop speaking
   const [allCats, setAllCats] = useState(false);
   const before = useRef(kind); // the side chosen when the person started to speak
   const byHand = useRef(new Set<string>()); // what the person chose with a tap is only changed when the voice says it
@@ -116,6 +123,7 @@ export default function TransactionForm() {
   const visibleCats = allCats || kindCats.length <= FEW + 2 ? kindCats : kindCats.filter((c, k) => k < FEW || c.id === categoryId);
   const amount = parseMoney(amountText);
   const yesterday = formatDate(new Date(now.getTime() - 864e5));
+  const isoDate = /^\d\d\/(0\d|1[0-2])\/\d{4}$/.test(dateText) ? dateText.split('/').reverse().join('-') : null;
   const noun = kind === 'despesa' ? 'gasto' : 'entrada';
   const changeKind = (k: 'despesa' | 'receita') => {
     byHand.current.add('kind');
@@ -127,8 +135,19 @@ export default function TransactionForm() {
 
   /** "mercado 50 ontem" fills the form below. What the voice did not say stays as the person left it. */
   function hear(text: string) {
-    setHeard(text); setError(null);
+    setHeard(text); setError(null); setDenied(false);
     const list = accounts.data ?? [];
+    confirmed.current = false;
+    if (asked.current) { // an answer to what the character asked
+      const a = followUp(text, asked.current, { cats: cats.data ?? [], accounts: list, history, today });
+      if (a.is !== 'nova') {
+        const f = a.is === 'mudou' ? a.now : asked.current;
+        setKind(f.kind); setAmountText(f.amount ? moneyText(f.amount) : ''); setTitle(f.title); setDateText(f.date ? isoToBr(f.date) : formatDate(now)); setNewCat(null); setCategoryId(f.categoryId);
+        setAccountId(f.accountId); setStatus(f.status); setInstallments(f.installments); if (f.installments > 1) setMore(true);
+        confirmed.current = a.is === 'sim'; setDenied(a.is === 'nao');
+        return;
+      }
+    }
     const n = readNote(text, { cats: cats.data ?? [], accounts: list, history, today });
     const side = n.kind ?? before.current;
     const free = (field: string, said: unknown) => !!said || !byHand.current.has(field);
@@ -146,19 +165,17 @@ export default function TransactionForm() {
   const words = useMemo(() => [...(cats.data ?? []).map(c => c.nome), ...(accounts.data ?? []).map(a => a.nome)], [cats.data, accounts.data]);
   const voice = useSpeech(hear, words);
   function speak() {
-    if (!voice.listening) { before.current = kind; setHeard(''); }
+    if (!voice.listening) { before.current = kind; confirmed.current = false; asked.current = heard ? { kind, amount: parseMoney(amountText) || null, title: title.trim(), date: isoDate, categoryId, accountId, status, installments } : null; setHeard(''); }
     Keyboard.dismiss();
     void voice.toggle();
   }
 
-  // Said right under what was heard, because these fields are further down.
-  const understood = [
-    cats.data?.find(c => c.id === categoryId)?.nome ?? 'Sem categoria',
-    accounts.data?.find(a => a.id === accountId)?.nome,
-    dateText === formatDate(now) ? null : dateText === yesterday ? 'ontem' : `dia ${dateText.slice(0, 5)}`,
-    installments > 1 ? `em ${installments}x` : null,
-    status === 'pendente' ? (kind === 'despesa' ? 'a pagar' : 'a receber') : null,
-  ].filter(Boolean).join(', ');
+  // Written by the character after listening, because these fields are further down.
+  const inAccount = accounts.data?.find(a => a.id === accountId);
+  const understood = spellOut({
+    kind, amount: parseMoney(amountText) || null, title, date: isoDate, today, installments, status,
+    category: cats.data?.find(c => c.id === categoryId)?.nome ?? null, account: inAccount ? { name: inAccount.nome, card: inAccount.tipo === 'cartao' } : null,
+  });
 
   /** Typing only the name also brings the category and the account used last time. */
   function typeTitle(text: string) {
@@ -208,6 +225,12 @@ export default function TransactionForm() {
     try { toastUndo(`${kind === 'despesa' ? 'Gasto apagado' : 'Entrada apagada'}`, await remove.mutateAsync(undefined)); goBack('/lancamentos'); } catch (e) { setError((e as Error).message); }
   }
 
+  useEffect(() => {
+    if (voice.listening || !confirmed.current) return;
+    confirmed.current = false;
+    void submit();
+  });
+
   const statusTabs = [{ key: 'pago', label: 'Sim' }, { key: 'pendente', label: 'Ainda não' }] as const;
 
   return (
@@ -233,9 +256,16 @@ export default function TransactionForm() {
             </HStack>
           </VStack>
           <Field label={kind === 'despesa' ? 'Com o que foi?' : 'De onde veio?'} value={title} onChangeText={typeTitle} placeholder={kind === 'despesa' ? 'Ex.: Mercado' : 'Ex.: Salário'} maxLength={160}
-            help={editing ? undefined : voice.problem ?? (voice.listening ? 'Ouvindo... Diga, por exemplo: ' + (kind === 'despesa' ? '“mercado, 200 reais, hoje, em 2 vezes”' : '“salário, 2 mil reais, hoje”') : heard ? understood : undefined)}
+            help={editing ? undefined : voice.problem ?? (voice.listening ? 'Ouvindo... Diga, por exemplo: ' + (kind === 'despesa' ? '“mercado, 200 reais, hoje, em 2 vezes”' : '“salário, 2 mil reais, hoje”') : undefined)}
             end={editing ? null : <MicButton label={kind === 'despesa' ? 'Falar o gasto' : 'Falar a entrada'} listening={voice.listening} level={voice.level} onPress={speak} />} />
         </FormCard>
+
+        {heard && !voice.listening && !editing ? (
+          <HStack className="items-center gap-3">
+            <Buddy size={56} mood="moeda" quiet />
+            <Box className="min-w-0 flex-1 rounded-2xl rounded-bl-sm bg-highlight/10 px-4 py-3"><Text className="text-foreground">{denied ? 'O que eu corrijo? Diga só o que mudou.' : understood}</Text></Box>
+          </HStack>
+        ) : null}
 
         <FormCard>
           <VStack className="gap-2">
