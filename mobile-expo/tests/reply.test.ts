@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { readReply } from '../lib/reply.ts';
@@ -23,4 +24,10 @@ test('yes and no to a question', () => {
   for (const s of ['já paguei', 'Paguei', 'sim', 'já', 'paguei ontem', 'sim, já paguei', 'ta pago']) assert.equal(readReply(s, null).say, 'sim', s);
   for (const s of ['não', 'ainda não', 'não paguei ainda', 'ainda não paguei']) assert.equal(readReply(s, null).say, 'nao', s);
   assert.equal(readReply('abacaxi', null).say, null);
+});
+
+test('the way people really talk', () => {
+  const all: Record<'gasto' | 'entrada' | 'pergunta', [string, string][]> = JSON.parse(readFileSync(new URL('./how-people-answer.json', import.meta.url), 'utf8'));
+  const wrong = Object.entries(all).flatMap(([k, list]) => list.filter(([said, want]) => { const r = readReply(said, k === 'pergunta' ? null : { kind: k as 'gasto' }); return (r.say ?? r.answer ?? '?') !== want; }).map(([said]) => `${k}: ${said}`));
+  assert.deepEqual(wrong, []);
 });

@@ -25,6 +25,10 @@ function wordsToNumber(s: string): number {
   for (const w of s.split(/\s+/)) { if (w === 'mil') { total += (part || 1) * 1000; part = 0; } else part += WORDS[w] ?? 0; }
   return total + part;
 }
+// ---- how people say money
+const UNIT = '(?:reais|real|contos?|pilas?|mangos?|pratas?|dinheiros?|merreis)';
+const NICK: [RegExp, string][] = [[/\bdez(?:ao|inho|inha)\b/, '10'], [/\bvint(?:ao|inho|inha)\b/, '20'], [/\btrint(?:ao|inha)\b/, '30'], [/\bquarent(?:ao|inha)\b/, '40'], [/\bcinquent(?:ao|inha)\b/, '50'], [/\b(?:cenz(?:ao|inho)|centao)\b/, '100'], [/\bduzentao\b/, '200'], [/\bquinhentao\b/, '500']];
+const CHAT = 'uai|mano|mana|cara|vei|velho|oxe|oxente|bah|tche|ne|eita|po|poxa|tipo assim|tipo|entao|ah|ahn|hum|olha|ixi|vixe|nossa|viu|visse|ta ligado|ta bom|ta|por favor|zelo|ai|la|ali';
 const NUM = String.raw`\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?`;
 function toNumber(s: string): number {
   const t = s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : /^\d{1,3}(\.\d{3})+$/.test(s) ? s.replace(/\./g, '') : s;
@@ -35,7 +39,7 @@ function toNumber(s: string): number {
 const MEANS: [RegExp, RegExp[]][] = [
   [/mercado livre|shopee|shein|amazon|magalu|aliexpress|roupa|sapato|tenis|camis[ae]|calca|vestido|presente|loja|iphone|celular novo|notebook|geladeira|fogao|sofa|televis|eletro/, [/roupa|vestu/, /compra/]],
   [/super ?mercado|mercad|feira|padaria|acougue|hortifruti|atacad|assai|carrefour|\bpao\b|\bpaes\b|leite|\bcarne|fruta|verdura|\bagua mineral/, [/super ?mercad|^mercad|feira/, /aliment|comida/, /mercad/]],
-  [/restaurante|almoc|jantar|lanch|pizza|ifood|hamburg|cafe|sorvet|acai|marmit|delivery|rappi|esfiha|sushi|churrasc/, [/restaur|lanch/, /aliment|comida/]],
+  [/restaurante|almoc|jantar|lanch|rango|pastel|caldo|refri|breja|pizza|ifood|hamburg|cafe|sorvet|acai|marmit|delivery|rappi|esfiha|sushi|churrasc/, [/restaur|lanch/, /aliment|comida/]],
   [/gasolina|combustivel|etanol|diesel|\bposto\b/, [/combust|gasolin/, /transp|carro/]],
   [/onibus|metro|trem|bilhete unico/, [/transporte publico/, /transp/]],
   [/uber|taxi|\b99 ?(?:pop|app|taxi)|passagem|estacionamento|pedagio|oficina|pneu|mecanico|transporte/, [/^transporte$/, /transp|carro/]],
@@ -50,7 +54,7 @@ const MEANS: [RegExp, RegExp[]][] = [
   [/escola|faculdade|curso|livro|material escolar|creche/, [/educa|escol|curso/]], [/racao|veterinari|pet ?shop|cachorro|gato/, [/pet|cachorr|animal/]],
   [/fatura/, [/cartao/]], [/divida|emprestimo|acordo|serasa/, [/divida|emprest/]],
 ];
-const MEANS_IN: [RegExp, RegExp[]][] = [[/salario|pagamento da empresa|holerite|adiantamento|decimo terceiro/, [/salar/]], [/freela|bico|extra|venda|vendi|servico|diaria/, [/extra|freela|trabalh/, /salar/]]];
+const MEANS_IN: [RegExp, RegExp[]][] = [[/salario|pagamento da empresa|holerite|adiantamento|decimo terceiro/, [/salar/]], [/freela|\bbico|trampo|extra|venda|vendi|servico|diaria/, [/extra|freela|trabalh/, /salar/]]];
 
 /** The most used value among the entries, the recent ones weighing a little more. */
 function favourite(list: Tx[], of: (t: Tx) => string | null): string | null {
@@ -89,8 +93,8 @@ export function learn(title: string, kind: 'receita' | 'despesa' | null, ctx: Pi
 
 const MONTH = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const DAYS = ['domingo', 'segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado'];
-const FILLER = /^(?:(?:hoje|gastei|gasto|gastamos|paguei|pagamos|pagar|comprei|compramos|compra|foi|foram|recebi|recebemos|receber|ganhei|entrou|caiu|anota|anotar|coloca|um|uma|uns|umas|o|a|os|as|no|na|nos|nas|do|da|dos|das|de|em|com|por|pra|pro|para|ao|e|eu|reais|real|conto|contos|pelo|pela|tenho|que|vou|transferi|mandei|meu|minha|deu|custou|valor)(?=\s|$)\s*)+/;
-const TAIL = /(?:\s+(?:no|na|nos|nas|do|da|de|em|com|por|pra|pro|para|ao|e|o|a|foi|deu|custou|valor|reais|dia|pelo|pela))+$/;
+const FILLER = new RegExp(`^(?:(?:${CHAT}|eu|nois|nos|a gente|torrei|larguei|bati|deixei|botei|coloquei|gastou|pagou|comprou|peguei|tomei|comi|dei|deixa|foi|fui|la|fiz|me pagaram|me pagou|me deu|me deram|caiu|veio|hoje|gastei|gasto|gastamos|paguei|pagamos|pagar|comprei|compramos|compra|foi|foram|recebi|recebemos|receber|ganhei|entrou|caiu|anota|anotar|coloca|um|uma|uns|umas|o|a|os|as|no|na|nos|nas|do|da|dos|das|de|em|com|por|pra|pro|para|ao|e|eu|reais|real|conto|contos|pelo|pela|tenho|que|vou|transferi|mandei|meu|minha|deu|custou|valor|esse mes)(?=[\\s,]|$)[\\s,]*)+`);
+const TAIL = new RegExp(`(?:[\\s,]+(?:${CHAT}|no|na|do|da|de|em|com|por|pra mim|pra gente|pra|pro|para|ao|e|o|a|eu|foi|deu|deram|custou|valor|reais|dia|pelo|pela|veio|gastei|paguei|coloquei|botei|ganhei|recebi|ficou|saiu|me|esse mes|este mes|so))+$`);
 
 function named(s: string): string {
   const t = s.replace(/\s+/g, ' ').trim();
@@ -99,8 +103,17 @@ function named(s: string): string {
   return (calm.charAt(0).toUpperCase() + calm.slice(1)).slice(0, 160);
 }
 
+/** "cinquentão" is 50 and "2 e meio" is 2,50. */
+function easy(s: string): string {
+  let t = s;
+  for (const [re, n] of NICK) { const m = plain(t).match(re); if (m?.index !== undefined && plain(t).length === t.length) t = `${t.slice(0, m.index)}${n} reais${t.slice(m.index + m[0].length).replace(/^ (?:reais|conto)\b/, '')}`; }
+  const half = plain(t).match(new RegExp(String.raw`\b(\d+|${WORD})(?: reais| real)? e meio\b(?! dia)`));
+  if (half?.index !== undefined && plain(t).length === t.length) t = `${t.slice(0, half.index)}${WORDS[half[1]] ?? half[1]},50 reais${t.slice(half.index + half[0].length).replace(/^ reais\b/, '')}`;
+  return t;
+}
+
 export function readNote(input: string, ctx: NoteContext): Note {
-  let text = input.normalize('NFC').replace(/\s+/g, ' ').slice(0, 400);
+  let text = easy(input.normalize('NFC').replace(/\s+/g, ' ').slice(0, 400));
   let low = plain(text);
   if (low.length !== text.length) { text = text.replace(/[\ud800-\udfff]/g, ' '); low = plain(text); }
   const take = (re: RegExp): RegExpMatchArray | null => {
@@ -124,8 +137,8 @@ export function readNote(input: string, ctx: NoteContext): Note {
     if (m?.index !== undefined) { const at = m.index + m[0].length - m[1].length; who = text.slice(at, at + m[1].length).replace(/\*/g, ' ').replace(/^(?:estabelecimento|loja) /i, ''); }
   }
 
-  if (has(/\b(?:recebi|recebemos|ganhei|ganhamos|vendi|entrou|caiu|recebeu|receber|recebid[oa])\b/)) note.kind = 'receita';
-  else if (has(/\b(?:gastei|gastamos|paguei|pagamos|comprei|compramos|pagar|gasto|compra|pagou|enviad[oa]|enviou|transferiu|transferi|emprestei|doei|dei|mandei|vence|debito|pix (?:pra|pro|para))\b/)) note.kind = 'despesa';
+  if (has(/\b(?:recebi|recebemos|ganhei|ganhamos|vendi|entrou|caiu|recebeu|receber|recebid[oa]|me (?:deu|deram|pagou|pagaram|mandou|mandaram|devolveu|devolveram))\b/)) note.kind = 'receita';
+  else if (has(/\b(?:gastei|gastou|gastamos|torrei|larguei|bati|deixei|botei|coloquei|almocei|jantei|comi|tomei|rachei|morri|comprou|paguei|pagamos|comprei|compramos|pagar|gasto|compra|pagou|enviad[oa]|enviou|transferiu|transferi|emprestei|doei|dei|mandei|vence|debito|pix (?:pra|pro|para))\b/)) note.kind = 'despesa';
   if (has(/\b(?:a pagar|vou pagar|tenho que pagar|preciso pagar|para pagar|pra pagar|vence|a receber|vou receber|para receber|pra receber|ainda nao (?:paguei|recebi)|nao (?:paguei|recebi))\b/)) note.status = 'pendente';
   take(/\bainda nao (?:paguei|recebi)\b|\bnao (?:paguei|recebi)\b|\b(?:para|pra|a) (?:pagar|receber)\b|\bvence(?: em| no)?\b/);
 
@@ -166,24 +179,28 @@ export function readNote(input: string, ctx: NoteContext): Note {
 
   // ---- how much, and in how many times
   const said = take(/\b(?:parcelad[ao] )?(?:em )?(duas|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze) (?:vezes|parcelas)\b(?! de)/);
-  const each = take(new RegExp(String.raw`\b(\d{1,2}) ?(?:x|vezes) de (?:r\$ ?)?(${NUM})(?: reais)?(?![\d])`));
-  const times = each ?? take(/\b(?:parcelad[ao] )?(?:em )?(\d{1,2}) ?(?:x\b|vezes\b|parcelas\b)(?: sem juros)?/);
+  const each = take(new RegExp(String.raw`\b(\d{1,2}) ?(?:x|vez(?:es)?|parcelas?) de (?:r\$ ?)?(${NUM})(?: reais)?(?![\d])`));
+  const times = each ?? take(/\b(?:parcelad[ao] )?(?:em )?(\d{1,2}) ?(?:x\b|vezes\b|parcelas?\b)(?: sem juros)?/);
   if (said) note.installments = said[1] === 'duas' ? 2 : WORDS[said[1]];
   else if (times) note.installments = Math.min(30, Math.max(1, Number(times[1])));
   if (each) note.amount = Math.round(toNumber(each[2]) * note.installments * 100) / 100;
   else {
     const cents = take(new RegExp(String.raw`(?:r\$ ?)?\b(\d+)(?: reais)? e (\d{2}(?: centavos)?|\d centavos)(?!\w)`));
     const mil = cents ? null : take(/(?:r\$ ?)?\b(\d{1,3}(?:,\d{1,2})?) mil(?: e (\d{1,3}))?(?: reais)?\b/);
-    const word = cents || mil ? null : take(new RegExp(String.raw`\b(${WORD}(?:(?: e | )${WORD})*) (?:reais|real|conto|contos)\b`));
+    const word = cents || mil ? null : take(new RegExp(String.raw`\b(${WORD}(?:(?: e | )${WORD})*)${''} ${UNIT}\b`));
     if (cents) note.amount = Number(cents[1]) + parseInt(cents[2], 10) / 100;
     else if (mil) note.amount = Math.round(toNumber(mil[1]) * 1000) + Number(mil[2] ?? 0);
     else if (word) note.amount = wordsToNumber(word[1]);
     else {
-      const n = take(new RegExp(String.raw`r\$ ?(${NUM})(?: ?reais)?(?!\d)`)) ?? take(new RegExp(String.raw`(?<![\w.,])(${NUM}) ?(?:reais|real|contos?)\b`))
+      const n = take(new RegExp(String.raw`r\$ ?(${NUM})(?: ?${UNIT}\b)?(?!\d)`)) ?? take(new RegExp(String.raw`(?<![\w.,])(${NUM}) ?${UNIT}\b`))
         ?? take(new RegExp(String.raw`(?<![\w.,])(${NUM})(?![\w]|[.,]\d)(?!.*(?<![\w.,])\d)`)); // the last loose number: "99 pop 20"
       const last = n ? null : take(new RegExp(String.raw`\b(${WORD}(?:(?: e | )${WORD})*)$`)); // "mercado cinquenta"
       if (n) note.amount = toNumber(n[1]);
       else if (last) note.amount = wordsToNumber(last[1]);
+      else { // "trinta de gasolina"; "dois pães" is not money
+        const loose = take(new RegExp(String.raw`\b(${WORD}(?:(?: e | )${WORD})*)(?= (?:de|do|da|no|na|com|em|pro|pra|para|pelo|pela|ontem|hoje)\b)`));
+        if (loose) note.amount = wordsToNumber(loose[1]);
+      }
     }
   }
   if (note.amount !== null && (!Number.isFinite(note.amount) || note.amount <= 0 || note.amount > 1e8)) note.amount = null;
@@ -207,9 +224,10 @@ export function readNote(input: string, ctx: NoteContext): Note {
   let start = low.match(/^\s*/)![0].length;
   const filler = low.slice(start).match(FILLER);
   if (filler) start += filler[0].length;
-  const end = start + low.slice(start).replace(/[\s.,;:!-]+$/, '').replace(TAIL, '').replace(/[\s.,;:!-]+$/, '').length;
+  const end = start + low.slice(start).replace(/[\s.,;:!?-]+$/, '').replace(TAIL, '').replace(/[\s.,;:!?-]+$/, '').length;
   const rest = text.slice(start, end).replace(/^[\s.,;:!-]+/, '');
-  note.title = named(bank && who ? who : bank ? 'Compra' : rest);
+  // "rango de [28] no centro": the word that was tied to the amount goes away with it.
+  note.title = named(bank && who ? who : bank ? 'Compra' : rest.replace(/ de (?=\s*(?:no|na|do|da|com|em|pro|pra) )/gi, ' '));
   if (bank && !who && note.kind === 'receita') note.title = 'Pix recebido';
 
   const known = learn(note.title, note.kind, ctx);

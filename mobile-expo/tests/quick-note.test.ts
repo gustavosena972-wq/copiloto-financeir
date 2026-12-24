@@ -100,3 +100,15 @@ test('learns from what the person does', () => {
   is('Bar do Zé 40', { categoryId: 'ali' }, [past('Bar do Tonho', 10, 'laz'), past('Zeca', 1, 'edu'), past('Almoço no tonho', 5, 'ali')].slice(2).concat(past('Lanche bar', 1, 'ali'), past('Bar do Zé', 1, 'ali')));
   assert.equal(learn('Barbeiro', null, { cats, history: [past('Barbeiro', 40, 'apagada')] }).categoryId, null); // the category is gone
 });
+
+test('phrase: the way people really talk', () => {
+  const say: [string, number, string, Note['kind']][] = [
+    ['mano gastei 50 pila no mercado', 50, 'Mercado', 'despesa'], ['torrei cem conto no bar ontem', 100, 'Bar', 'despesa'], ['foi cinquentão de gasolina', 50, 'Gasolina', 'despesa'], ['botei trinta de gasolina', 30, 'Gasolina', 'despesa'],
+    ['caiu meu salário dois mil', 2000, 'Salário', 'receita'], ['fiz um bico e ganhei 150', 150, 'Bico', 'receita'], ['um trampo de 200 mangos', 200, 'Trampo', 'receita'], ['uai paguei a luz 120', 120, 'Luz', 'despesa'],
+    ['nois gastou 80 no mercado', 80, 'Mercado', 'despesa'], ['rachei a pizza deu 25 pra mim', 25, 'Rachei a pizza', 'despesa'], ['paguei dois e meio no pão', 2.5, 'Pão', 'despesa'], ['gastei mil e duzentos no aluguel', 1200, 'Aluguel', 'despesa'],
+    ['minha mãe me deu 100', 100, 'Mãe', 'receita'], ['cinquentinha de feira', 50, 'Feira', 'despesa'], ['eu fui lá no mercado e gastei cento e vinte reais', 120, 'Mercado', 'despesa'], ['mercado cem reais, tá?', 100, 'Mercado', 'despesa'],
+    ['oxe gastei 60 na farmácia visse', 60, 'Farmácia', 'despesa'], ['paguei 3 parcela de 90 no sofá', 270, 'Sofá', 'despesa'], ['bati um rango de 28 no centro', 28, 'Rango no centro', 'despesa'], ['larguei 200 no dentista', 200, 'Dentista', 'despesa'],
+    ['a internet veio 99 esse mês', 99, 'Internet', 'despesa'],
+  ];
+  for (const [s, amount, title, kind] of say) is(s, { amount, title, kind });
+});
