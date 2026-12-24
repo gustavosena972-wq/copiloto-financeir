@@ -25,8 +25,14 @@ export function useSpeech(onText: (text: string) => void, words: string[], examp
   const mine = useRef(false); // the events are global: ignore what this screen did not start
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
-  const finish = () => { mine.current = false; setListening(false); setLevel(0); };
-  useSpeechRecognitionEvent('result', e => { const t = e.results[0]?.transcript?.trim(); if (mine.current && t) onText(t); });
+  const limit = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const finish = () => { clearTimeout(limit.current); mine.current = false; setListening(false); setLevel(0); };
+  /** Some phones never say that they stopped hearing: the microphone is not left open waiting. */
+  const wait = (ms: number, heard: boolean) => {
+    clearTimeout(limit.current);
+    limit.current = setTimeout(() => { if (!mine.current) return; finish(); Speech.abort(); if (!heard) setProblem(SAID['no-speech']); }, ms);
+  };
+  useSpeechRecognitionEvent('result', e => { const t = e.results[0]?.transcript?.trim(); if (mine.current && t) { wait(8000, true); onText(t); } });
   useSpeechRecognitionEvent('volumechange', e => { if (mine.current) setLevel(Math.max(0, Math.min(1, (e.value + 2) / 12))); });
   useSpeechRecognitionEvent('end', () => { if (mine.current) finish(); });
   useSpeechRecognitionEvent('error', e => {
@@ -36,7 +42,7 @@ export function useSpeech(onText: (text: string) => void, words: string[], examp
     if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { if (sample()) return; setProblem(Platform.OS === 'web' ? 'Permita o microfone no navegador.' : e.error === 'not-allowed' ? DENIED : NO_VOICE); return; }
     setProblem(SAID[e.error] ?? 'Não deu para ouvir. Tente de novo.');
   });
-  useEffect(() => () => { timers.current.forEach(clearTimeout); if (mine.current) { mine.current = false; Speech.abort(); } }, []);
+  useEffect(() => () => { timers.current.forEach(clearTimeout); clearTimeout(limit.current); if (mine.current) { mine.current = false; Speech.abort(); } }, []);
 
   /** The demo page has no microphone, so there it shows how it works with a ready sentence. */
   function sample() {
@@ -48,14 +54,14 @@ export function useSpeech(onText: (text: string) => void, words: string[], examp
   }
 
   async function toggle() {
-    if (listening) { Speech.stop(); return; }
+    if (listening) { wait(3000, true); Speech.stop(); return; }
     setProblem(null);
     try {
       if (!Speech.isRecognitionAvailable()) { if (!sample()) setProblem(Platform.OS === 'web' ? 'Este navegador não entende a fala.' : NO_VOICE); return; }
       if (blocked.current) { blocked.current = false; void Linking.openSettings(); return; }
       const p = await Speech.requestPermissionsAsync();
       if (!p.granted) { blocked.current = !p.canAskAgain && Platform.OS !== 'web'; if (Platform.OS === 'web' && sample()) return; setProblem(blocked.current ? DENIED : 'Para falar, permita o uso do microfone.'); return; }
-      mine.current = true; setListening(true);
+      mine.current = true; setListening(true); wait(12000, false);
       Speech.start({ lang: 'pt-BR', interimResults: true, continuous: false, maxAlternatives: 1, contextualStrings: words.slice(0, 50), volumeChangeEventOptions: { enabled: true, intervalMillis: 120 } });
     } catch { finish(); setProblem('Não deu para abrir o microfone. Tente de novo.'); }
   }

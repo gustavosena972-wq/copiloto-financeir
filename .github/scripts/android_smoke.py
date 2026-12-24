@@ -30,6 +30,7 @@ def adb(*args, check=True):
 
 
 def nodes():
+    adb('shell', 'rm', '-f', '/sdcard/ui.xml')  # a moving screen gives no dump, and the old one would be read again
     adb('shell', 'uiautomator', 'dump', '/sdcard/ui.xml', check=False)
     xml = adb('exec-out', 'cat', '/sdcard/ui.xml', check=False)
     try:
@@ -136,15 +137,13 @@ try:
     # The microphone button: asks permission, listens, and never closes the app. The emulator has no voice to hear.
     try:
         tap(find('Início')); tap(find('Anotar gasto ou entrada')); tap(find_any(['Falar ']))
-        asked = find_any(['While using the app', 'Ouvindo', 'reconhecimento de voz'])
-        for k in range(6):  # the permission window ignores a touch that comes while it is still opening
-            if 'While using' not in asked['text']:
-                break
-            time.sleep(2); tap(asked); print('permitir, toque', k + 1); time.sleep(2)
-            asked = find_any(['While using the app', 'Ouvindo', 'Parar de ouvir', 'Não ouvi', 'Não deu', 'reconhecimento de voz', 'Baixe o português', 'Sem internet', 'Falar '])
-        assert 'While using' not in asked['text'], 'a janela de permissao nao fechou'
-        shot('5-voz'); print('OK botao de falar:', asked['text'] or asked['content-desc'])
-        time.sleep(12); find_any(['Falar ']); shot('6-voz-fim'); print('OK voltou ao normal depois de ouvir')
+        tap(find_any(['While using the app'])); time.sleep(3); shot('5-voz')  # listening: the waves move, so the screen can only be photographed
+        assert 'RECORD_AUDIO: granted=true' in adb('shell', 'dumpsys', 'package', PKG), 'a permissao nao foi dada'
+        print('OK microfone permitido')
+        find_any(['Falar '], 60); shot('6-voz-fim')
+        said = [n['text'] for n in nodes() if re.search('Não ouvi|Não deu|reconhecimento de voz|Baixe o português|Sem internet|ocupado', n['text'])]
+        assert said, 'parou de ouvir sem explicar'
+        print('OK parou de ouvir sozinho e explicou:', said[0])
     except (SystemExit, AssertionError) as e:
         if 'fechou sozinho' in str(e):
             raise
@@ -155,13 +154,13 @@ try:
     find('Início', 90); tap(find('Mais')); tap(find('Avisos do banco')); find('Antes de ativar'); shot('7-avisos')
     # The emulator has no bank, so the phone's own shell plays the bank from here on.
     box = f'/data/data/{PKG}/no_backup/bank-notices.json'
-    state = json.dumps({'owner': account['session']['user']['id'], 'packages': ['com.android.shell'], 'items': []})
+    state = json.dumps({'owner': account['session']['user']['id'], 'packages': ['com.android.shell', 'com.nu.production'], 'items': []})
     who = adb('shell', f'stat -c %u /data/data/{PKG}').strip()
     adb('shell', f"mkdir -p $(dirname {box}) && echo '{state}' > {box} && chown -R {who}:{who} $(dirname {box}) && restorecon -R $(dirname {box})")
     adb('shell', f'cmd notification allow_listener {PKG}/br.com.zelo.banknotices.BankNoticeService')
     adb('shell', 'input', 'keyevent', '3'); time.sleep(5)
     for n, (title, text) in enumerate([('Compra aprovada', 'Compra de R\\$ 45,90 APROVADA em PADARIA SOL'), ('Bom dia', 'Texto sem dinheiro nenhum')]):
-        adb('shell', f"cmd notification post -t '{title}' t{n} \"{text}\"")
+        adb('shell', f"su 2000 cmd notification post -t '{title}' t{n} \"{text}\"")
     for _ in range(20):
         kept = json.loads(adb('shell', f'cat {box}'))['items']
         if kept:
@@ -169,6 +168,8 @@ try:
         time.sleep(1)
     time.sleep(3)
     kept = [i['text'] for i in json.loads(adb('shell', f'cat {box}'))['items']]
+    if not kept:
+        print(adb('shell', f'cat {box}'), adb('shell', "dumpsys notification --noredact | grep -iE 'zelo|NotificationRecord|shell' | cut -c1-200 | head -40", check=False))
     assert kept == ['Compra aprovada\nCompra de R$ 45,90 APROVADA em PADARIA SOL'], f'avisos guardados: {kept}'
     print('OK guardou so o aviso com dinheiro')
     adb('shell', 'am', 'force-stop', PKG); launch()
