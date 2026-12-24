@@ -39,10 +39,10 @@ function toNumber(s: string): number {
 const MEANS: [RegExp, RegExp[]][] = [
   [/mercado livre|shopee|shein|amazon|magalu|aliexpress|roupa|sapato|tenis|camis[ae]|calca|vestido|presente|loja|iphone|^celular$|celular novo|notebook|geladeira|fogao|sofa|televis|eletro/, [/roupa|vestu/, /compra/]],
   [/super ?mercado|mercad|feira|padaria|acougue|hortifruti|atacad|assai|carrefour|\bpao\b|\bpaes\b|leite|\bcarne|fruta|verdura|\bagua mineral/, [/super ?mercad|^mercad|feira/, /aliment|comida/, /mercad/]],
-  [/restaurante|almoc|jantar|lanch|rango|pastel|caldo|refri|breja|pizza|ifood|hamburg|cafe|sorvet|acai|marmit|delivery|rappi|esfiha|sushi|churrasc/, [/restaur|lanch/, /aliment|comida/]],
+  [/restaurante|almoc|jant|lanch|rango|pastel|caldo|refri|breja|pizza|ifood|hamburg|cafe|sorvet|acai|marmit|delivery|rappi|esfiha|sushi|churrasc/, [/restaur|lanch/, /aliment|comida/]],
   [/gasolina|combustivel|etanol|diesel|\bposto\b/, [/combust|gasolin/, /transp|carro/]],
   [/onibus|metro|trem|bilhete unico/, [/transporte publico/, /transp/]],
-  [/uber|taxi|\b99 ?(?:pop|app|taxi)|passagem|estacionamento|pedagio|oficina|pneu|mecanico|transporte/, [/^transporte$/, /transp|carro/]],
+  [/uber|taxi|\b99 ?(?:pop|app|taxi)|passagem|estacionamento|seguro do carro|seguro da moto|ipva|licenciamento|pedagio|oficina|pneu|mecanico|transporte/, [/^transporte$/, /transp|carro/]],
   [/farmacia|remedio|drogaria|drogasil/, [/farmac|remed/, /saude/]],
   [/plano de saude|convenio/, [/plano de saude/, /saude/]],
   [/medico|dentista|consulta|exame|psicolog|terapia|academia/, [/^saude$/, /saude/]],
@@ -93,14 +93,17 @@ export function learn(title: string, kind: 'receita' | 'despesa' | null, ctx: Pi
 
 const MONTH = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const DAYS = ['domingo', 'segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado'];
-const FILLER = new RegExp(`^(?:(?:${CHAT}|eu|nois|nos|a gente|torrei|larguei|bati|deixei|botei|coloquei|gastou|pagou|comprou|peguei|tomei|comi|dei|deixa|foi|fui|la|fiz|me pagaram|me pagou|me deu|me deram|caiu|veio|hoje|gastei|gasto|gastamos|paguei|pagamos|pagar|comprei|compramos|compra(?! d[oa] (?:mes|semana))|foi|foram|recebi|recebemos|receber|ganhei|entrou|caiu|anota|anotar|coloca|um|uma|uns|umas|o|a|os|as|no|na|nos|nas|do|da|dos|das|de|em|com|por|pra|pro|para|ao|e|eu|reais|real|conto|contos|pelo|pela|tenho|que|vou|transferi|mandei|meu|minha|deu|custou|valor|esse mes)(?=[\\s,]|$)[\\s,]*)+`);
-const TAIL = new RegExp(`(?:[\\s,]+(?:${CHAT}|no|na|do|da|de|em|com|por|pra mim|pra gente|pra|pro|para|ao|e|o|a|eu|foi|deu|deram|custou|valor|reais|dia|pelo|pela|veio|gastei|paguei|coloquei|botei|ganhei|recebi|ficou|saiu|me|esse mes|este mes|so))+$`);
+const FILLER = new RegExp(`^(?:(?:${CHAT}|eu|nois|nos|a gente|torrei|larguei|bati|deixei|botei|coloquei|gastou|pagou|comprou|peguei|tomei|comi|dei|deixa|doei|teve|tive|preciso|bastante|muito|foi|fui|la|fiz|me pagaram|me pagou|me deu|me deram|caiu|veio|hoje|gastei|gasto|gastamos|paguei|pagamos|pagar|comprei|compramos|compra(?! d[oa] (?:mes|semana))|foi|foram|recebi|recebemos|receber|ganhei|entrou|caiu|anota|anotar|coloca|um|uma|uns|umas|o|a|os|as|no|na|nos|nas|do|da|dos|das|de|em|com|por|pra|pro|para|ao|e|eu|reais|real|conto|contos|pelo|pela|tenho|que|vou|transferi|mandei|meu|minha|deu|custou|valor|esse mes)(?=[\\s,]|$)[\\s,]*)+`);
+const TAIL = new RegExp(`(?:[\\s,]+(?:${CHAT}|no|na|do|da|de|em|com|por|pra mim|pra gente|pra|pro|para|ao|e|o|a|eu|foi|deu|deram|custou|valor|reais|dia|pelo|pela|veio|gastei|paguei|coloquei|botei|ganhei|recebi|ficou|saiu|me|esse mes|este mes|e a conta|ate|so))+$`);
 
 // A sentence comes in parts: what it was, when, how much, "I want to save it"... in any order.
-const THING = '(?:gastos?|despesas?|compras?|entradas?|receitas?|ganhos?|lancamentos?|pagamentos?|valor|isso)';
+const THING = '(?:gasto|despesa|compra|entrada|receita|ganho|lancamento|pagamento|valor|isso)';
 const ASK = new RegExp(String.raw`\b(?:eu )?(?:(?:quero|queria|gostaria de|preciso|vou|pode|poderia|pra|para|da pra) (?:que voce )?)?(?:salvar?|salve|anotar?|anote|registrar?|registre|adicionar?|adicione|lancar|lance|guardar|guarde)\b(?: ai\b)?(?: (?:pra|para) mim\b)?(?: (?:esse|essa|este|esta|um|uma|o|a|como|meu|minha|mais um|mais uma)\b)*(?: ${THING}\b)?(?: por favor\b)?`);
 const CLAUSE = String.raw`\b(?:e )?(?:foi|foram|custou|custaram|deu|saiu|ficou|parcel\w+|divid\w+|paguei|pagamos|gastei|gastamos|comprei|compramos|coloquei|recebi|ganhei|quero|que eu)\b`;
 const BREAK = new RegExp(String.raw`[,.;:!?]+|${CLAUSE}|\s{3,}(?!\s|(?:no|na|nos|nas|do|da|dos|das|de|com|em|pro|pra|para|ao|pelo|pela)\b)`, 'g');
+
+/** Names of groups, that nobody uses as the name of one thing: "Supermercado Dia" is a shop, "Moradia Dia" is not. */
+const GROUP = /^(?:moradia|habitacao|alimentacao|transportes?|saude|lazer|educacao|compras|assinaturas|vestuario|outros|renda extra)$/;
 
 function named(s: string): string {
   const t = s.replace(/\s+/g, ' ').trim();
@@ -113,6 +116,12 @@ function named(s: string): string {
 function easy(s: string): string {
   let t = s;
   for (const [re, n] of NICK) { const m = plain(t).match(re); if (m?.index !== undefined && plain(t).length === t.length) t = `${t.slice(0, m.index)}${n} reais${t.slice(m.index + m[0].length).replace(/^ (?:reais|conto)\b/, '')}`; }
+  const seq = `${WORD}(?:(?: e | )${WORD})*`;
+  const coins = plain(t).match(new RegExp(String.raw`\b(${seq}|\d[\d.]*) reais e (${seq}|\d{1,2}) centavos?\b`));
+  if (coins?.index !== undefined && plain(t).length === t.length) {
+    const n = (x: string) => (/^\d/.test(x) ? Number(x.replace(/\./g, '')) : wordsToNumber(x));
+    if (n(coins[2]) < 100) t = `${t.slice(0, coins.index)}${n(coins[1])},${pad(n(coins[2]))} reais${t.slice(coins.index + coins[0].length)}`;
+  }
   const half = plain(t).match(new RegExp(String.raw`\b(\d+|${WORD})(?: reais| real)? e meio\b(?! dia)`));
   if (half?.index !== undefined && plain(t).length === t.length) t = `${t.slice(0, half.index)}${WORDS[half[1]] ?? half[1]},50 reais${t.slice(half.index + half[0].length).replace(/^ reais\b/, '')}`;
   return t;
@@ -170,23 +179,23 @@ export function readNote(input: string, ctx: NoteContext): Note {
   else if (take(/\bamanha\b/)) note.date = shift(1);
   else if (take(/\bhoje\b/)) note.date = ctx.today;
   else {
-    const day = take(/\b(?:no )?dia (\d{1,2}|primeiro)\b/);
+    const day = take(/\b(?:no )?dia (0?[1-9]|[12]\d|3[01]|primeiro)\b/);
     if (day) {
       const d = Number(day[1]) || 1; const later = note.status === 'pendente';
       const back = d <= td ? 0 : -1;
       const x = new Date(ty, tm - 1 + (later ? (d >= td ? 0 : 1) : back), d);
       if (d >= 1 && x.getDate() === d) note.date = iso(x);
     } else {
-      const w = take(/\b(?:na |no |nesta |esta )?(?:ultim[ao] )?(domingo|segunda|terca|quarta|quinta|sexta|sabado)(?:[- ]feira)?(?: passad[ao])?\b(?! parcela| via)/);
+      const w = take(/\b(?:na |no |nesta |esta )?(?:ultim[ao] )?(domingo|segunda|terca|quarta|quinta|sexta|sabado)(?:[- ]feira)?(?: passad[ao])?\b(?! parcela\b| via\b)/);
       if (w) { const gap = (new Date(ty, tm - 1, td).getDay() - DAYS.indexOf(w[1]) + 7) % 7; note.date = note.status === 'pendente' ? shift((7 - gap) % 7) : shift(-gap); }
     }
   }
   if (note.date && note.date > ctx.today) note.status = 'pendente';
 
   // ---- how much, and in how many times
-  const said = take(/\b(?:parcelad[ao] )?(?:em )?(duas|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze) (?:vezes|parcelas)\b(?! de)/);
+  const said = take(/\b(?:parcelad[ao] )?(?:em )?(duas|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze) (?:vezes|parcelas)\b(?! de\b)/);
   const each = take(new RegExp(String.raw`\b(\d{1,2}) ?(?:x|vez(?:es)?|parcelas?) de (?:r\$ ?)?(${NUM})(?: reais)?(?![\d])`));
-  const times = each ?? take(/\b(?:parcelad[ao] )?(?:em )?(\d{1,2}) ?(?:x\b|vezes\b|parcelas?\b)(?: sem juros)?/);
+  const times = each ?? take(/\b(?:parcelad[ao] )?(?:em )?(\d{1,2}) ?(?:x\b|vezes\b|parcelas?\b)(?: sem juros)?/) ?? take(/\b(?:parcel(?:ei|ado|ada|amos)|dividi|dividido) (?:em|por) (\d{1,2})\b(?! ?(?:reais|r\$)|[.,]\d)/);
   if (said) note.installments = said[1] === 'duas' ? 2 : WORDS[said[1]];
   else if (times) note.installments = Math.min(30, Math.max(1, Number(times[1])));
   if (each) {
@@ -236,25 +245,38 @@ export function readNote(input: string, ctx: NoteContext): Note {
     const filler = low.slice(start, to).match(FILLER);
     if (filler) start += filler[0].length;
     const end = start + low.slice(start, to).replace(/[\s.,;:!?-]+$/, '').replace(TAIL, '').replace(/[\s.,;:!?-]+$/, '').length;
-    return text.slice(start, end).replace(/^[\s.,;:!-]+/, '').replace(/ (com|por) \s+de /gi, ' $1 ').replace(/ de (?=\s*(?:no|na|do|da|com|em|pro|pra) )/gi, ' ').replace(/\s+/g, ' ');
+    return text.slice(start, end).replace(/^[\s.,;:!-]+/, '').replace(/ (com|por) \s+de /gi, ' $1 ').replace(/ (?:por|a) \s+(?=(?:no|na|em) )/gi, ' ').replace(/ de (?=\s*(?:no|na|do|da|com|em|pro|pra) )/gi, ' ').replace(/\s+/g, ' ');
   };
   const mine = ctx.cats.filter(c => !note.kind || c.tipo === note.kind).map(c => ({ id: c.id, tipo: c.tipo, name: key(c.nome) })).filter(c => c.name.length > 2).sort((a, b) => b.name.length - a.name.length);
   let category: (typeof mine)[number] | undefined;
   let rest = '';
   if (!bank) {
     while (take(ASK));
-    take(/\b(?:a|em) vista\b/);
+    take(/\b(?:a|em) vista\b/); take(/\b(?:a|de|pela) (?:noite|tarde|manha|madrugada)\b/);
     const told = low.match(/\b(?:(?:na|a|da|em|de) )?categoria(?: (?:de|do|da|e))? ([a-z].*)/);
     if (told) {
       category = mine.find(c => key(told[1]).startsWith(c.name));
       if (category) take(new RegExp(String.raw`\b(?:(?:na|a|da|em|de) )?categoria(?: (?:de|do|da|e))? ${category.name.replace(/ /g, '[^a-z0-9]+')}`));
     }
+    // "pão, leite e café" is one list, not three parts.
+    const list = low.match(/\b[a-z]+(?:, [a-z]+)+ e [a-z]+\b(?! (?:foi|foram|deu|custou|eu|parcel|paguei|gastei))/);
+    if (list?.index !== undefined && !mine.some(c => key(list[0]).includes(c.name)) && !/\b(?:foi|foram|hoje|ontem|paguei|gastei|parcelei|comprei|quero)\b/.test(list[0])) low = low.slice(0, list.index) + list[0].replace(/,/g, '_') + low.slice(list.index + list[0].length);
     const cuts: [number, number][] = []; let at = 0;
     for (const m of low.matchAll(BREAK)) { cuts.push([at, m.index]); at = m.index + m[0].length; }
     cuts.push([at, low.length]);
     const parts = cuts.map(([a, b]) => tidy(a, b)).filter(x => key(x).length > 1);
     const isCategory = (x: string) => mine.find(c => c.name === key(x));
-    rest = parts.find(x => !isCategory(x)) ?? parts[0] ?? '';
+    // "fui à farmácia e comprei remédio": the thing says more than the place.
+    const bought = /^\W*(?:eu |ontem |hoje )*(?:fui|passei|fomos)\b/.test(low) ? low.match(/\bcomprei (?!no\b|na\b|em\b|com\b|\s)/) : null;
+    const thing = bought?.index === undefined ? '' : tidy(bought.index, cuts.find(([, b]) => b > bought.index! + 8)?.[1] ?? low.length);
+    rest = thing || (parts.find(x => !isCategory(x)) ?? parts[0] ?? '');
+    // "cinema lazer", said without a pause: the category beside the name is not part of it. "Plano de saúde" stays whole.
+    for (const c of category ? [] : mine) {
+      const flat = plain(rest); const n = c.name.length;
+      if (flat.length <= n + 2 || flat.length !== rest.length) continue;
+      if (flat.endsWith(` ${c.name}`) && !/\b(?:de|do|da|dos|das|no|na|em|com|para|pra|e)$/.test(flat.slice(0, -n - 1))) { category = c; rest = rest.slice(0, -n - 1); break; }
+      if (GROUP.test(c.name) && flat.startsWith(`${c.name} `) && !/^(?:de|do|da|dos|das|no|na|em|com|para|pra|e|escolar|public[oa]|medic[oa]|basic[oa]|online)\b/.test(flat.slice(n + 1))) { category = c; rest = rest.slice(n + 1); break; }
+    }
     // "mercado, alimentação": what is not the name may be the category, said as it is written in the app.
     category ??= parts.filter(x => x !== rest).map(x => mine.find(c => ` ${key(x)} `.includes(` ${c.name} `))).find(Boolean);
   }

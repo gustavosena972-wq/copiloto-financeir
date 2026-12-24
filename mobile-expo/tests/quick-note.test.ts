@@ -113,6 +113,11 @@ test('phrase: the way people really talk', () => {
   for (const [s, amount, title, kind] of say) is(s, { amount, title, kind });
 });
 
+test('what a name is not cut from', () => {
+  is('plano de saúde 300', { title: 'Plano de saúde' }); is('transporte escolar 250', { title: 'Transporte escolar' }); is('supermercado Extra 80', { title: 'Supermercado Extra' });
+  is('mercado e farmácia 90', { title: 'Mercado e farmácia' }); is('compras do mês 600', { title: 'Compras do mês' });
+});
+
 test('a whole sentence, with the parts in any order', () => {
   const cats = ['Moradia', 'Alimentação', 'Transporte', 'Assinaturas', 'Saúde', 'Lazer', 'Educação', 'Compras'].map(n => cat(n, n)).concat([cat('Salário', 'Salário', 'receita'), cat('Renda extra', 'Renda extra', 'receita')]);
   // sentence, amount, name, category, installments, day
@@ -157,8 +162,48 @@ test('a whole sentence, with the parts in any order', () => {
     ['Eu gastei com roupa 150 reais em 3 parcelas de 50',150,'Roupa','Compras',3,null],
     ['Anota para mim: padaria, 18 reais e 50 centavos, hoje de manhã',18.5,'Padaria','Alimentação',1,'24'],
     ['Quero salvar mercado, 200 reais',200,'Mercado','Alimentação',1,null],
+    ['Fui à farmácia e comprei remédio para dor de cabeça, deu 32 reais',32,'Remédio para dor de cabeça','Saúde',1,null],
+    ['Ontem à noite jantei fora com meus amigos e a conta ficou em 95 reais',95,'Jantei fora com meus amigos','Alimentação',1,'23'],
+    ['Levei o cachorro no veterinário hoje, 180 reais',180,'Levei o cachorro no veterinário',null,1,'24'],
+    ['A mensalidade da academia é 110 reais, saúde, vence dia 5',110,'Mensalidade da academia','Saúde',1,'05'],
+    ['Troquei o pneu do carro, 420 reais, em 4 vezes sem juros no Nubank',420,'Troquei o pneu do carro','Transporte',4,null],
+    ['Preciso pagar o condomínio de 380 reais até dia 10',380,'Condomínio','Moradia',1,'10'],
+    ['Meu gasto de hoje foi 25 reais com lanche',25,'Lanche','Alimentação',1,'24'],
+    ['Hoje teve um gasto de 70 reais com material escolar, educação',70,'Material escolar','Educação',1,'24'],
+    ['Paguei 45 reais no corte de cabelo',45,'Corte de cabelo',null,1,null],
+    ['O corte de cabelo custou 45 reais e eu paguei ontem',45,'Corte de cabelo',null,1,'23'],
+    ['Botijão de gás, 115 reais, moradia, já está pago',115,'Botijão de gás','Moradia',1,null],
+    ['Registra aí um pagamento de 60 reais para a faxineira',60,'Faxineira',null,1,null],
+    ['Comprei pão, leite e café por 23 reais na padaria',23,'Pão, leite e café na padaria','Alimentação',1,null],
+    ['Foram 23 reais de pão e leite',23,'Pão e leite','Alimentação',1,null],
+    ['Assinatura do streaming, trinta e nove reais e noventa centavos, assinaturas',39.9,'Assinatura do streaming','Assinaturas',1,null],
+    ['Comprei um sofá de dois mil e quinhentos reais em dez vezes',2500,'Sofá','Compras',10,null],
+    ['Eu queria anotar que gastei 80 reais no posto ontem',80,'Posto','Transporte',1,'23'],
+    ['Eu fiz uma compra de 159 reais e 90 centavos na loja de roupas, parcelei em três vezes',159.9,'Loja de roupas','Compras',3,null],
+    ['Passagem de ônibus para o trabalho, 9 reais, transporte, hoje',9,'Passagem de ônibus para o trabalho','Transporte',1,'24'],
+    ['Quero salvar que recebi 1500 reais de freelance hoje',1500,'Freelance','Renda extra',1,'24'],
+    ['Caiu meu salário de 2800 reais no Itaú',2800,'Salário','Salário',1,null],
+    ['Meu pai me deu 200 reais ontem',200,'Pai',null,1,'23'],
+    ['Ganhei 50 reais de presente de aniversário',50,'Presente de aniversário',null,1,null],
+    ['Vou receber 600 reais do cliente na sexta',600,'Cliente',null,1,'25'],
+    ['Consulta com o dentista dia 28, 250 reais, saúde',250,'Consulta com o dentista','Saúde',1,'28'],
+    ['Aluguel, mil e cem reais, pago hoje',1100,'Aluguel','Moradia',1,'24'],
+    ['Foi mercado, cento e oitenta e sete reais e trinta centavos',187.3,'Mercado','Alimentação',1,null],
+    ['Almoço de domingo com a família no restaurante, 210 reais',210,'Almoço com a família no restaurante','Alimentação',1,'20'],
+    ['Gastei 300 reais com o conserto da geladeira, parcelado em 2 vezes, moradia',300,'Conserto da geladeira','Moradia',2,null],
+    ['Coloca aí 15 reais de estacionamento, foi hoje',15,'Estacionamento','Transporte',1,'24'],
+    ['Seguro do carro em 12 vezes de 150 reais',1800,'Seguro do carro','Transporte',12,null],
+    ['Fralda e leite do bebê, 140 reais, foi anteontem',140,'Fralda e leite do bebê','Alimentação',1,'22'],
+    ['Vacina do gato 90 reais',90,'Vacina do gato',null,1,null],
+    ['Ingresso do show, 220 reais, lazer, em duas vezes, comprei ontem',220,'Ingresso do show','Lazer',2,'23'],
+    ['Comprei no mercado hoje, 200 reais, parcelei em 2',200,'Mercado','Alimentação',2,'24'],
+    ['200 reais, mercado, 2 vezes',200,'Mercado','Alimentação',2,null],
+    ['Conta de água veio 78 reais este mês, moradia',78,'Conta de água','Moradia',1,null],
+    ['Paguei a fatura do cartão de 900 reais',900,'Fatura do cartão',null,1,null],
+    ['Doei 30 reais para a igreja',30,'Igreja',null,1,null],
+    ['Gastei bastante hoje, foram 340 reais em roupas',340,'Roupas','Compras',1,'24'],
   ];
-  assert.equal(all.length, 40);
+  assert.equal(all.length, 80);
   for (const [said, amount, title, category, installments, day] of all) {
     const n = readNote(said, { cats, accounts, history: [], today });
     assert.deepEqual([n.amount, n.title, n.categoryId, n.installments, n.date?.slice(8) ?? null], [amount, title, category, installments, day], said);
