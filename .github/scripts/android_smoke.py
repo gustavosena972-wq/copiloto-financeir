@@ -22,6 +22,9 @@ def api(path, body, token=None):
     return json.loads(text) if text else None
 
 
+voice_problem = ''
+
+
 def adb(*args, check=True):
     return subprocess.run(['adb', *args], capture_output=True, text=True, check=check, timeout=120).stdout
 
@@ -131,13 +134,21 @@ try:
     find('Início', 90); shot('3-reabriu'); print('OK continuou dentro depois de fechar')
     tap(find('Mais')); find('Relatórios'); shot('4-mais'); print('OK abriu outra aba')
     # The microphone button: asks permission, listens, and never closes the app. The emulator has no voice to hear.
-    tap(find('Início')); tap(find('Anotar gasto ou entrada')); tap(find_any(['Falar ']))
-    asked = find_any(['While using the app', 'Ouvindo', 'reconhecimento de voz'])
-    if 'While using' in asked['text']:
-        tap(asked)
-        asked = find_any(['Ouvindo', 'Parar de ouvir', 'Não ouvi', 'Não deu', 'reconhecimento de voz', 'Baixe o português', 'Sem internet'])
-    shot('5-voz'); print('OK botao de falar:', asked['text'] or asked['content-desc'])
-    time.sleep(12); find_any(['Falar ']); shot('6-voz-fim'); print('OK voltou ao normal depois de ouvir')
+    try:
+        tap(find('Início')); tap(find('Anotar gasto ou entrada')); tap(find_any(['Falar ']))
+        asked = find_any(['While using the app', 'Ouvindo', 'reconhecimento de voz'])
+        for k in range(6):  # the permission window ignores a touch that comes while it is still opening
+            if 'While using' not in asked['text']:
+                break
+            time.sleep(2); tap(asked); print('permitir, toque', k + 1); time.sleep(2)
+            asked = find_any(['While using the app', 'Ouvindo', 'Parar de ouvir', 'Não ouvi', 'Não deu', 'reconhecimento de voz', 'Baixe o português', 'Sem internet', 'Falar '])
+        assert 'While using' not in asked['text'], 'a janela de permissao nao fechou'
+        shot('5-voz'); print('OK botao de falar:', asked['text'] or asked['content-desc'])
+        time.sleep(12); find_any(['Falar ']); shot('6-voz-fim'); print('OK voltou ao normal depois de ouvir')
+    except (SystemExit, AssertionError) as e:
+        if 'fechou sozinho' in str(e):
+            raise
+        voice_problem = str(e); shot('5-voz-erro'); print('FALHOU a voz:', e)  # the rest is still worth checking
 
     # Bank notices, for real: a notification is posted with the app closed, and the app must ask about it and save it.
     adb('shell', 'am', 'force-stop', PKG); launch()
@@ -172,6 +183,8 @@ finally:
     shot('fim')
     api('/rest/v1/rpc/excluir_minha_conta', {}, token)
     print('conta de teste apagada')
+if voice_problem:
+    raise SystemExit('a voz falhou: ' + voice_problem)
 if f'ANR in {PKG}' in adb('logcat', '-d', check=False):
     print('aviso: o app ficou sem responder em algum momento')
 if PKG in adb('logcat', '-d', '-b', 'crash', check=False):
