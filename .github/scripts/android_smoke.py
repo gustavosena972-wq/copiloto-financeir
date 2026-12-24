@@ -131,13 +131,13 @@ try:
     find('Início', 90); shot('3-reabriu'); print('OK continuou dentro depois de fechar')
     tap(find('Mais')); find('Relatórios'); shot('4-mais'); print('OK abriu outra aba')
     # The microphone button: asks permission, listens, and never closes the app. The emulator has no voice to hear.
-    tap(find('Início')); tap(find('Anotar gasto ou entrada')); tap(find('Falar '))
+    tap(find('Início')); tap(find('Anotar gasto ou entrada')); tap(find_any(['Falar ']))
     asked = find_any(['While using the app', 'Ouvindo', 'reconhecimento de voz'])
     if 'While using' in asked['text']:
         tap(asked)
         asked = find_any(['Ouvindo', 'Parar de ouvir', 'Não ouvi', 'Não deu', 'reconhecimento de voz', 'Baixe o português', 'Sem internet'])
     shot('5-voz'); print('OK botao de falar:', asked['text'] or asked['content-desc'])
-    time.sleep(12); find('Falar ', 30); shot('6-voz-fim'); print('OK voltou ao normal depois de ouvir')
+    time.sleep(12); find_any(['Falar ']); shot('6-voz-fim'); print('OK voltou ao normal depois de ouvir')
 
     # Bank notices, for real: a notification is posted with the app closed, and the app must ask about it and save it.
     adb('shell', 'am', 'force-stop', PKG); launch()
@@ -161,7 +161,7 @@ try:
     assert kept == ['Compra aprovada\nCompra de R$ 45,90 APROVADA em PADARIA SOL'], f'avisos guardados: {kept}'
     print('OK guardou so o aviso com dinheiro')
     adb('shell', 'am', 'force-stop', PKG); launch()
-    tap(find('Chegou 1 aviso do banco', 90)); find('Posso anotar assim?'); shot('8-pergunta')
+    tap(find_any(['Chegou 1 aviso do banco'], 90)); find('Posso anotar assim?'); shot('8-pergunta')
     tap(find('Pode anotar')); find('Tudo respondido'); shot('9-respondido')
     req = urllib.request.Request(URL + '/rest/v1/lancamentos?select=descricao,valor,tipo', headers={'apikey': KEY, 'Authorization': 'Bearer ' + token, 'User-Agent': 'app-smoke-test'})
     rows = json.loads(urllib.request.urlopen(req, timeout=30).read())
