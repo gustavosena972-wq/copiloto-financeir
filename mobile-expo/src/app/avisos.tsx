@@ -4,7 +4,7 @@ import { Landmark } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
 
 import { Buddy } from '@/components/app/buddy';
-import { ErrorBox, FormCard, PrimaryButton, Switch } from '@/components/app/form';
+import { ChipPick, ErrorBox, FormCard, PrimaryButton, Switch } from '@/components/app/form';
 import { EmptyState } from '@/components/app/kit';
 import { goBack, InnerScreen } from '@/components/app/shell';
 import { toast, toastUndo } from '@/components/app/toast';
@@ -14,9 +14,10 @@ import { HStack } from '@/components/ui/hstack';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
-import { alreadyThere, type Answer, choices, entryOf, firstAnswer, type Item, nameKey, refunded } from '@/lib/bank-inbox';
+import { accountOf, alreadyThere, type Answer, type Author, authorOf, choices, entryOf, firstAnswer, type Item, nameKey, pairOf, refunded } from '@/lib/bank-inbox';
+import { bankColor } from '@/lib/banks';
 import { setDraft, useBankNotices, useNoticeContext } from '@/lib/bank-notices';
-import { refreshNotices, rememberAnswer, removeNotices } from '@/lib/bank-source';
+import { refreshNotices, rememberAccountOf, rememberAnswer, removeNotices } from '@/lib/bank-source';
 import { useWrite } from '@/lib/queries';
 import { repo } from '@/lib/repo';
 import { brl, dayLabel, isoOf } from '@/lib/stats';
@@ -37,11 +38,13 @@ export default function NoticesScreen() {
     );
   }
   const name = nameKey(item);
-  return <One key={item.id} item={item} left={items.length} before={name ? known[name] : undefined} ctx={ctx} />;
+  return <One key={item.id} item={item} left={items.length} before={name ? known[name] : undefined} ctx={ctx} pair={pairOf(item, items, ctx.me)} />;
 }
 
-function One({ item, left, before, ctx }: { item: Item; left: number; before?: { answer: Answer; direct: boolean }; ctx: NonNullable<ReturnType<typeof useNoticeContext>> }) {
-  const [answer, setAnswer] = useState<Answer | null>(() => firstAnswer(item, before?.answer));
+const WHO: Record<Author, string> = { voce: 'você mesmo', pessoa: 'pessoa', empresa: 'empresa', banco: 'banco' };
+
+function One({ item, left, before, ctx, pair }: { item: Item; /** The other side of the person's own transfer. */ pair: Item | null; left: number; before?: { answer: Answer; direct: boolean }; ctx: NonNullable<ReturnType<typeof useNoticeContext>> }) {
+  const [answer, setAnswer] = useState<Answer | null>(() => firstAnswer(item, before?.answer, !!pair || authorOf(item, ctx.me) === 'voce'));
   const [direct, setDirect] = useState(!!before?.direct);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -49,6 +52,7 @@ function One({ item, left, before, ctx }: { item: Item; left: number; before?: {
   const pay = useWrite((id: string) => repo().setPaid([id], true));
   const erase = useWrite((id: string) => repo().deleteTx(id));
 
+  const author = authorOf(item, ctx.me);
   const options = choices(item);
   const name = nameKey(item);
   const entry = entryOf(item, answer, ctx);
@@ -57,7 +61,7 @@ function One({ item, left, before, ctx }: { item: Item; left: number; before?: {
   const cards = ctx.accounts.filter(a => a.ativa && a.tipo === 'cartao');
   const day = (iso: string) => dayLabel(iso).toLowerCase().replace(/^(hoje|ontem|amanhã),.*/, '$1');
 
-  const drop = () => { if (name && answer) rememberAnswer(name, answer, direct && !!entry); removeNotices([item.id]); };
+  const drop = () => { if (name && answer) rememberAnswer(name, answer, direct); removeNotices([item.id, ...(pair && answer === 'meu' ? [pair.id] : [])]); };
   async function act(run: Act['run']) {
     setError(null); setBusy(true);
     try { await run(); } catch (e) { setError((e as Error).message); setBusy(false); }
@@ -77,7 +81,9 @@ function One({ item, left, before, ctx }: { item: Item; left: number; before?: {
     yes = { label: 'Pode apagar', run: async () => { toastUndo('Compra apagada', await erase.mutateAsync(back.id)); drop(); } };
     no = { ...no, label: 'Deixar como está' };
   } else if (answer === 'meu') {
-    ask = 'Dinheiro seu mudando de lugar não é gasto nem ganho. Não vou anotar.';
+    const [from, to] = item.kind === 'gasto' ? [item, pair] : [pair, item];
+    ask = pair ? `Saiu do ${from!.bank} e entrou no ${to!.bank}. É seu dinheiro mudando de conta, então não vou anotar nenhum dos dois.`
+      : author === 'voce' ? 'É o seu nome. Dinheiro seu mudando de conta não é gasto nem ganho, então não vou anotar.' : 'Dinheiro seu mudando de conta não é gasto nem ganho. Não vou anotar.';
     yes = { label: 'Certo', run: drop };
   } else if (entry && there && there.status !== 'pago' && !there.card && entry.status === 'pago') {
     ask = `Isto já está no app, em aberto: ${there.title}, ${day(there.date!)}. Posso marcar como ${entry.kind === 'despesa' ? 'pago' : 'recebido'}?`;
@@ -91,6 +97,8 @@ function One({ item, left, before, ctx }: { item: Item; left: number; before?: {
     ask = item.kind === 'pagar' ? 'Posso anotar como conta a pagar?' : item.kind === 'receber' ? 'Posso anotar como dinheiro a receber?' : 'Posso anotar assim?';
     yes = write;
   }
+  const usable = ctx.accounts.filter(a => a.ativa && (a.tipo !== 'cartao' || entry?.kind === 'despesa'));
+  const noAccount = !!entry && usable.length > 0 && ctx.chosen[item.pkg] === undefined && !accountOf(item, ctx.accounts, entry.kind);
   const shown = entry && !back && !there;
   const at = new Date(item.at);
   const details = entry ? [
@@ -114,8 +122,15 @@ function One({ item, left, before, ctx }: { item: Item; left: number; before?: {
       <VStack className="gap-4">
         <FormCard>
           <VStack className="gap-1">
-            <Text size="sm" className="text-muted-foreground">{item.bank}, {day(isoOf(at))} às {String(at.getHours()).padStart(2, '0')}:{String(at.getMinutes()).padStart(2, '0')}</Text>
+            <HStack className="items-center gap-3 pb-2">
+              <Box className="h-10 w-10 items-center justify-center rounded-xl" style={{ backgroundColor: bankColor(item.pkg) }}><Text bold className="text-white">{item.bank.replace(/^Banco (do )?/, '').charAt(0).toUpperCase()}</Text></Box>
+              <VStack className="min-w-0 flex-1">
+                <Text bold className="text-foreground" numberOfLines={1}>{item.bank}</Text>
+                <Text size="sm" className="text-muted-foreground">{day(isoOf(at)).replace(/^./, c => c.toUpperCase())} às {String(at.getHours()).padStart(2, '0')}:{String(at.getMinutes()).padStart(2, '0')}</Text>
+              </VStack>
+            </HStack>
             <Text className="text-foreground">{item.text.split('\n').pop()}</Text>
+            {author ? <Text size="sm" className="text-muted-foreground">{item.kind === 'entrada' || item.kind === 'receber' ? 'Veio de' : 'Foi para'}: {item.who} ({WHO[author]})</Text> : null}
           </VStack>
         </FormCard>
 
@@ -152,6 +167,12 @@ function One({ item, left, before, ctx }: { item: Item; left: number; before?: {
             <Pressable accessibilityRole="button" onPress={() => { setDraft(item.id, entry); router.push({ pathname: '/transacao', params: { tipo: entry.kind, aviso: item.id } } as never); }} className={`${LINK} self-start py-1`}>
               <Text bold className="text-highlight">Corrigir</Text>
             </Pressable>
+            {noAccount ? (
+              <VStack className="gap-3 border-t border-border pt-4">
+                <Text className="text-foreground">Qual destas é a do {item.bank}?</Text>
+                <ChipPick allowNone={false} options={[...usable.map(a => ({ key: a.id, label: a.nome })), { key: '', label: 'Nenhuma' }]} value={null} onChange={v => rememberAccountOf(item.pkg, v ?? '')} />
+              </VStack>
+            ) : null}
             {name ? (
               <HStack className="items-center gap-3 border-t border-border pt-4">
                 <VStack className="min-w-0 flex-1">

@@ -1,6 +1,6 @@
 // From a bank notice to an entry: what to ask, what is already written down and what will be saved. Pure rules.
-import { type Notice, readNotice } from './bank-notice.ts';
-import { bankName } from './banks.ts';
+import { COMPANY, type Notice, readNotice } from './bank-notice.ts';
+import { BANKS, bankName } from './banks.ts';
 import { learn } from './quick-note.ts';
 import type { Account, Category, Tx, TxInput } from './types';
 
@@ -57,8 +57,36 @@ export function choices(i: Item): { key: Answer; label: string }[] {
     : i.kind === 'duvida' ? ['gasto', 'ganho', 'emprestei', 'emprestado', 'meu'] : [];
   return keys.map(key => ({ key, label: LABEL[key] }));
 }
+// ---- who is on the other side
+export type Author = 'voce' | 'pessoa' | 'empresa' | 'banco';
+const names = (s: string) => plain(s).replace(/[^a-z ]+/g, ' ').split(/\s+/).filter(w => w && !/^(de|da|do|das|dos|e)$/.test(w));
+/** "GUSTAVO S LIMA" is Gustavo Souza Lima. One equal first name is not enough: it may be someone else. */
+export function samePerson(me: string, who: string): boolean {
+  const a = names(me); const b = names(who);
+  if (a.length < 2 || b.length < 2 || a[0] !== b[0]) return false;
+  const [few, many] = a.length <= b.length ? [a, b] : [b, a];
+  const rest = many.slice(1);
+  return few.slice(1).every(w => { const k = rest.findIndex(x => x === w || (x[0] === w[0] && (x.length === 1 || w.length === 1))); if (k < 0) return false; rest.splice(k, 1); return true; });
+}
+const BANK_NAME = new RegExp(`\\bbanco\\b|^(?:${BANKS.map(b => plain(b.name)).join('|')})(?: s\\.?a\\.?| pagamentos.*)?$|^nu pagamentos|instituicao de pagamento`);
+export function authorOf(i: Pick<Item, 'who'>, me: string): Author | null {
+  if (!i.who) return null;
+  const w = plain(i.who);
+  return samePerson(me, i.who) ? 'voce' : BANK_NAME.test(w) ? 'banco' : COMPANY.test(w) ? 'empresa' : 'pessoa';
+}
+/** The other half of moving one's own money: it left one bank and came into another at about the same time. */
+export function pairOf(i: Item, all: Item[], me: string): Item | null {
+  const other = i.kind === 'gasto' ? 'entrada' : i.kind === 'entrada' ? 'gasto' : null;
+  const moved = (x: Item) => /\bpix\b|transfer|\bted\b|deposit|recebeu|enviou/.test(plain(x.text));
+  if (!other || !moved(i)) return null;
+  const mine = (x: Item) => !x.who || authorOf(x, me) === 'voce';
+  return all.find(x => x.id !== i.id && x.kind === other && x.pkg !== i.pkg && cents(x.amount) === cents(i.amount) && Math.abs(x.at - i.at) <= 15 * 60_000
+    && moved(x) && ((mine(i) && mine(x)) || (!!x.who && plain(x.who) === plain(i.who)))) ?? null;
+}
+
 /** Already marked when the notice is clear, or when the person answered it before about the same name. */
-export function firstAnswer(i: Item, before: Answer | undefined): Answer | null {
+export function firstAnswer(i: Item, before: Answer | undefined, own = false): Answer | null {
+  if (own && choices(i).some(c => c.key === 'meu')) return 'meu';
   if (before && choices(i).some(c => c.key === before)) return before;
   return i.ask ? null : i.kind === 'gasto' ? 'gasto' : i.kind === 'entrada' ? 'ganho' : null;
 }
@@ -66,7 +94,9 @@ export function firstAnswer(i: Item, before: Answer | undefined): Answer | null 
 export const nameKey = (i: Item) => (i.who && (i.kind === 'gasto' || i.kind === 'entrada') ? `${i.kind}:${plain(i.who)}` : null);
 
 /** The account in the app that belongs to this bank. A credit purchase only goes to a card. */
-export function accountOf(i: Item, accounts: Account[], kind: 'receita' | 'despesa'): Account | null {
+export function accountOf(i: Item, accounts: Account[], kind: 'receita' | 'despesa', chosen: Record<string, string> = {}): Account | null {
+  const said = accounts.find(a => a.ativa && a.id === chosen[i.pkg]);
+  if (said && !(kind === 'receita' && said.tipo === 'cartao')) return said;
   const word = plain(i.bank).replace(/^(banco do|banco) /, '').split(' ')[0].replace(/^brasil$/, '(brasil|bb)');
   const mine = accounts.filter(a => a.ativa && new RegExp(`(^|[^a-z0-9])${word}([^a-z0-9]|$)`).test(plain(a.nome)));
   const cards = mine.filter(a => a.tipo === 'cartao');
@@ -81,7 +111,7 @@ export function accountOf(i: Item, accounts: Account[], kind: 'receita' | 'despe
 }
 
 /** What will be saved. Null when nothing should be. */
-export function entryOf(i: Item, answer: Answer | null, ctx: { cats: Category[]; accounts: Account[]; history: Tx[] }): TxInput | null {
+export function entryOf(i: Item, answer: Answer | null, ctx: { cats: Category[]; accounts: Account[]; history: Tx[]; chosen?: Record<string, string> }): TxInput | null {
   if (answer === 'meu' || i.kind === 'fatura' || (choices(i).length && !answer)) return null;
   const kind = answer ? (answer === 'gasto' || answer === 'emprestei' || answer === 'paguei' ? 'despesa' : 'receita')
     : i.kind === 'entrada' || i.kind === 'receber' || i.kind === 'estorno' ? 'receita' : 'despesa';
@@ -92,12 +122,12 @@ export function entryOf(i: Item, answer: Answer | null, ctx: { cats: Category[];
   };
   const words = i.kind === 'estorno' ? ['Estorno de', 'Estorno'] as [string, string] : answer ? loan[answer] : undefined;
   const title = words ? (who ? `${words[0]} ${who}` : words[1]) : who || (kind === 'receita' ? 'Dinheiro recebido' : 'Gasto');
-  const account = accountOf(i, ctx.accounts, kind);
+  const account = accountOf(i, ctx.accounts, kind, ctx.chosen);
   return {
     kind, title: title.slice(0, 160), amount: i.amount, date: i.date,
     status: later(i) || (kind === 'despesa' && account?.tipo === 'cartao') ? 'pendente' : 'pago',
     categoryId: words ? null : learn(title, kind, { cats: ctx.cats, history: ctx.history }).categoryId,
-    accountId: account?.id ?? null, tagIds: [], installments: kind === 'despesa' ? i.installments : 1, note: null,
+    accountId: account?.id ?? null, tagIds: [], installments: kind === 'despesa' ? i.installments : 1, note: `Aviso: ${i.bank}`,
   };
 }
 

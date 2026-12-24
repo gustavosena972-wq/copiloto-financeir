@@ -4,9 +4,9 @@ import { AppState } from 'react-native';
 
 import { toast } from '@/components/app/toast';
 
-import { alreadyThere, entryOf, type Item, nameKey, toItem } from './bank-inbox';
+import { alreadyThere, authorOf, entryOf, type Item, nameKey, pairOf, toItem } from './bank-inbox';
 import { canReadNotices, noticeState, refreshNotices, removeNotices, useNoticeState } from './bank-source';
-import { useAccess, useAccounts, useCategories, useMonthsTxs, useWrite } from './queries';
+import { useAccess, useAccounts, useCategories, useMonthsTxs, useProfile, useWrite } from './queries';
 import { repo } from './repo';
 import { brl, lastMonths, shiftMonth } from './stats';
 import { useToday } from './today';
@@ -35,7 +35,9 @@ export function useNoticeContext() {
   const txs = useMonthsTxs(months);
   const cats = useCategories();
   const accounts = useAccounts();
-  return useMemo(() => (txs.data && cats.data && accounts.data ? { history: txs.data, cats: cats.data, accounts: accounts.data } : null), [txs.data, cats.data, accounts.data]);
+  const me = useProfile().data?.nome;
+  const { chosen } = useNoticeState();
+  return useMemo(() => (txs.data && cats.data && accounts.data && me !== undefined ? { history: txs.data, cats: cats.data, accounts: accounts.data, me, chosen } : null), [txs.data, cats.data, accounts.data, me, chosen]);
 }
 
 /** Mounted with the main tabs: looks for new notices when the app opens or comes back. */
@@ -65,7 +67,9 @@ export function useBankNoticeSync() {
   // The names the person said to write down without asking. A likely repeat still becomes a question.
   useEffect(() => {
     if (!ctx || busy.current) return;
-    const item = items.find(i => { const k = nameKey(i); const r = k ? known[k] : undefined; if (!r?.direct) return false; const e = entryOf(i, r.answer, ctx); return !!e && !alreadyThere(e, i, ctx.history); });
+    const rule = (i: Item) => { const k = nameKey(i); return k ? known[k] : undefined; };
+    removeNotices(items.filter(i => rule(i)?.direct && rule(i)?.answer === 'meu').map(i => i.id)); // own money: nothing to write
+    const item = items.find(i => { const k = nameKey(i); const r = k ? known[k] : undefined; if (!r?.direct || r.answer === 'meu' || authorOf(i, ctx.me) === 'voce' || pairOf(i, items, ctx.me)) return false; const e = entryOf(i, r.answer, ctx); return !!e && !alreadyThere(e, i, ctx.history); });
     if (!item) return;
     const entry = entryOf(item, known[nameKey(item)!].answer, ctx)!;
     busy.current = true;

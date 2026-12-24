@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { alreadyThere, choices, entryOf, firstAnswer, type Item, nameKey, refunded, toItem } from '../lib/bank-inbox.ts';
+import { accountOf, alreadyThere, authorOf, choices, entryOf, firstAnswer, type Item, nameKey, pairOf, refunded, samePerson, toItem } from '../lib/bank-inbox.ts';
 import { BANKS } from '../lib/banks.ts';
 import type { Account, Category, Tx } from '../lib/types.ts';
 
@@ -76,4 +76,40 @@ test('the phone looks for the same banks the app names', () => {
   const xml = readFileSync(new URL('../modules/bank-notices/android/src/main/AndroidManifest.xml', import.meta.url), 'utf8');
   assert.deepEqual([...xml.matchAll(/<package android:name="([^"]+)"/g)].map(m => m[1]), BANKS.map(b => b.pkg));
   assert.equal(new Set(BANKS.map(b => b.pkg)).size, BANKS.length);
+});
+
+test('who is on the other side: the person, someone, a company or a bank', () => {
+  const me = 'Gustavo Souza Lima';
+  for (const w of ['GUSTAVO SOUZA LIMA', 'Gustavo S Lima', 'Gustavo Lima', 'Gustavo Souza de Lima Junior']) assert.ok(samePerson(me, w), w);
+  for (const w of ['Gustavo', 'Gustavo Pereira', 'Ana Souza Lima', 'Gustavo Souza Prado']) assert.ok(!samePerson(me, w), w);
+  assert.ok(!samePerson('Gustavo', 'Gustavo Lima')); // only a first name in the profile: ask
+  const who = (text: string) => { const i = must(text); return `${i.who}/${authorOf(i, me)}`; };
+  assert.equal(who('Você recebeu um Pix de R$ 50,00 de GUSTAVO S LIMA'), 'Gustavo S Lima/voce');
+  assert.equal(who('Você recebeu um Pix de R$ 50,00 de Ana Souza - NU PAGAMENTOS S.A.'), 'Ana Souza/pessoa');
+  assert.equal(who('Você recebeu um Pix de R$ 50,00 de Ana Souza (Banco Inter)'), 'Ana Souza/pessoa');
+  assert.equal(who('Você recebeu um Pix de R$ 50,00 de Ana Souza do Banco Inter'), 'Ana Souza/pessoa');
+  assert.equal(who('Pix recebido de BANCO INTER S.A. no valor de R$ 50,00'), 'Banco Inter S.A/banco');
+  assert.equal(who('Pix enviado: R$ 50,00 para Nubank'), 'Nubank/banco');
+  assert.equal(who('Pix enviado: R$ 50,00 para Santander Silva'), 'Santander Silva/pessoa');
+  assert.equal(who('Compra aprovada: R$ 50,00 em FARMACIA SOL'), 'Farmacia Sol/empresa');
+});
+
+test('own money between two banks is recognised, someone else is not', () => {
+  const me = 'Gustavo Souza Lima'; const id = (i: Item, k: string) => ({ ...i, id: k });
+  const out = id(must('Você enviou um Pix de R$ 300,00', 'br.com.intermedium'), 'a');
+  const inn = id(must('Você recebeu um Pix de R$ 300,00', 'com.nu.production', at + 60_000), 'b');
+  assert.equal(pairOf(out, [out, inn], me)?.id, 'b'); assert.equal(pairOf(inn, [out, inn], me)?.id, 'a');
+  assert.equal(firstAnswer(out, 'gasto', true), 'meu');
+  const ana = id(must('Você recebeu um Pix de R$ 300,00 de Ana Souza', 'com.nu.production', at), 'c');
+  assert.equal(pairOf(out, [out, ana], me), null);
+  assert.equal(pairOf(out, [out, { ...inn, at: at + 3600_000 }], me), null); // an hour later
+  assert.equal(pairOf(out, [out, { ...inn, pkg: out.pkg }], me), null); // the same bank
+  assert.equal(pairOf(out, [out, { ...inn, amount: 299 }], me), null);
+});
+
+test('each bank goes to its own account', () => {
+  const list = [...accounts, acc('int', 'Banco Inter', 'conta'), acc('bb', 'BB', 'conta'), acc('pp', 'PicPay', 'conta')];
+  const to = (pkg: string, chosen = {}) => accountOf(must('Pix enviado: R$ 80,00 para João Silva', pkg), list, 'despesa', chosen)?.id ?? null;
+  assert.deepEqual(['com.nu.production', 'br.com.intermedium', 'com.itau', 'br.com.bb.android', 'com.picpay', 'com.bradesco'].map(p => to(p)), ['nu', 'int', 'it', 'bb', 'pp', null]);
+  assert.equal(to('com.bradesco', { 'com.bradesco': 'di' }), 'di');
 });
