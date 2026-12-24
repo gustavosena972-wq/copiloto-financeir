@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { alreadyThere, choices, entryOf, firstAnswer, type Item, nameKey, refunded, toItem } from '../lib/bank-inbox.ts';
+import { BANKS } from '../lib/banks.ts';
 import type { Account, Category, Tx } from '../lib/types.ts';
 
 const at = new Date(2026, 11, 24, 10, 30).getTime();
@@ -68,4 +70,10 @@ test('a refund finds its purchase, and only its own', () => {
 test('what never becomes a question', () => {
   for (const t of ['Compra recusada: R$ 45,90 em PADARIA SOL', 'Você guardou R$ 100,00 na caixinha Viagem', 'Sua fatura fechou em R$ 900,00', 'Ganhe R$ 20,00 de cashback']) assert.equal(read(t), null, t);
   assert.equal(toItem({ id: 'n', pkg: 'com.itau', text: 'Pagamento da fatura de R$ 900,00 realizado', at }, false), null);
+});
+
+test('the phone looks for the same banks the app names', () => {
+  const xml = readFileSync(new URL('../modules/bank-notices/android/src/main/AndroidManifest.xml', import.meta.url), 'utf8');
+  assert.deepEqual([...xml.matchAll(/<package android:name="([^"]+)"/g)].map(m => m[1]), BANKS.map(b => b.pkg));
+  assert.equal(new Set(BANKS.map(b => b.pkg)).size, BANKS.length);
 });

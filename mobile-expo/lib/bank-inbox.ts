@@ -49,7 +49,7 @@ export function toItem(raw: RawNotice, hasCard: boolean): Item | null {
 }
 
 const LABEL: Record<Answer, string> = {
-  gasto: 'Gastei', ganho: 'Ganhei', emprestei: 'Emprestei', emprestado: 'Me emprestaram', paguei: 'Devolvi', devolucao: 'Me devolveram', meu: 'Dinheiro meu',
+  gasto: 'Gastei', ganho: 'Ganhei', emprestei: 'Emprestei', emprestado: 'Emprestado', paguei: 'Devolvi', devolucao: 'Me devolveram', meu: 'Dinheiro meu',
 };
 /** The app always asks. Bills, refunds and card bills have a single meaning, so they only need a yes. */
 export function choices(i: Item): { key: Answer; label: string }[] {
@@ -67,7 +67,7 @@ export const nameKey = (i: Item) => (i.who && (i.kind === 'gasto' || i.kind === 
 
 /** The account in the app that belongs to this bank. A credit purchase only goes to a card. */
 export function accountOf(i: Item, accounts: Account[], kind: 'receita' | 'despesa'): Account | null {
-  const word = plain(i.bank).replace(/^(banco do|banco|cartoes) /, '').split(' ')[0];
+  const word = plain(i.bank).replace(/^(banco do|banco) /, '').split(' ')[0].replace(/^brasil$/, '(brasil|bb)');
   const mine = accounts.filter(a => a.ativa && new RegExp(`(^|[^a-z0-9])${word}([^a-z0-9]|$)`).test(plain(a.nome)));
   const cards = mine.filter(a => a.tipo === 'cartao');
   const banks = mine.filter(a => a.tipo !== 'cartao');

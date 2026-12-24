@@ -2,22 +2,45 @@
   <!-- Only to know which of these banks are on the phone. The names shown are in lib/banks.ts. -->
   <queries>
     <package android:name="com.nu.production" />
+    <package android:name="br.com.intermedium" />
     <package android:name="com.itau" />
+    <package android:name="com.itaucard.activity" />
     <package android:name="com.bradesco" />
+    <package android:name="br.com.bradesco.cartoes" />
+    <package android:name="br.com.bradesco.next" />
     <package android:name="com.santander.app" />
     <package android:name="br.com.bb.android" />
+    <package android:name="br.com.bb.oewallet" />
     <package android:name="br.com.gabba.Caixa" />
-    <package android:name="br.gov.caixa.cartoes" />
     <package android:name="br.gov.caixa.tem" />
-    <package android:name="br.com.intermedium" />
+    <package android:name="br.gov.caixa.cartoes" />
     <package android:name="com.c6bank.app" />
     <package android:name="com.picpay" />
     <package android:name="com.mercadopago.wallet" />
     <package android:name="br.com.uol.ps.myaccount" />
     <package android:name="br.com.neon" />
+    <package android:name="br.com.meupag" />
+    <package android:name="com.pay99.wallet" />
+    <package android:name="com.recarga.recarga" />
+    <package android:name="br.com.bancopan.cartoes" />
+    <package android:name="br.com.bancobmg.bancodigital" />
+    <package android:name="br.com.digio" />
+    <package android:name="br.com.agipag.app" />
+    <package android:name="br.livetouch.safra.net" />
+    <package android:name="com.btg.pactual.banking" />
+    <package android:name="br.com.xp.carteira" />
+    <package android:name="goova.sofisa.client.v2" />
+    <package android:name="br.com.portoseguro.experienciacliente.mundoporto" />
+    <package android:name="co.stone.banking.mobile.flagship" />
     <package android:name="br.com.sicredimobi.smart" />
     <package android:name="br.com.sicredi.app" />
     <package android:name="br.com.sicoobnet" />
+    <package android:name="br.com.confesol.ib.cresol" />
+    <package android:name="br.com.banrisul" />
+    <package android:name="br.gov.bnb.nelmobile" />
+    <package android:name="la.foton.brb.myphone" />
+    <package android:name="br.com.banestes.rmb.mobile" />
+    <package android:name="banpara.mobile.banking.pf" />
   </queries>
   <application>
     <!-- Does nothing until the person allows it in the phone's settings and chooses a bank in the app. -->

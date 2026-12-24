@@ -23,7 +23,7 @@ let demo: NoticeState | null = null;
 function sample(): NoticeState {
   const ago = (hours: number) => Date.now() - hours * 36e5;
   return {
-    owner: 'demo', access: true, packages: ['com.nu.production', 'com.itau'], installed: ['com.nu.production', 'com.itau', 'com.mercadopago.wallet'], known: {},
+    owner: 'demo', access: true, packages: ['com.nu.production', 'com.itau'], installed: BANKS.slice(0, 4).concat(BANKS.filter(b => /^(Caixa|C6 Bank|PicPay|Mercado Pago)$/.test(b.name))).map(b => b.pkg), known: {},
     items: [
       { id: 'd1', pkg: 'com.nu.production', text: 'Compra aprovada\nCompra de R$ 45,90 APROVADA em PADARIA SOL', at: ago(1) },
       { id: 'd2', pkg: 'com.itau', text: 'Pix recebido\nVocê recebeu um Pix de R$ 150,00 de Ana Souza', at: ago(3) },

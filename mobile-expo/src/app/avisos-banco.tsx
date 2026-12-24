@@ -1,6 +1,6 @@
 // Turning the bank notices on: what is read is said before anything is asked of the person.
 import React, { useEffect, useState } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Linking } from 'react-native';
 
 import { Buddy } from '@/components/app/buddy';
 import { DeleteButton, FormCard, PrimaryButton, Switch } from '@/components/app/form';
@@ -11,7 +11,8 @@ import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { useBankNotices } from '@/lib/bank-notices';
 import { openNoticeAccess, refreshNotices, rememberAnswer, setNoticeBanks } from '@/lib/bank-source';
-import { bankName } from '@/lib/banks';
+import { BANKS, bankName } from '@/lib/banks';
+import { supportUrl } from '@/lib/config';
 import { isDemo } from '@/lib/mode';
 
 export default function BankNoticesScreen() {
@@ -33,6 +34,8 @@ export default function BankNoticesScreen() {
     setNoticeBanks(me!, chosen);
     if (!access) openNoticeAccess();
   }
+  const others = BANKS.filter(b => !installed.includes(b.pkg)).map(b => b.name);
+  const help = supportUrl();
   const direct = Object.entries(known).filter(([, k]) => k.direct);
   const waiting = on && !access;
 
@@ -68,7 +71,12 @@ export default function BankNoticesScreen() {
               <Switch on={chosen.includes(pkg)} onChange={v => toggle(pkg, v)} label={bankName(pkg)} />
             </HStack>
           ))}
-          {installed.length ? null : <Text className="text-muted-foreground">Não encontrei nenhum banco conhecido neste celular.</Text>}
+          {installed.length ? null : <Text className="text-muted-foreground">Não encontrei nenhum app de banco neste celular.</Text>}
+        </FormCard>
+
+        <FormCard title={`Entendo ${BANKS.length} apps de banco`}>
+          <Text size="sm" className="text-muted-foreground">Acima aparecem os que estão neste celular. Se você instalar outro, ele entra na lista: {others.join(', ')}.</Text>
+          {help ? <PrimaryButton variant="outline" label="Meu banco não está aqui" onPress={() => { void Linking.openURL(help); }} /> : null}
         </FormCard>
 
         {direct.length ? (
