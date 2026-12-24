@@ -13,14 +13,15 @@ import { Spinner } from '@/components/ui/spinner';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 
-type FieldProps = React.ComponentProps<typeof InputField> & { label: string; help?: string };
+type FieldProps = React.ComponentProps<typeof InputField> & { label: string; help?: string; /** Sits inside the field, at the right. */ end?: React.ReactNode };
 
-export function Field({ label, help, ...input }: FieldProps) {
+export function Field({ label, help, end, ...input }: FieldProps) {
   return (
     <VStack className="gap-2">
       <Text size="sm" className="font-medium text-foreground">{label}</Text>
-      <Input className="h-12 rounded-xl bg-card">
-        <InputField aria-label={label} {...input} />
+      <Input className={`h-12 rounded-xl bg-card ${end ? 'pr-0' : ''}`}>
+        <InputField aria-label={label} {...input} className="min-w-0" />
+        {end}
       </Input>
       {help ? <Text size="xs" className="text-muted-foreground">{help}</Text> : null}
     </VStack>

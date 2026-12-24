@@ -7,7 +7,7 @@ import { Chip, ChipMulti, ChipPick, DeleteButton, ErrorBox, Field, FormCard, Pri
 import { IconTile, SegmentedTabs } from '@/components/app/kit';
 import { goBack, InnerScreen } from '@/components/app/shell';
 import { toast, toastUndo } from '@/components/app/toast';
-import { VoiceButton } from '@/components/app/voice-button';
+import { MicButton } from '@/components/app/voice-button';
 import { HStack } from '@/components/ui/hstack';
 import { Icon } from '@/components/ui/icon';
 import { Input, InputField } from '@/components/ui/input';
@@ -150,7 +150,7 @@ export default function TransactionForm() {
 
   /** Typing only the name also brings the category and the account used last time. */
   function typeTitle(text: string) {
-    byHand.current.add('title'); setTitle(text);
+    byHand.current.add('title'); setTitle(text); setHeard('');
     if (editing) return;
     const known = learn(text, kind, { cats: cats.data ?? [], history });
     if (!byHand.current.has('category') && newCat === null) setCategoryId(known.categoryId);
@@ -208,10 +208,6 @@ export default function TransactionForm() {
       <VStack className="gap-4">
         <SegmentedTabs options={[{ key: 'receita', label: 'Entrada' }, { key: 'despesa', label: 'Gasto' }] as const} value={kind} onChange={changeKind}
           tone={k => (k === 'despesa' ? 'text-destructive' : 'text-success')} />
-        {editing ? null : (
-          <VoiceButton label={kind === 'despesa' ? 'Falar o gasto' : 'Falar a entrada'} listening={voice.listening} level={voice.level} onPress={speak}
-            heard={heard} detail={understood} problem={voice.problem} />
-        )}
 
         <FormCard>
           <VStack className="gap-1">
@@ -223,7 +219,9 @@ export default function TransactionForm() {
               </Input>
             </HStack>
           </VStack>
-          <Field label={kind === 'despesa' ? 'Com o que foi?' : 'De onde veio?'} value={title} onChangeText={typeTitle} placeholder={kind === 'despesa' ? 'Ex.: Mercado' : 'Ex.: Salário'} maxLength={160} />
+          <Field label={kind === 'despesa' ? 'Com o que foi?' : 'De onde veio?'} value={title} onChangeText={typeTitle} placeholder={kind === 'despesa' ? 'Ex.: Mercado' : 'Ex.: Salário'} maxLength={160}
+            help={editing ? undefined : voice.problem ?? (voice.listening ? 'Ouvindo... Diga, por exemplo: ' + (kind === 'despesa' ? '“mercado 50 ontem”' : '“salário 2 mil”') : heard ? understood : undefined)}
+            end={editing ? null : <MicButton label={kind === 'despesa' ? 'Falar o gasto' : 'Falar a entrada'} listening={voice.listening} level={voice.level} onPress={speak} />} />
         </FormCard>
 
         <FormCard>
