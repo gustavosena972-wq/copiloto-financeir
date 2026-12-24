@@ -131,13 +131,13 @@ try:
     find('Início', 90); shot('3-reabriu'); print('OK continuou dentro depois de fechar')
     tap(find('Mais')); find('Relatórios'); shot('4-mais'); print('OK abriu outra aba')
     # The microphone button: asks permission, listens, and never closes the app. The emulator has no voice to hear.
-    tap(find('Início')); tap(find('Anotar gasto ou entrada')); tap(find('Falar o gasto'))
+    tap(find('Início')); tap(find('Anotar gasto ou entrada')); tap(find('Falar '))
     asked = find_any(['While using the app', 'Ouvindo', 'reconhecimento de voz'])
     if 'While using' in asked['text']:
         tap(asked)
         asked = find_any(['Ouvindo', 'Parar de ouvir', 'Não ouvi', 'Não deu', 'reconhecimento de voz', 'Baixe o português', 'Sem internet'])
     shot('5-voz'); print('OK botao de falar:', asked['text'] or asked['content-desc'])
-    time.sleep(12); find('Falar o gasto', 30); shot('6-voz-fim'); print('OK voltou ao normal depois de ouvir')
+    time.sleep(12); find('Falar ', 30); shot('6-voz-fim'); print('OK voltou ao normal depois de ouvir')
 finally:
     shot('fim')
     api('/rest/v1/rpc/excluir_minha_conta', {}, token)
